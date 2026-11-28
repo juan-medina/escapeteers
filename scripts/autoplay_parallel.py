@@ -169,6 +169,9 @@ def aggregate_by_build(runs: list[dict]) -> list[dict]:
         sum_depth = sum(float(r.get("max_depth", 0)) for r in arr)
         sum_doors = sum(float(r.get("doors_unlocked", 0)) for r in arr)
         sum_cleared = sum(float(r.get("rooms_cleared", 0)) for r in arr)
+        sum_explored_pct = sum(float(r.get("explored_pct", 0)) for r in arr)
+        sum_rescued = sum(float(r.get("escapees_rescued", 0)) for r in arr)
+        sum_total_escapees = sum(float(r.get("total_escapees", 0)) for r in arr)
         sum_time = sum(float(r.get("duration_sec", 0.0)) for r in arr)
         sum_squad = sum(float(r.get("final_squad_size", 0)) for r in arr)
         frame_limits = sum(1 for r in arr if r.get("reason") == "frame_limit")
@@ -190,6 +193,9 @@ def aggregate_by_build(runs: list[dict]) -> list[dict]:
                 "avg_depth": sum_depth / float(denom),
                 "avg_doors": sum_doors / float(denom),
                 "avg_cleared": sum_cleared / float(denom),
+                "avg_explored_pct": sum_explored_pct / float(denom),
+                "avg_rescued": sum_rescued / float(denom),
+                "avg_total_escapees": sum_total_escapees / float(denom),
                 "avg_time": sum_time / float(denom),
                 "avg_squad": sum_squad / float(denom),
                 "avg_unit_dps": sum_dmg / max(1.0, sum_combat_sec),
@@ -312,15 +318,39 @@ def aggregate_death_causes(runs: list[dict]) -> list[dict]:
     return out
 
 
+def aggregate_exploration(runs: list[dict]) -> dict:
+    full_explore = 0
+    full_rooms = 0
+    full_rescues = 0
+    for r in runs:
+        exp_pct = int(r.get("explored_pct", 0))
+        r_disc = int(r.get("rooms_discovered", 0))
+        r_tot = int(r.get("total_rooms", 0))
+        esc_res = int(r.get("escapees_rescued", 0))
+        esc_tot = int(r.get("total_escapees", 0))
+        if exp_pct >= 100:
+            full_explore += 1
+        if r_tot > 0 and r_disc >= r_tot:
+            full_rooms += 1
+        if esc_tot > 0 and esc_res >= esc_tot:
+            full_rescues += 1
+    return {
+        "full_explore": full_explore,
+        "full_rooms": full_rooms,
+        "full_rescues": full_rescues,
+        "total": len(runs),
+    }
+
+
 def aggregate_door_funnel(runs: list[dict]) -> dict[str, int]:
-    funnel = {"B": 0, "G": 0, "Y": 0, "R": 0, "D12": 0}
+    funnel = {"B": 0, "G": 0, "Y": 0, "R": 0, "Win": 0}
     for r in runs:
         mask = str(r.get("doors_mask", "-"))
         for key in ("B", "G", "Y", "R"):
             if key in mask:
                 funnel[key] += 1
         if r.get("won"):
-            funnel["D12"] += 1
+            funnel["Win"] += 1
     return funnel
 
 
@@ -356,14 +386,20 @@ def print_report(report: dict, title: str) -> None:
         causes_str = ", ".join(f"{item['cause']}={item['count']}" for item in report["death_causes"])
         print(f"Death Causes: {causes_str}")
     df = report["door_funnel"]
-    print(f"Sector Door Funnel: B={df['B']}  G={df['G']}  Y={df['Y']}  R={df['R']}  D12Win={df['D12']}")
+    print(f"Sector Door Funnel: B={df['B']}  G={df['G']}  Y={df['Y']}  R={df['R']}  Win={df['Win']}")
+    ex = report["exploration"]
+    print(
+        f"Exploration: 100% Explored={ex['full_explore']}/{ex['total']}"
+        f"  All Rooms={ex['full_rooms']}/{ex['total']}  All Rescued={ex['full_rescues']}/{ex['total']}"
+    )
 
     print("\nBUILD LEADERBOARD:")
-    print(f"  {'Leader | Build':<30s}  Runs   Win%  AvgDepth  Doors  Cleared  AvgTime  Squad  UnitDPS  Deaths  FLim")
+    print(f"  {'Leader | Build':<30s}  Runs   Win%  AvgDepth  Doors  Cleared  Expl%  Rescued  AvgTime  Squad  UnitDPS  Deaths  FLim")
     for b in report["builds"]:
         print(
             f"  {b['key']:<30s}  {b['runs']:4d}  {b['win_pct']:5.1f}     {b['avg_depth']:5.1f}   {b['avg_doors']:4.1f}"
-            f"    {b['avg_cleared']:5.1f}   {b['avg_time']:6.1f}s   {b['avg_squad']:4.1f}   {b['avg_unit_dps']:6.1f}"
+            f"    {b['avg_cleared']:5.1f}  {b['avg_explored_pct']:4.0f}%  {b['avg_rescued']:4.1f}/{b['avg_total_escapees']:<2.0f}"
+            f"  {b['avg_time']:6.1f}s   {b['avg_squad']:4.1f}   {b['avg_unit_dps']:6.1f}"
             f"   {b['avg_deaths']:5.1f}  {b['frame_limits']:4d}"
         )
 
@@ -401,7 +437,7 @@ def main() -> int:
     parser.add_argument("--build", default="balanced")
     parser.add_argument("--seeds", type=int, default=5)
     parser.add_argument("--seed", type=int, default=12345)
-    parser.add_argument("--max-depth", type=int, default=12)
+    parser.add_argument("--max-depth", type=int, default=15)
     parser.add_argument("--max-frames", type=int, default=108000)
     parser.add_argument("--speed", type=float, default=0.0)
     parser.add_argument("--immortal", default="")
@@ -483,6 +519,7 @@ def main() -> int:
         "reasons": aggregate_reasons(all_runs),
         "death_causes": aggregate_death_causes(all_runs),
         "door_funnel": aggregate_door_funnel(all_runs),
+        "exploration": aggregate_exploration(all_runs),
         "classes": aggregate_classes(all_runs),
         "classes_balanced": aggregate_classes([r for r in all_runs if r.get("build") == "balanced"]),
         "classes_mono": aggregate_classes([r for r in all_runs if str(r.get("build", "")).startswith("mono:")]),

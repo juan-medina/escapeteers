@@ -12,11 +12,163 @@ const RANGED_EVENT_MAX_ROOM_DIM: int = 30
 
 
 static func plan_spike_traps(plan: WorldPlan) -> void:
+	plan_special_event_rooms(plan)
+	plan_hazards(plan)
+
+
+static func plan_special_event_rooms(plan: WorldPlan) -> void:
 	_plan_special_event_rooms(plan)
+
+
+static func plan_hazards(plan: WorldPlan) -> void:
 	for room: Rect2i in plan.rooms:
 		if not plan.is_event_room(room):
 			_plan_room_spike_traps(plan, room)
 	_plan_corridor_spike_traps(plan)
+
+
+static func plan_companion_spawns(plan: WorldPlan) -> void:
+	plan._room_companion_spawns.clear()
+	for sector_idx: int in range(WorldPlan.SECTOR_ESCAPEE_QUOTAS.size()):
+		var eligible: Array[Rect2i] = []
+		for room: Rect2i in plan.rooms:
+			if plan._room_sectors.get(room, 0) == sector_idx and not plan.is_event_room(room):
+				eligible.append(room)
+		if eligible.is_empty():
+			continue
+
+		for i: int in range(eligible.size() - 1, 0, -1):
+			var swap_idx: int = plan._rng.randi_range(0, i)
+			var tmp: Rect2i = eligible[i]
+			eligible[i] = eligible[swap_idx]
+			eligible[swap_idx] = tmp
+		for i: int in range(1, eligible.size()):
+			var cur: Rect2i = eligible[i]
+			var cur_d: int = plan.get_room_depth(cur)
+			var j: int = i - 1
+			while j >= 0 and plan.get_room_depth(eligible[j]) < cur_d:
+				eligible[j + 1] = eligible[j]
+				j -= 1
+			eligible[j + 1] = cur
+
+		var quota: int = WorldPlan.SECTOR_ESCAPEE_QUOTAS[sector_idx]
+		var counts: Dictionary[Rect2i, int] = {}
+		if eligible.size() <= quota:
+			for room: Rect2i in eligible:
+				counts[room] = 1
+			var remaining: int = quota - eligible.size()
+			for cap: int in [2, 3, 4]:
+				if remaining <= 0:
+					break
+				for room: Rect2i in eligible:
+					if remaining <= 0:
+						break
+					if counts[room] < cap:
+						counts[room] += 1
+						remaining -= 1
+		else:
+			for i: int in range(mini(quota, eligible.size())):
+				counts[eligible[i]] = 1
+
+		for room: Rect2i in eligible:
+			var count: int = counts.get(room, 0)
+			if count > 0:
+				plan._room_companion_spawns[room] = _pick_companion_spawn_cells(plan, room, count)
+
+
+static func get_total_escapee_count(plan: WorldPlan) -> int:
+	var total: int = WorldPlan.STARTER_ESCAPEE_COUNT
+	for room: Rect2i in plan.rooms:
+		total += plan.get_companion_spawns_for_room(room).size()
+	return total
+
+
+static func _pick_companion_spawn_cells(plan: WorldPlan, room: Rect2i, count: int) -> Array[Vector2i]:
+	var center: Vector2i = room.get_center()
+	var offsets: Array[Vector2i] = [
+		Vector2i.ZERO,
+		Vector2i(-2, 0),
+		Vector2i(2, 0),
+		Vector2i(0, 2),
+		Vector2i(0, -2),
+		Vector2i(-2, 2),
+		Vector2i(2, 2),
+		Vector2i(-2, -2),
+		Vector2i(2, -2),
+		Vector2i(-3, 0),
+		Vector2i(3, 0),
+		Vector2i(0, 3),
+		Vector2i(0, -3),
+		Vector2i(-3, 2),
+		Vector2i(3, 2),
+		Vector2i(-3, -2),
+		Vector2i(3, -2),
+		Vector2i(-4, 0),
+		Vector2i(4, 0),
+	]
+	var chosen: Array[Vector2i] = []
+	for off: Vector2i in offsets:
+		if chosen.size() >= count:
+			break
+		var cand: Vector2i = center + off
+		if _is_valid_companion_cell(plan, room, cand, chosen, true):
+			chosen.append(cand)
+
+	if chosen.size() < count:
+		var inner: Rect2i = room.grow(-2)
+		for y: int in range(inner.position.y, inner.end.y):
+			for x: int in range(inner.position.x, inner.end.x):
+				if chosen.size() >= count:
+					break
+				var cand: Vector2i = Vector2i(x, y)
+				if _is_valid_companion_cell(plan, room, cand, chosen, true):
+					chosen.append(cand)
+			if chosen.size() >= count:
+				break
+
+	if chosen.size() < count:
+		var inner_relaxed: Rect2i = room.grow(-1)
+		for y: int in range(inner_relaxed.position.y, inner_relaxed.end.y):
+			for x: int in range(inner_relaxed.position.x, inner_relaxed.end.x):
+				if chosen.size() >= count:
+					break
+				var cand: Vector2i = Vector2i(x, y)
+				if _is_valid_companion_cell(plan, room, cand, chosen, false):
+					chosen.append(cand)
+			if chosen.size() >= count:
+				break
+
+	return chosen
+
+
+static func _is_valid_companion_cell(
+	plan: WorldPlan,
+	room: Rect2i,
+	cand: Vector2i,
+	chosen: Array[Vector2i],
+	respect_no_prop: bool,
+) -> bool:
+	var base_ok: bool = (
+		room.has_point(cand)
+		and plan.is_floor(cand)
+		and plan.is_floor(cand + Vector2i(0, -1))
+		and not plan.door_cell_codes.has(cand)
+		and not plan.shortcut_blocker_cells.has(cand)
+		and not plan.lever_cells.has(cand)
+	)
+	if not base_ok:
+		return false
+	if respect_no_prop and plan.no_prop_cells.has(cand):
+		return false
+	if plan._is_near_pillar(cand, 1) or plan.is_candle_post_base(cand) or plan.is_candle_post_top(cand):
+		return false
+	for gate: SectorGatePlanner.SectorGate in plan.sector_gates:
+		if gate.has_key and gate.key_room == room and cand.distance_squared_to(gate.key_cell) < 4:
+			return false
+	for existing: Vector2i in chosen:
+		if cand.distance_squared_to(existing) < 4:
+			return false
+	return true
 
 
 static func _plan_special_event_rooms(plan: WorldPlan) -> void:
@@ -33,7 +185,7 @@ static func _plan_special_event_rooms(plan: WorldPlan) -> void:
 		event_order[i] = event_order[swap_idx]
 		event_order[swap_idx] = tmp
 
-	for sector_idx: int in range(4):
+	for sector_idx: int in range(5):
 		if not sector_candidates.has(sector_idx):
 			continue
 		var candidates: Array = sector_candidates[sector_idx]
@@ -145,7 +297,7 @@ static func _collect_shuffled_event_candidates(plan: WorldPlan, min_dim: int) ->
 		if excluded.has(room) or plan.is_event_room(room) or plan.get_room_depth(room) < 2:
 			continue
 		var sector_idx: int = plan._room_sectors.get(room, 0)
-		if sector_idx >= 4:
+		if sector_idx >= 5:
 			continue
 		var shape: WorldPlan.RoomShape = plan._room_shapes.get(room, WorldPlan.RoomShape.RECTANGLE)
 		if shape != WorldPlan.RoomShape.RECTANGLE and shape != WorldPlan.RoomShape.CUT_CORNERS:

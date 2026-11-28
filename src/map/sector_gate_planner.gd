@@ -20,10 +20,16 @@ class SectorGate:
 	var key_sector: int = 0
 
 
-const GATE_DEPTHS: Array[int] = [2, 5, 8, 11]
-const MIN_KEY_HOPS: int = 4
+const GATE_DEPTHS: Array[int] = [3, 6, 9, 12]
+const MIN_KEY_HOPS: int = 3
 const MAX_KEY_EXTEND_STEPS: int = 4
 const POCKET_SIZE: int = 56
+const QUADRANT_SIGNS: Array[Vector2i] = [
+	Vector2i(-1, -1),
+	Vector2i(1, -1),
+	Vector2i(1, 1),
+	Vector2i(-1, 1),
+]
 const ALL_FACES: Array[RoomLayout.Face] = [
 	RoomLayout.Face.NORTH,
 	RoomLayout.Face.SOUTH,
@@ -33,412 +39,172 @@ const ALL_FACES: Array[RoomLayout.Face] = [
 
 
 static func get_sector_for_depth(depth: int) -> int:
-	if depth <= 2:
+	if depth <= 3:
 		return 0
-	if depth <= 5:
+	if depth <= 6:
 		return 1
-	if depth <= 8:
+	if depth <= 9:
 		return 2
-	if depth <= 11:
+	if depth <= 12:
 		return 3
 	return 4
 
 
 static func generate_dungeon_sectors(plan: WorldPlan, target_max_depth: int) -> void:
-	var s0_rooms: Array[Rect2i] = plan._build_sector_rooms(plan.hero_room, 0, target_max_depth, Vector2.ZERO)
-	if target_max_depth <= 2:
+	var s0_rooms: Array[Rect2i] = _build_hub_sector_rooms(plan, target_max_depth)
+	var outer_sectors: int = clampi(get_sector_for_depth(target_max_depth), 0, 4)
+	if outer_sectors <= 0:
 		return
 
-	var blue_gate: SectorGate = null
-	var green_gate: SectorGate = null
-	if target_max_depth > 5:
-		var hub0: Dictionary = _build_hub_pair_gates(plan, s0_rooms, plan.hero_room, 0)
-		blue_gate = hub0.get(&"primary_gate", null)
-		green_gate = hub0.get(&"secondary_gate", null)
-	else:
-		blue_gate = build_sector_gate(plan, s0_rooms, plan.hero_room, 0, 2)
+	var start_q: int = plan._rng.randi_range(0, 3)
+	var spin: int = 1 if plan._rng.randf() < 0.5 else -1
+	var pinwheel_cw: bool = plan._rng.randf() < 0.5
 
-	if blue_gate == null:
-		return
+	var colors: Array[WorldPlan.KeyColor] = [
+		WorldPlan.KeyColor.BLUE,
+		WorldPlan.KeyColor.GREEN,
+		WorldPlan.KeyColor.YELLOW,
+		WorldPlan.KeyColor.RED,
+	]
+	for i: int in range(colors.size() - 1, 0, -1):
+		var swap_idx: int = plan._rng.randi_range(0, i)
+		var tmp_c: WorldPlan.KeyColor = colors[i]
+		colors[i] = colors[swap_idx]
+		colors[swap_idx] = tmp_c
+	plan.key_color_order = colors
 
-	var green_pocket: Rect2i = Rect2i()
-	if green_gate != null:
-		green_pocket = _make_gate_pocket(green_gate.next_room, green_gate.door_face)
-		plan._reserved_pockets.append(green_pocket)
+	var used_gate_rooms: Dictionary[Rect2i, bool] = {}
+	var sector_entry_gates: Dictionary[int, SectorGate] = {}
+	for s: int in range(1, outer_sectors + 1):
+		var q_sign: Vector2i = QUADRANT_SIGNS[(start_q + (s - 1) * spin + 4) % 4]
+		plan.sector_quadrants[s] = q_sign
 
-	var s1_dir: Vector2 = _face_to_vec(blue_gate.door_face)
-	var s1_rooms: Array[Rect2i] = plan._build_sector_rooms(blue_gate.next_room, 1, target_max_depth, s1_dir)
-	var yellow_gate: SectorGate = null
-	var yellow_pocket: Rect2i = Rect2i()
-	if target_max_depth > 8 and green_gate != null:
-		yellow_gate = _spawn_wing_forward_gate(plan, s1_rooms, blue_gate.next_room, 1, WorldPlan.KeyColor.YELLOW, 8, 3, s1_dir)
-		if yellow_gate != null:
-			yellow_pocket = _make_gate_pocket(yellow_gate.next_room, yellow_gate.door_face)
-			plan._reserved_pockets.append(yellow_pocket)
+		var gate: SectorGate = SectorGate.new()
+		gate.color = colors[s - 1]
+		gate.gate_depth = GATE_DEPTHS[s - 1]
+		gate.key_sector = s - 1
 
-	if green_gate != null:
-		_finalize_wing_key_gate(plan, green_gate, s1_rooms, blue_gate.next_room, 5)
-	elif target_max_depth > 5:
-		green_gate = build_sector_gate(plan, s1_rooms, blue_gate.next_room, 1, 5)
-	_add_safe_sector_loops(plan, s1_rooms, blue_gate.next_room, green_gate.key_room if green_gate != null else Rect2i(), 1)
-
-	if green_pocket.size != Vector2i.ZERO:
-		plan._reserved_pockets.erase(green_pocket)
-	if green_gate == null or target_max_depth <= 5:
-		plan._reserved_pockets.clear()
-		return
-
-	var s2_dir: Vector2 = _face_to_vec(green_gate.door_face)
-	var s2_rooms: Array[Rect2i] = plan._build_sector_rooms(green_gate.next_room, 2, target_max_depth, s2_dir)
-	if target_max_depth <= 8:
-		plan._reserved_pockets.clear()
-		return
-
-	var red_gate: SectorGate = null
-	var red_pocket: Rect2i = Rect2i()
-	if target_max_depth > 11 and yellow_gate != null:
-		red_gate = _spawn_wing_forward_gate(plan, s2_rooms, green_gate.next_room, 2, WorldPlan.KeyColor.RED, 11, 4, s2_dir)
-		if red_gate != null:
-			red_pocket = _make_gate_pocket(red_gate.next_room, red_gate.door_face)
-			plan._reserved_pockets.append(red_pocket)
-
-	if yellow_gate != null:
-		_finalize_wing_key_gate(plan, yellow_gate, s2_rooms, green_gate.next_room, 8)
-	else:
-		yellow_gate = build_sector_gate(plan, s2_rooms, green_gate.next_room, 2, 8)
-	_add_safe_sector_loops(plan, s2_rooms, green_gate.next_room, yellow_gate.key_room if yellow_gate != null else Rect2i(), 2)
-
-	if yellow_pocket.size != Vector2i.ZERO:
-		plan._reserved_pockets.erase(yellow_pocket)
-	if yellow_gate == null:
-		plan._reserved_pockets.clear()
-		return
-
-	var s3_dir: Vector2 = _face_to_vec(yellow_gate.door_face)
-	var s3_rooms: Array[Rect2i] = plan._build_sector_rooms(yellow_gate.next_room, 3, target_max_depth, s3_dir)
-	if red_gate != null:
-		_finalize_wing_key_gate(plan, red_gate, s3_rooms, yellow_gate.next_room, 11)
-	elif target_max_depth > 11:
-		red_gate = build_sector_gate(plan, s3_rooms, yellow_gate.next_room, 3, 11)
-	_add_safe_sector_loops(plan, s3_rooms, yellow_gate.next_room, red_gate.key_room if red_gate != null else Rect2i(), 3)
-
-	if red_pocket.size != Vector2i.ZERO:
-		plan._reserved_pockets.erase(red_pocket)
-	if red_gate == null or target_max_depth <= 11:
-		plan._reserved_pockets.clear()
-		return
-
-	var s4_dir: Vector2 = _face_to_vec(red_gate.door_face)
-	plan._build_sector_rooms(red_gate.next_room, 4, target_max_depth, s4_dir)
-	plan._reserved_pockets.clear()
-
-
-static func build_sector_gate(
-	plan: WorldPlan,
-	sector_rooms: Array[Rect2i],
-	entry_room: Rect2i,
-	sector_idx: int,
-	current_depth: int,
-) -> SectorGate:
-	var gate_idx: int = GATE_DEPTHS.find(current_depth)
-	if gate_idx < 0:
-		return null
-
-	var gate_color: WorldPlan.KeyColor = gate_idx as WorldPlan.KeyColor
-	var bfs_rooms: Array[Rect2i] = sector_rooms.duplicate()
-	if not bfs_rooms.has(entry_room):
-		bfs_rooms.append(entry_room)
-	var dist_from_entry: Dictionary[Rect2i, int] = _bfs_sector_distances(plan, entry_room, bfs_rooms)
-	var candidates: Array[Dictionary] = _rank_gate_candidates(plan, sector_rooms, entry_room, dist_from_entry, Vector2.ZERO, Rect2i(), Vector2.ZERO)
-	if candidates.is_empty():
-		return null
-
-	var gate: SectorGate = SectorGate.new()
-	gate.color = gate_color
-	gate.gate_depth = current_depth
-	gate.key_sector = sector_idx
-
-	var next_room: Rect2i = Rect2i()
-	for cand: Dictionary in candidates:
-		var cand_room: Rect2i = cand[&"room"]
-		var cand_face: RoomLayout.Face = cand[&"face"]
-		gate.gate_room = cand_room
-		gate.door_face = cand_face
-		next_room = _spawn_next_sector_room(plan, gate, cand_room, cand_face, current_depth + 1, sector_idx + 1)
-		if next_room.size != Vector2i.ZERO:
-			break
-	if next_room.size == Vector2i.ZERO:
-		return null
-	gate.next_room = next_room
-	_register_door_cells(plan, gate)
-
-	var excluded: Array[Rect2i] = [gate.gate_room, entry_room, plan.hero_room]
-	var dist_from_gate: Dictionary[Rect2i, int] = _bfs_sector_distances(plan, gate.gate_room, bfs_rooms)
-	var key_room: Rect2i = _ensure_key_room(
-		plan,
-		gate.gate_room,
-		entry_room,
-		excluded,
-		sector_rooms,
-		bfs_rooms,
-		dist_from_gate,
-		dist_from_entry,
-		sector_idx,
-		current_depth,
-	)
-	gate.key_room = key_room
-	gate.key_cell = ShortcutTunnelPlanner.find_safe_key_cell(plan, key_room, Vector2i(2147483647, 2147483647))
-	_add_safe_sector_loops(plan, sector_rooms, gate.gate_room, key_room, sector_idx)
-	plan.sector_gates.append(gate)
-	_mark_no_prop_radius(plan, gate.key_cell, 2)
-	return gate
-
-
-static func _build_hub_pair_gates(
-	plan: WorldPlan,
-	hub_rooms: Array[Rect2i],
-	entry_room: Rect2i,
-	hub_sector: int,
-) -> Dictionary:
-	var bfs_rooms: Array[Rect2i] = hub_rooms.duplicate()
-	if not bfs_rooms.has(entry_room):
-		bfs_rooms.append(entry_room)
-	var dist_from_entry: Dictionary[Rect2i, int] = _bfs_sector_distances(plan, entry_room, bfs_rooms)
-
-	var primary_cands: Array[Dictionary] = _rank_gate_candidates(plan, hub_rooms, entry_room, dist_from_entry, Vector2.ZERO, Rect2i(), Vector2.ZERO)
-	var primary_gate: SectorGate = SectorGate.new()
-	primary_gate.color = WorldPlan.KeyColor.BLUE
-	primary_gate.gate_depth = 2
-	primary_gate.key_sector = hub_sector
-	var p_next: Rect2i = Rect2i()
-	for cand: Dictionary in primary_cands:
-		var cand_room: Rect2i = cand[&"room"]
-		var cand_face: RoomLayout.Face = cand[&"face"]
-		primary_gate.gate_room = cand_room
-		primary_gate.door_face = cand_face
-		p_next = _spawn_next_sector_room(plan, primary_gate, cand_room, cand_face, 3, hub_sector + 1)
-		if p_next.size != Vector2i.ZERO:
-			break
-	if p_next.size == Vector2i.ZERO:
-		var extra_p: Dictionary = _spawn_extra_gate_host(plan, hub_rooms, Rect2i(), hub_sector, 2, Vector2.ZERO)
-		if not extra_p.is_empty():
-			var extra_p_host: Rect2i = extra_p[&"room"]
-			var extra_p_face: RoomLayout.Face = extra_p[&"face"]
-			hub_rooms.append(extra_p_host)
-			bfs_rooms.append(extra_p_host)
-			primary_gate.gate_room = extra_p_host
-			primary_gate.door_face = extra_p_face
-			p_next = _spawn_next_sector_room(plan, primary_gate, extra_p_host, extra_p_face, 3, hub_sector + 1)
-	if p_next.size == Vector2i.ZERO:
-		return {}
-	primary_gate.next_room = p_next
-	_register_door_cells(plan, primary_gate)
-
-	var p_dir: Vector2 = _face_to_vec(primary_gate.door_face)
-	var secondary_cands: Array[Dictionary] = _rank_gate_candidates(
-		plan,
-		hub_rooms,
-		entry_room,
-		dist_from_entry,
-		-p_dir,
-		primary_gate.gate_room,
-		p_dir,
-	)
-	var secondary_gate: SectorGate = SectorGate.new()
-	secondary_gate.color = WorldPlan.KeyColor.GREEN
-	secondary_gate.gate_depth = 5
-	secondary_gate.key_sector = hub_sector + 1
-	var s_next: Rect2i = Rect2i()
-	for cand: Dictionary in secondary_cands:
-		var cand_room: Rect2i = cand[&"room"]
-		if cand_room == primary_gate.gate_room:
+		var hub_cands: Array[Dictionary] = _rank_hub_gate_candidates(plan, s0_rooms, q_sign, used_gate_rooms, pinwheel_cw)
+		var entry_depth: int = WorldPlan._compute_depth_for_hop(s, 0, target_max_depth)
+		var next_room: Rect2i = Rect2i()
+		for cand: Dictionary in hub_cands:
+			var cand_room: Rect2i = cand[&"room"]
+			var cand_face: RoomLayout.Face = cand[&"face"]
+			gate.gate_room = cand_room
+			gate.door_face = cand_face
+			next_room = _spawn_next_sector_room(plan, gate, cand_room, cand_face, entry_depth, s, q_sign)
+			if next_room.size != Vector2i.ZERO:
+				break
+		if next_room.size == Vector2i.ZERO:
 			continue
-		var cand_face: RoomLayout.Face = cand[&"face"]
-		secondary_gate.gate_room = cand_room
-		secondary_gate.door_face = cand_face
-		s_next = _spawn_next_sector_room(plan, secondary_gate, cand_room, cand_face, 6, hub_sector + 2)
-		if s_next.size != Vector2i.ZERO:
-			break
 
-	if s_next.size == Vector2i.ZERO:
-		var extra_s: Dictionary = _spawn_extra_gate_host(plan, hub_rooms, primary_gate.gate_room, hub_sector, 2, -p_dir)
-		if not extra_s.is_empty():
-			var extra_s_host: Rect2i = extra_s[&"room"]
-			var extra_s_face: RoomLayout.Face = extra_s[&"face"]
-			hub_rooms.append(extra_s_host)
-			bfs_rooms.append(extra_s_host)
-			secondary_gate.gate_room = extra_s_host
-			secondary_gate.door_face = extra_s_face
-			s_next = _spawn_next_sector_room(plan, secondary_gate, extra_s_host, extra_s_face, 6, hub_sector + 2)
+		gate.next_room = next_room
+		_register_door_cells(plan, gate)
+		used_gate_rooms[gate.gate_room] = true
+		sector_entry_gates[s] = gate
+		plan.sector_gates.append(gate)
 
-	if s_next.size != Vector2i.ZERO:
-		secondary_gate.next_room = s_next
-		_register_door_cells(plan, secondary_gate)
-	else:
-		secondary_gate = null
+	if plan.sector_gates.is_empty():
+		return
 
-	var excluded_for_key: Array[Rect2i] = [entry_room, plan.hero_room, primary_gate.gate_room]
-	if secondary_gate != null:
-		excluded_for_key.append(secondary_gate.gate_room)
-	dist_from_entry = _bfs_sector_distances(plan, entry_room, bfs_rooms)
-	var dist_from_primary: Dictionary[Rect2i, int] = _bfs_sector_distances(plan, primary_gate.gate_room, bfs_rooms)
-	var primary_key_room: Rect2i = _ensure_key_room(
-		plan,
-		primary_gate.gate_room,
-		entry_room,
-		excluded_for_key,
-		hub_rooms,
-		bfs_rooms,
-		dist_from_primary,
-		dist_from_entry,
-		hub_sector,
-		2,
-	)
-	primary_gate.key_room = primary_key_room
-	primary_gate.key_cell = ShortcutTunnelPlanner.find_safe_key_cell(plan, primary_key_room, Vector2i(2147483647, 2147483647))
-	_add_safe_sector_loops(plan, hub_rooms, primary_gate.gate_room, primary_key_room, hub_sector)
-	plan.sector_gates.append(primary_gate)
-	_mark_no_prop_radius(plan, primary_gate.key_cell, 2)
+	var gate0: SectorGate = plan.sector_gates[0]
+	var excluded_s0: Array[Rect2i] = [plan.hero_room]
+	for g: SectorGate in plan.sector_gates:
+		if not excluded_s0.has(g.gate_room):
+			excluded_s0.append(g.gate_room)
+	var s0_bfs_rooms: Array[Rect2i] = s0_rooms.duplicate()
+	s0_bfs_rooms.append(plan.hero_room)
+	var s0_dist_entry: Dictionary[Rect2i, int] = _bfs_sector_distances(plan, plan.hero_room, s0_bfs_rooms)
+	var s0_dist_gate: Dictionary[Rect2i, int] = _bfs_sector_distances(plan, gate0.gate_room, s0_bfs_rooms)
+	var s0_valid: Array[Rect2i] = _collect_valid_key_candidates(excluded_s0, s0_rooms)
+	if s0_valid.is_empty():
+		s0_valid = s0_rooms.duplicate()
+	gate0.key_room = _pick_best_key_room(plan, gate0.gate_room, s0_rooms, s0_valid, s0_dist_gate, s0_dist_entry)
+	gate0.key_cell = ShortcutTunnelPlanner.find_safe_key_cell(plan, gate0.key_room, Vector2i(2147483647, 2147483647))
+	_mark_no_prop_radius(plan, gate0.key_cell, 2)
+	_add_safe_sector_loops(plan, s0_rooms, plan.hero_room, gate0.key_room, 0)
 
-	return {&"primary_gate": primary_gate, &"secondary_gate": secondary_gate}
-
-
-static func _spawn_wing_forward_gate(
-	plan: WorldPlan,
-	wing_rooms: Array[Rect2i],
-	wing_entry: Rect2i,
-	wing_sector: int,
-	gate_color: WorldPlan.KeyColor,
-	gate_depth: int,
-	next_sector: int,
-	prefer_dir: Vector2,
-) -> SectorGate:
-	var bfs_rooms: Array[Rect2i] = wing_rooms.duplicate()
-	if not bfs_rooms.has(wing_entry):
-		bfs_rooms.append(wing_entry)
-	var dist_from_entry: Dictionary[Rect2i, int] = _bfs_sector_distances(plan, wing_entry, bfs_rooms)
-	var candidates: Array[Dictionary] = _rank_gate_candidates(plan, wing_rooms, wing_entry, dist_from_entry, prefer_dir, Rect2i(), Vector2.ZERO)
-
-	var gate: SectorGate = SectorGate.new()
-	gate.color = gate_color
-	gate.gate_depth = gate_depth
-	gate.key_sector = wing_sector + 1
-
-	var next_room: Rect2i = Rect2i()
-	for cand: Dictionary in candidates:
-		var cand_room: Rect2i = cand[&"room"]
-		var cand_face: RoomLayout.Face = cand[&"face"]
-		gate.gate_room = cand_room
-		gate.door_face = cand_face
-		next_room = _spawn_next_sector_room(plan, gate, cand_room, cand_face, gate_depth + 1, next_sector)
-		if next_room.size != Vector2i.ZERO:
-			break
-
-	if next_room.size == Vector2i.ZERO:
-		var extra: Dictionary = _spawn_extra_gate_host(plan, wing_rooms, Rect2i(), wing_sector, gate_depth, prefer_dir)
-		if not extra.is_empty():
-			var extra_host: Rect2i = extra[&"room"]
-			var extra_face: RoomLayout.Face = extra[&"face"]
-			wing_rooms.append(extra_host)
-			gate.gate_room = extra_host
-			gate.door_face = extra_face
-			next_room = _spawn_next_sector_room(plan, gate, extra_host, extra_face, gate_depth + 1, next_sector)
-
-	if next_room.size == Vector2i.ZERO:
-		return null
-	gate.next_room = next_room
-	_register_door_cells(plan, gate)
-	return gate
-
-
-static func _finalize_wing_key_gate(
-	plan: WorldPlan,
-	gate: SectorGate,
-	wing_rooms: Array[Rect2i],
-	wing_entry: Rect2i,
-	key_depth: int,
-) -> void:
-	var wing_sector: int = gate.key_sector
-	var bfs_rooms: Array[Rect2i] = wing_rooms.duplicate()
-	if not bfs_rooms.has(wing_entry):
-		bfs_rooms.append(wing_entry)
-	var dist_from_entry: Dictionary[Rect2i, int] = _bfs_sector_distances(plan, wing_entry, bfs_rooms)
-	var excluded: Array[Rect2i] = [wing_entry, plan.hero_room, gate.gate_room]
-	for other_gate: SectorGate in plan.sector_gates:
-		if not excluded.has(other_gate.gate_room):
-			excluded.append(other_gate.gate_room)
-	for r: Rect2i in wing_rooms:
-		if r != wing_entry and plan._room_sectors.get(r, -1) != wing_sector:
-			excluded.append(r)
-
-	var key_room: Rect2i = _ensure_key_room(
-		plan,
-		wing_entry,
-		wing_entry,
-		excluded,
-		wing_rooms,
-		bfs_rooms,
-		dist_from_entry,
-		dist_from_entry,
-		wing_sector,
-		key_depth,
-	)
-	gate.key_room = key_room
-	gate.key_cell = ShortcutTunnelPlanner.find_safe_key_cell(plan, key_room, Vector2i(2147483647, 2147483647))
-	plan.sector_gates.append(gate)
-	_mark_no_prop_radius(plan, gate.key_cell, 2)
-
-
-static func _spawn_extra_gate_host(
-	plan: WorldPlan,
-	sector_rooms: Array[Rect2i],
-	exclude_room: Rect2i,
-	sector_idx: int,
-	target_depth: int,
-	prefer_dir: Vector2,
-) -> Dictionary:
-	var base_angle: float = prefer_dir.angle() if prefer_dir != Vector2.ZERO else (-PI * 0.5)
-	for r: Rect2i in sector_rooms:
-		if r == exclude_room:
+	for s: int in range(1, outer_sectors + 1):
+		if not sector_entry_gates.has(s):
 			continue
-		for _attempt: int in range(20):
-			var angle: float = base_angle + plan._rng.randf_range(-1.25, 1.25)
-			var host: Rect2i = plan._try_place_maze_child(r, sector_idx, target_depth, angle)
-			if host.size != Vector2i.ZERO:
-				var best_face: RoomLayout.Face = _pick_best_face_for_room(plan, host, prefer_dir)
-				if _has_clear_face_strip(plan, host, best_face, 8):
-					return {&"room": host, &"face": best_face}
-	return {}
+		var entry_gate: SectorGate = sector_entry_gates[s]
+		var q_sign: Vector2i = plan.sector_quadrants[s]
+		var q_rooms: Array[Rect2i] = _build_quadrant_sector_rooms(plan, entry_gate.next_room, s, target_max_depth, q_sign, entry_gate.door_face)
+		var sector_key_room: Rect2i = Rect2i()
+		if s < plan.sector_gates.size():
+			var next_gate: SectorGate = plan.sector_gates[s]
+			var q_dists: Dictionary[Rect2i, int] = _bfs_sector_distances(plan, entry_gate.next_room, q_rooms)
+			var q_excluded: Array[Rect2i] = [entry_gate.next_room]
+			var q_valid: Array[Rect2i] = _collect_valid_key_candidates(q_excluded, q_rooms)
+			if q_valid.is_empty():
+				q_valid = q_rooms.duplicate()
+			sector_key_room = _pick_quadrant_key_room(plan, entry_gate.next_room, next_gate.gate_room, q_rooms, q_valid, q_dists)
+			next_gate.key_room = sector_key_room
+			next_gate.key_cell = ShortcutTunnelPlanner.find_safe_key_cell(plan, sector_key_room, Vector2i(2147483647, 2147483647))
+			_mark_no_prop_radius(plan, next_gate.key_cell, 2)
+		_add_safe_sector_loops(plan, q_rooms, entry_gate.next_room, sector_key_room, s)
+
+
+static func _rank_hub_gate_candidates(
+	plan: WorldPlan,
+	s0_rooms: Array[Rect2i],
+	q_sign: Vector2i,
+	used_gate_rooms: Dictionary[Rect2i, bool],
+	pinwheel_cw: bool,
+) -> Array[Dictionary]:
+	var horiz_face: RoomLayout.Face = RoomLayout.Face.EAST if q_sign.x > 0 else RoomLayout.Face.WEST
+	var vert_face: RoomLayout.Face = RoomLayout.Face.SOUTH if q_sign.y > 0 else RoomLayout.Face.NORTH
+	var prefer_horiz: bool = (q_sign.x * q_sign.y < 0) if pinwheel_cw else (q_sign.x * q_sign.y > 0)
+
+	var scored: Array[Dictionary] = []
+	for r: Rect2i in s0_rooms:
+		if r == plan.hero_room or used_gate_rooms.has(r):
+			continue
+		var c: Vector2i = r.get_center()
+		var depth: int = plan.get_room_depth(r)
+		if c.y * q_sign.y > 0 and absi(c.x) <= 24:
+			var s_h: int = depth * 100 + (0 if prefer_horiz else 30)
+			if not _has_clear_face_strip(plan, r, horiz_face, 6):
+				s_h += 2000
+			scored.append({&"room": r, &"face": horiz_face, &"score": s_h})
+		if c.x * q_sign.x > 0 and absi(c.y) <= 24:
+			var s_v: int = depth * 100 + (30 if prefer_horiz else 0)
+			if not _has_clear_face_strip(plan, r, vert_face, 6):
+				s_v += 2000
+			scored.append({&"room": r, &"face": vert_face, &"score": s_v})
+
+	scored.sort_custom(_compare_scored_room_asc)
+	return scored
+
+
+static func _pick_quadrant_key_room(
+	plan: WorldPlan,
+	entry_room: Rect2i,
+	next_gate_room: Rect2i,
+	sector_rooms: Array[Rect2i],
+	candidates: Array[Rect2i],
+	dist_from_entry: Dictionary[Rect2i, int],
+) -> Rect2i:
+	var target_pt: Vector2 = Vector2(next_gate_room.get_center())
+	var best: Rect2i = candidates[0]
+	var best_score: int = -999999999
+
+	for r: Rect2i in candidates:
+		var hop_dist: int = dist_from_entry.get(r, 1)
+		var reach_bonus: int = 3000 if hop_dist >= MIN_KEY_HOPS else 0
+		var hop_score: int = mini(hop_dist, 6) * 550
+		var leaf_bonus: int = 600 if _get_sector_degree(plan, r, sector_rooms) <= 1 else 0
+		var gate_dist: int = int(roundf(Vector2(r.get_center()).distance_to(target_pt)))
+		var entry_sep: int = 250 if r != entry_room else 0
+		var score: int = reach_bonus + hop_score + leaf_bonus + entry_sep - gate_dist * 10
+		if score > best_score:
+			best_score = score
+			best = r
+	return best
 
 
 static func verify_solvability(plan: WorldPlan) -> bool:
 	return ShortcutTunnelPlanner.verify_solvability(plan)
-
-
-static func _face_to_vec(face: RoomLayout.Face) -> Vector2:
-	match face:
-		RoomLayout.Face.NORTH:
-			return Vector2.UP
-		RoomLayout.Face.SOUTH:
-			return Vector2.DOWN
-		RoomLayout.Face.EAST:
-			return Vector2.RIGHT
-		_:
-			return Vector2.LEFT
-
-
-static func _make_gate_pocket(anchor_room: Rect2i, face: RoomLayout.Face) -> Rect2i:
-	var center: Vector2i = anchor_room.get_center()
-	var half: int = int(float(POCKET_SIZE) * 0.5)
-	match face:
-		RoomLayout.Face.NORTH:
-			return Rect2i(center.x - half, anchor_room.position.y - POCKET_SIZE - 2, POCKET_SIZE, POCKET_SIZE)
-		RoomLayout.Face.SOUTH:
-			return Rect2i(center.x - half, anchor_room.end.y + 2, POCKET_SIZE, POCKET_SIZE)
-		RoomLayout.Face.WEST:
-			return Rect2i(anchor_room.position.x - POCKET_SIZE - 2, center.y - half, POCKET_SIZE, POCKET_SIZE)
-		_:
-			return Rect2i(anchor_room.end.x + 2, center.y - half, POCKET_SIZE, POCKET_SIZE)
 
 
 static func _bfs_sector_distances(plan: WorldPlan, origin: Rect2i, sector_rooms: Array[Rect2i]) -> Dictionary[Rect2i, int]:
@@ -485,19 +251,6 @@ static func _has_clear_face_strip(plan: WorldPlan, room: Rect2i, face: RoomLayou
 	return _is_face_socket_floor_ok(plan, room, face)
 
 
-static func _has_clear_face_pocket(plan: WorldPlan, room: Rect2i, face: RoomLayout.Face, probe_dist: int) -> bool:
-	if not _has_clear_face_strip(plan, room, face, 6):
-		return false
-	var probe_rect: Rect2i = _face_probe_rect(room, face, 32, probe_dist, 12)
-	if plan._is_outside_world_bounds(probe_rect) or plan.hero_room.grow(4).intersects(probe_rect):
-		return false
-	if plan._room_grid.intersects_any(probe_rect, plan.rooms, 4):
-		return false
-	if WorldPlan._intersects_any_rect(probe_rect.grow(1), plan._reserved_pockets):
-		return false
-	return not WorldPlan._intersects_any_rect(probe_rect.grow(2), plan._corridor_rects)
-
-
 static func _face_probe_rect(room: Rect2i, face: RoomLayout.Face, span: int, depth: int, gap: int) -> Rect2i:
 	var c: Vector2i = room.get_center()
 	var half_span: int = int(float(span) * 0.5)
@@ -531,107 +284,10 @@ static func _is_face_socket_floor_ok(plan: WorldPlan, room: Rect2i, face: RoomLa
 	return true
 
 
-static func _pick_best_face_for_room(plan: WorldPlan, room: Rect2i, prefer_dir: Vector2) -> RoomLayout.Face:
-	var best_face: RoomLayout.Face = RoomLayout.Face.NORTH
-	var best_score: float = -INF
-	for face: RoomLayout.Face in ALL_FACES:
-		var score: float = 0.0
-		if _has_clear_face_pocket(plan, room, face, 36):
-			score += 1000.0
-		elif _has_clear_face_pocket(plan, room, face, 20):
-			score += 500.0
-		elif _has_clear_face_strip(plan, room, face, 6):
-			score += 100.0
-		if prefer_dir != Vector2.ZERO:
-			score += _face_to_vec(face).dot(prefer_dir) * 80.0
-		if score > best_score:
-			best_score = score
-			best_face = face
-	return best_face
-
-
-static func _rank_gate_candidates(
-	plan: WorldPlan,
-	sector_rooms: Array[Rect2i],
-	entry_room: Rect2i,
-	dist_from_entry: Dictionary[Rect2i, int],
-	prefer_dir: Vector2,
-	other_gate_room: Rect2i,
-	avoid_dir: Vector2,
-) -> Array[Dictionary]:
-	var scored: Array[Dictionary] = []
-	for r: Rect2i in sector_rooms:
-		if r == entry_room or r == plan.hero_room:
-			continue
-		for face: RoomLayout.Face in ALL_FACES:
-			var tier_penalty: int = 9000
-			if _has_clear_face_pocket(plan, r, face, 40):
-				tier_penalty = 0
-			elif _has_clear_face_pocket(plan, r, face, 22):
-				tier_penalty = 600
-			elif _has_clear_face_strip(plan, r, face, 6):
-				tier_penalty = 2000
-
-			var f_vec: Vector2 = _face_to_vec(face)
-			var s: int = tier_penalty
-			s -= 180 if dist_from_entry.get(r, 0) >= 2 else 0
-			s -= 140 if _get_sector_degree(plan, r, sector_rooms) <= 1 else 0
-			if prefer_dir != Vector2.ZERO:
-				s -= int(roundf(f_vec.dot(prefer_dir) * 260.0))
-			if avoid_dir != Vector2.ZERO and f_vec.dot(avoid_dir) > 0.4:
-				s += 600
-			if other_gate_room.size != Vector2i.ZERO:
-				var dist_other: float = Vector2(r.get_center()).distance_to(Vector2(other_gate_room.get_center()))
-				if dist_other < 40.0:
-					s += 2500
-			scored.append({&"room": r, &"face": face, &"score": s})
-
-	scored.sort_custom(_compare_scored_room_asc)
-	return scored
-
-
 static func _compare_scored_room_asc(a: Dictionary, b: Dictionary) -> bool:
 	var sa: int = a[&"score"]
 	var sb: int = b[&"score"]
 	return sa < sb
-
-
-static func _ensure_key_room(
-	plan: WorldPlan,
-	origin_room: Rect2i,
-	entry_room: Rect2i,
-	excluded_rooms: Array[Rect2i],
-	sector_rooms: Array[Rect2i],
-	bfs_rooms: Array[Rect2i],
-	dist_from_origin: Dictionary[Rect2i, int],
-	dist_from_entry: Dictionary[Rect2i, int],
-	sector_idx: int,
-	current_depth: int,
-) -> Rect2i:
-	var valid: Array[Rect2i] = _collect_valid_key_candidates(excluded_rooms, sector_rooms)
-	var max_dist: int = _max_candidate_dist(valid, dist_from_origin)
-
-	for step: int in range(MAX_KEY_EXTEND_STEPS + 1):
-		if not valid.is_empty() and (step >= MAX_KEY_EXTEND_STEPS or max_dist >= MIN_KEY_HOPS):
-			break
-		var ext: Rect2i = _spawn_key_wing_extension(plan, origin_room, sector_rooms, dist_from_origin, sector_idx, current_depth)
-		if ext.size == Vector2i.ZERO:
-			break
-		sector_rooms.append(ext)
-		bfs_rooms.append(ext)
-		dist_from_origin = _bfs_sector_distances(plan, origin_room, bfs_rooms)
-		dist_from_entry = _bfs_sector_distances(plan, entry_room, bfs_rooms)
-		valid = _collect_valid_key_candidates(excluded_rooms, sector_rooms)
-		max_dist = _max_candidate_dist(valid, dist_from_origin)
-
-	if valid.is_empty():
-		for r: Rect2i in sector_rooms:
-			if not excluded_rooms.has(r):
-				valid.append(r)
-		if valid.is_empty():
-			return origin_room
-
-	return _pick_best_key_room(plan, origin_room, sector_rooms, valid, dist_from_origin, dist_from_entry)
 
 
 static func _collect_valid_key_candidates(
@@ -643,15 +299,6 @@ static func _collect_valid_key_candidates(
 		if not excluded_rooms.has(r):
 			valid.append(r)
 	return valid
-
-
-static func _max_candidate_dist(candidates: Array[Rect2i], dist_from_origin: Dictionary[Rect2i, int]) -> int:
-	var best: int = -1
-	for r: Rect2i in candidates:
-		var d: int = dist_from_origin.get(r, -1)
-		if d > best:
-			best = d
-	return best
 
 
 static func _pick_best_key_room(
@@ -678,41 +325,6 @@ static func _pick_best_key_room(
 			best_score = score
 			best = r
 	return best
-
-
-static func _spawn_key_wing_extension(
-	plan: WorldPlan,
-	origin_room: Rect2i,
-	sector_rooms: Array[Rect2i],
-	dist_from_origin: Dictionary[Rect2i, int],
-	sector_idx: int,
-	target_depth: int,
-) -> Rect2i:
-	var tried: Dictionary[Rect2i, bool] = {}
-	var origin_center: Vector2 = Vector2(origin_room.get_center())
-
-	for _pick: int in range(sector_rooms.size()):
-		var best_p: Rect2i = Rect2i()
-		var best_score: int = -999999
-		for r: Rect2i in sector_rooms:
-			if r == origin_room or tried.has(r) or not dist_from_origin.has(r):
-				continue
-			var s: int = dist_from_origin[r] * 10 - _get_sector_degree(plan, r, sector_rooms)
-			if s > best_score:
-				best_score = s
-				best_p = r
-		if best_p.size == Vector2i.ZERO:
-			break
-		tried[best_p] = true
-		var away_dir: Vector2 = Vector2(best_p.get_center()) - origin_center
-		var away_angle: float = away_dir.angle() if away_dir.length_squared() > 1.0 else (-PI * 0.5)
-		for attempt: int in range(28):
-			var spread: float = 0.85 if attempt < 16 else 1.85
-			var angle: float = away_angle + plan._rng.randf_range(-spread, spread)
-			var wing: Rect2i = plan._try_place_maze_child(best_p, sector_idx, target_depth, angle)
-			if wing.size != Vector2i.ZERO:
-				return wing
-	return Rect2i()
 
 
 static func _add_safe_sector_loops(
@@ -750,7 +362,10 @@ static func _add_safe_sector_loops(
 		pairs[swap_idx] = tmp
 
 	var dist_from_origin: Dictionary[Rect2i, int] = _bfs_sector_distances(plan, origin_room, sector_rooms)
-	var dist_from_key: Dictionary[Rect2i, int] = _bfs_sector_distances(plan, key_room, sector_rooms) if key_room.size != Vector2i.ZERO else {}
+	var dist_from_key: Dictionary[Rect2i, int] = {}
+	if key_room.size != Vector2i.ZERO:
+		dist_from_key = _bfs_sector_distances(plan, key_room, sector_rooms)
+	var q_sign: Vector2i = plan.sector_quadrants.get(sector_idx, Vector2i.ZERO)
 	var added: int = 0
 
 	for pair: Array in pairs:
@@ -766,6 +381,15 @@ static func _add_safe_sector_loops(
 		var segs: Array[Dictionary] = RoomLayout.plan_corridor(plan, room_a, room_b, [], sector_idx, true)
 		if segs.is_empty():
 			continue
+		if q_sign != Vector2i.ZERO:
+			var outside_quad: bool = false
+			for seg: Dictionary in segs:
+				var seg_rect: Rect2i = seg[&"rect"]
+				if not WorldPlan._is_inside_quadrant(seg_rect, q_sign):
+					outside_quad = true
+					break
+			if outside_quad:
+				continue
 		RoomLayout.commit_corridor(plan, segs, sector_idx)
 		plan._add_neighbor_edge(room_a, room_b)
 		added += 1
@@ -781,10 +405,11 @@ static func _spawn_next_sector_room(
 	face: RoomLayout.Face,
 	next_depth: int,
 	next_sector: int,
+	required_quadrant: Vector2i = Vector2i.ZERO,
 ) -> Rect2i:
 	if face == RoomLayout.Face.NORTH or face == RoomLayout.Face.SOUTH:
-		return _spawn_ns_sector_room(plan, gate, gate_room, face == RoomLayout.Face.NORTH, next_depth, next_sector)
-	return _spawn_ew_sector_room(plan, gate, gate_room, face == RoomLayout.Face.WEST, next_depth, next_sector)
+		return _spawn_ns_sector_room(plan, gate, gate_room, face == RoomLayout.Face.NORTH, next_depth, next_sector, required_quadrant)
+	return _spawn_ew_sector_room(plan, gate, gate_room, face == RoomLayout.Face.WEST, next_depth, next_sector, required_quadrant)
 
 
 static func _spawn_ns_sector_room(
@@ -794,6 +419,7 @@ static func _spawn_ns_sector_room(
 	is_north: bool,
 	next_depth: int,
 	next_sector: int,
+	required_quadrant: Vector2i = Vector2i.ZERO,
 ) -> Rect2i:
 	var min_dx: int = gate_room.position.x + 3
 	var max_dx: int = gate_room.end.x - 5
@@ -818,6 +444,8 @@ static func _spawn_ns_sector_room(
 				var top_x: int = clampi(door_x + 1 - int(float(size.x) * 0.5) + lat, door_x - size.x + 5, door_x - 3)
 				var top_y: int = (gate_room.position.y - gap - size.y) if is_north else (gate_room.end.y + gap)
 				var candidate: Rect2i = Rect2i(top_x, top_y, size.x, size.y)
+				if required_quadrant != Vector2i.ZERO and not WorldPlan._is_inside_quadrant(candidate, required_quadrant):
+					continue
 				if not _is_sector_candidate_clear(plan, gate_room, candidate, neck, gap_rect):
 					continue
 				var dest_sock: Rect2i = Rect2i(door_x - 1, candidate.end.y - 2, 4, 2) if is_north else Rect2i(door_x - 1, candidate.position.y, 4, 2)
@@ -839,6 +467,7 @@ static func _spawn_ew_sector_room(
 	is_west: bool,
 	next_depth: int,
 	next_sector: int,
+	required_quadrant: Vector2i = Vector2i.ZERO,
 ) -> Rect2i:
 	var min_y0: int = gate_room.position.y + 4
 	var max_y0: int = gate_room.end.y - 7
@@ -863,6 +492,8 @@ static func _spawn_ew_sector_room(
 				var top_y: int = clampi(y0 + 1 - int(float(size.y) * 0.5) + v_shift, y0 - size.y + 7, y0 - 4)
 				var top_x: int = (gate_room.position.x - gap - size.x) if is_west else (gate_room.end.x + gap)
 				var candidate: Rect2i = Rect2i(top_x, top_y, size.x, size.y)
+				if required_quadrant != Vector2i.ZERO and not WorldPlan._is_inside_quadrant(candidate, required_quadrant):
+					continue
 				if not _is_sector_candidate_clear(plan, gate_room, candidate, neck, gap_rect):
 					continue
 				var dest_sock: Rect2i = Rect2i(candidate.end.x - 2, y0 - 1, 2, 5) if is_west else Rect2i(candidate.position.x, y0 - 1, 2, 5)
@@ -975,6 +606,364 @@ static func _mark_no_prop_radius(plan: WorldPlan, center: Vector2i, radius: int)
 	for dy: int in range(-radius, radius + 1):
 		for dx: int in range(-radius, radius + 1):
 			plan.no_prop_cells[center + Vector2i(dx, dy)] = true
+
+
+static func _build_hub_sector_rooms(plan: WorldPlan, target_max_depth: int) -> Array[Rect2i]:
+	var target_count: int = WorldPlan.SECTOR_TARGET_ROOMS[0]
+	var hub_rooms: Array[Rect2i] = []
+	var arm_dirs: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+	for i: int in range(arm_dirs.size() - 1, 0, -1):
+		var swap_idx: int = plan._rng.randi_range(0, i)
+		var tmp: Vector2i = arm_dirs[i]
+		arm_dirs[i] = arm_dirs[swap_idx]
+		arm_dirs[swap_idx] = tmp
+
+	var starter_archetypes: Array[WorldPlan.RoomArchetype] = [
+		WorldPlan.RoomArchetype.SLIME_PIT,
+		WorldPlan.RoomArchetype.BONE_SWARM,
+		WorldPlan.RoomArchetype.ARCHER_GARRISON,
+		WorldPlan.RoomArchetype.BONE_SWARM,
+	]
+	for i: int in range(starter_archetypes.size() - 1, 0, -1):
+		var swap_idx: int = plan._rng.randi_range(0, i)
+		var tmp_arch: WorldPlan.RoomArchetype = starter_archetypes[i]
+		starter_archetypes[i] = starter_archetypes[swap_idx]
+		starter_archetypes[swap_idx] = tmp_arch
+
+	var inner_arms: Array[Rect2i] = []
+	var inner_dirs: Array[Vector2i] = []
+	var hop1_depth: int = WorldPlan._compute_depth_for_hop(0, 1, target_max_depth)
+	for arm_idx: int in range(arm_dirs.size()):
+		var dir_v: Vector2i = arm_dirs[arm_idx]
+		var base_angle: float = Vector2(dir_v).angle()
+		for attempt: int in range(36):
+			var angle: float = base_angle + plan._rng.randf_range(-0.22, 0.22)
+			var force_compact: bool = attempt >= 20
+			var cand: Rect2i = _try_place_hub_child(plan, plan.hero_room, hop1_depth, angle, dir_v, force_compact)
+			if cand.size != Vector2i.ZERO:
+				plan._room_archetypes[cand] = starter_archetypes[arm_idx]
+				hub_rooms.append(cand)
+				inner_arms.append(cand)
+				inner_dirs.append(dir_v)
+				break
+
+	var outer_arms: Array[Rect2i] = []
+	var outer_dirs: Array[Vector2i] = []
+	var hop2_depth: int = WorldPlan._compute_depth_for_hop(0, 2, target_max_depth)
+	for i: int in range(inner_arms.size()):
+		if hub_rooms.size() >= target_count:
+			break
+		var parent: Rect2i = inner_arms[i]
+		var dir_v: Vector2i = inner_dirs[i]
+		var base_angle: float = Vector2(dir_v).angle()
+		for attempt: int in range(40):
+			var spread: float = 0.22 if attempt < 20 else 0.48
+			var angle: float = base_angle + plan._rng.randf_range(-spread, spread)
+			var force_compact: bool = attempt >= 24
+			var cand: Rect2i = _try_place_hub_child(plan, parent, hop2_depth, angle, dir_v, force_compact)
+			if cand.size != Vector2i.ZERO:
+				hub_rooms.append(cand)
+				outer_arms.append(cand)
+				outer_dirs.append(dir_v)
+				break
+
+	var hop3_depth: int = WorldPlan._compute_depth_for_hop(0, 3, target_max_depth)
+	if hub_rooms.size() < target_count:
+		var tip_indices: Array[int] = []
+		for i: int in range(outer_arms.size()):
+			tip_indices.append(i)
+		for i: int in range(tip_indices.size() - 1, 0, -1):
+			var swap_idx: int = plan._rng.randi_range(0, i)
+			var tmp_i: int = tip_indices[i]
+			tip_indices[i] = tip_indices[swap_idx]
+			tip_indices[swap_idx] = tmp_i
+		for idx: int in tip_indices:
+			if hub_rooms.size() >= target_count:
+				break
+			var parent: Rect2i = outer_arms[idx]
+			var dir_v: Vector2i = outer_dirs[idx]
+			var base_angle: float = Vector2(dir_v).angle()
+			for attempt: int in range(40):
+				var spread: float = 0.85 if attempt < 20 else 1.5
+				var angle: float = base_angle + plan._rng.randf_range(-spread, spread)
+				var cand: Rect2i = _try_place_hub_child(plan, parent, hop3_depth, angle, dir_v, true)
+				if cand.size != Vector2i.ZERO:
+					hub_rooms.append(cand)
+					break
+
+	var guard: int = 0
+	while hub_rooms.size() < target_count and guard < 60:
+		guard += 1
+		var parent: Rect2i = hub_rooms[plan._rng.randi_range(0, hub_rooms.size() - 1)] if not hub_rooms.is_empty() else plan.hero_room
+		if plan._get_room_degree(parent) >= 4:
+			continue
+		var angle: float = plan._rng.randf_range(-PI, PI)
+		var cand: Rect2i = _try_place_hub_child(plan, parent, hop3_depth, angle, Vector2i.ZERO, true)
+		if cand.size != Vector2i.ZERO:
+			hub_rooms.append(cand)
+
+	return hub_rooms
+
+
+static func _try_place_hub_child(
+	plan: WorldPlan,
+	parent_room: Rect2i,
+	child_depth: int,
+	angle: float,
+	axis_dir: Vector2i,
+	force_compact: bool,
+) -> Rect2i:
+	var dir: Vector2 = Vector2.from_angle(angle)
+	var max_dim: int = 18 if force_compact else 20
+	var size: Vector2i = Vector2i(plan._rng.randi_range(15, max_dim), plan._rng.randi_range(15, max_dim))
+	var extent_a: float = absf(dir.x) * float(parent_room.size.x) * 0.5 + absf(dir.y) * float(parent_room.size.y) * 0.5
+	var extent_b: float = absf(dir.x) * float(size.x) * 0.5 + absf(dir.y) * float(size.y) * 0.5
+	var step_dist: float = extent_a + extent_b + plan._rng.randf_range(WorldPlan.MIN_ROOM_GAP, 8.5)
+	var center_pos: Vector2 = Vector2(parent_room.get_center()) + dir * step_dist
+	var top_left: Vector2i = Vector2i(center_pos.round()) - Vector2i(Vector2(size) * 0.5)
+	var candidate: Rect2i = Rect2i(top_left, size)
+
+	if not _is_hub_axial_room(candidate, axis_dir):
+		return Rect2i()
+	if (
+		plan._is_outside_world_bounds(candidate)
+		or plan._overlaps_any_room(candidate)
+		or WorldPlan._intersects_any_rect(candidate.grow(2), plan._reserved_pockets)
+	):
+		return Rect2i()
+
+	var shape: WorldPlan.RoomShape = RoomLayout.pick_room_shape(plan._rng, size)
+	var cutouts: Array[Rect2i] = RoomLayout.build_room_cutouts(plan._rng, candidate, shape)
+	var segs: Array[Dictionary] = RoomLayout.plan_corridor(plan, parent_room, candidate, cutouts, 0, false)
+	if segs.is_empty():
+		return Rect2i()
+
+	if not plan.room_children.has(parent_room):
+		plan.room_children[parent_room] = []
+	plan.room_children[parent_room].append(candidate)
+	plan._add_neighbor_edge(parent_room, candidate)
+	plan._room_in_dirs[candidate] = dir
+	plan._add_room_with_layout(candidate, child_depth, 0, shape, cutouts)
+	RoomLayout.commit_corridor(plan, segs, 0)
+	return candidate
+
+
+static func _is_hub_axial_room(candidate: Rect2i, axis_dir: Vector2i) -> bool:
+	var c: Vector2i = candidate.get_center()
+	if maxi(absi(c.x), absi(c.y)) > 58:
+		return false
+	if axis_dir.x == 0 and axis_dir.y != 0:
+		return absi(c.x) <= 20 and c.y * axis_dir.y > 0
+	if axis_dir.y == 0 and axis_dir.x != 0:
+		return absi(c.y) <= 20 and c.x * axis_dir.x > 0
+	return mini(absi(c.x), absi(c.y)) <= 22
+
+
+static func _build_quadrant_sector_rooms(
+	plan: WorldPlan,
+	entry_room: Rect2i,
+	sector_idx: int,
+	target_max_depth: int,
+	q_sign: Vector2i,
+	entry_face: RoomLayout.Face,
+) -> Array[Rect2i]:
+	var sector_rooms: Array[Rect2i] = [entry_room]
+	var hop_from_entry: Dictionary[Rect2i, int] = {entry_room: 0}
+	var entered_from_y_seam: bool = entry_face == RoomLayout.Face.EAST or entry_face == RoomLayout.Face.WEST
+	var sx: float = float(q_sign.x)
+	var sy: float = float(q_sign.y)
+	var seam_a_goal: Vector2 = Vector2(sx * 20.0, sy * 100.0) if entered_from_y_seam else Vector2(sx * 100.0, sy * 20.0)
+	var outer_corner_goal: Vector2 = Vector2(sx * 105.0, sy * 105.0)
+	var seam_b_goal: Vector2 = Vector2(sx * 100.0, sy * 20.0) if entered_from_y_seam else Vector2(sx * 20.0, sy * 100.0)
+	var hub_return_goal: Vector2 = Vector2(sx * 48.0, sy * 24.0) if entered_from_y_seam else Vector2(sx * 24.0, sy * 48.0)
+	plan._room_in_dirs[entry_room] = Vector2(q_sign).normalized()
+
+	var target_count: int = WorldPlan.SECTOR_TARGET_ROOMS[mini(sector_idx, WorldPlan.SECTOR_TARGET_ROOMS.size() - 1)]
+	var active_tips: Array[Rect2i] = [entry_room]
+	var exhausted: Dictionary[Rect2i, bool] = {}
+
+	var guard: int = 0
+	var max_iters: int = target_count * 32
+	while sector_rooms.size() < target_count and guard < max_iters:
+		guard += 1
+		var placed_cnt: int = sector_rooms.size()
+		var nav_goal: Vector2 = _get_quadrant_stage_goal(placed_cnt, seam_a_goal, outer_corner_goal, seam_b_goal, hub_return_goal)
+		var parent: Rect2i = _pick_quadrant_parent(plan, active_tips, sector_rooms, exhausted, nav_goal, WorldPlan.MAX_ROOM_DEGREE)
+		if parent.size == Vector2i.ZERO:
+			break
+
+		var parent_hop: int = hop_from_entry.get(parent, 0)
+		var child_hop: int = parent_hop + 1
+		var child_depth: int = WorldPlan._compute_depth_for_hop(sector_idx, child_hop, target_max_depth)
+		var placed: bool = false
+
+		for attempt: int in range(28):
+			var angle: float = _pick_quadrant_angle(plan, parent, placed_cnt, q_sign, nav_goal, attempt)
+			var cand: Rect2i = _try_place_quadrant_child(plan, parent, sector_idx, child_depth, angle, q_sign, attempt >= 20, placed_cnt)
+			if cand.size != Vector2i.ZERO:
+				sector_rooms.append(cand)
+				hop_from_entry[cand] = child_hop
+				active_tips.append(cand)
+				placed = true
+				break
+
+		if not placed:
+			active_tips.erase(parent)
+			exhausted[parent] = true
+
+	var rescue_guard: int = 0
+	while sector_rooms.size() < target_count and rescue_guard < 80:
+		rescue_guard += 1
+		var parent_idx: int = rescue_guard % sector_rooms.size()
+		var parent: Rect2i = sector_rooms[parent_idx]
+		if plan._get_room_degree(parent) >= 4:
+			continue
+		var child_hop: int = hop_from_entry.get(parent, 0) + 1
+		var child_depth: int = WorldPlan._compute_depth_for_hop(sector_idx, child_hop, target_max_depth)
+		var angle_offset: float = plan._rng.randf_range(-PI, PI)
+		for step: int in range(24):
+			var angle: float = angle_offset + float(step) * (TAU / 24.0)
+			var cand: Rect2i = _try_place_quadrant_child(plan, parent, sector_idx, child_depth, angle, q_sign, step >= 8, sector_rooms.size())
+			if cand.size != Vector2i.ZERO:
+				sector_rooms.append(cand)
+				hop_from_entry[cand] = child_hop
+				break
+
+	return sector_rooms
+
+
+static func _get_quadrant_stage_goal(
+	placed_count: int,
+	seam_a_goal: Vector2,
+	outer_corner_goal: Vector2,
+	seam_b_goal: Vector2,
+	hub_return_goal: Vector2,
+) -> Vector2:
+	if placed_count <= 3:
+		return seam_a_goal
+	if placed_count <= 5:
+		return outer_corner_goal
+	if placed_count <= 8:
+		return seam_b_goal
+	return hub_return_goal
+
+
+static func _pick_quadrant_parent(
+	plan: WorldPlan,
+	active_tips: Array[Rect2i],
+	sector_rooms: Array[Rect2i],
+	exhausted: Dictionary[Rect2i, bool],
+	nav_goal: Vector2,
+	max_degree: int,
+) -> Rect2i:
+	for i: int in range(active_tips.size() - 1, -1, -1):
+		var tip: Rect2i = active_tips[i]
+		if exhausted.has(tip) or plan._get_room_degree(tip) >= max_degree:
+			active_tips.remove_at(i)
+
+	if not active_tips.is_empty():
+		var best_tip: Rect2i = active_tips[active_tips.size() - 1]
+		var placed_cnt: int = sector_rooms.size()
+		if placed_cnt <= 3 or placed_cnt >= 6:
+			var best_dist_sq: float = INF
+			for tip: Rect2i in active_tips:
+				var d_sq: float = Vector2(tip.get_center()).distance_squared_to(nav_goal)
+				if d_sq < best_dist_sq and plan._rng.randf() < 0.85:
+					best_dist_sq = d_sq
+					best_tip = tip
+			return best_tip
+		if active_tips.size() > 1 and plan._rng.randf() < 0.25:
+			return active_tips[active_tips.size() - 2]
+		return best_tip
+
+	var open_rooms: Array[Rect2i] = []
+	for r: Rect2i in sector_rooms:
+		if not exhausted.has(r) and plan._get_room_degree(r) < max_degree:
+			open_rooms.append(r)
+	if not open_rooms.is_empty():
+		return open_rooms[plan._rng.randi_range(0, open_rooms.size() - 1)]
+	return Rect2i()
+
+
+static func _pick_quadrant_angle(
+	plan: WorldPlan,
+	parent: Rect2i,
+	placed_count: int,
+	q_sign: Vector2i,
+	nav_goal: Vector2,
+	attempt: int,
+) -> float:
+	if attempt >= 18:
+		return plan._rng.randf_range(-PI, PI)
+
+	var parent_c: Vector2 = Vector2(parent.get_center())
+	var to_goal: Vector2 = nav_goal - parent_c
+	var base_angle: float = to_goal.angle() if to_goal.length_squared() > 1.0 else Vector2(q_sign).angle()
+	var spread: float = 0.35 if (placed_count <= 3 or (placed_count >= 6 and placed_count <= 8)) else 0.55
+	return base_angle + plan._rng.randf_range(-spread, spread)
+
+
+static func _try_place_quadrant_child(
+	plan: WorldPlan,
+	parent_room: Rect2i,
+	sector_idx: int,
+	child_depth: int,
+	angle: float,
+	q_sign: Vector2i,
+	force_compact: bool,
+	placed_count: int = 0,
+) -> Rect2i:
+	var dir: Vector2 = Vector2.from_angle(angle)
+	var size: Vector2i = (
+		Vector2i(plan._rng.randi_range(16, 21), plan._rng.randi_range(16, 21)) if force_compact else RoomLayout.roll_room_size(plan._rng, child_depth)
+	)
+	var is_seam_stage: bool = placed_count <= 3 or (placed_count >= 6 and placed_count <= 8)
+	if not force_compact and is_seam_stage:
+		size = Vector2i(mini(size.x, 32), mini(size.y, 32))
+	var extent_a: float = absf(dir.x) * float(parent_room.size.x) * 0.5 + absf(dir.y) * float(parent_room.size.y) * 0.5
+	var extent_b: float = absf(dir.x) * float(size.x) * 0.5 + absf(dir.y) * float(size.y) * 0.5
+	var max_gap: float = 9.0 if force_compact else WorldPlan.MAX_ROOM_GAP
+	var step_dist: float = extent_a + extent_b + plan._rng.randf_range(WorldPlan.MIN_ROOM_GAP, max_gap)
+	var center_pos: Vector2 = Vector2(parent_room.get_center()) + dir * step_dist
+	var top_left: Vector2i = Vector2i(center_pos.round()) - Vector2i(Vector2(size) * 0.5)
+	if is_seam_stage:
+		if q_sign.x > 0 and top_left.x < WorldPlan.QUADRANT_SEAM_MARGIN and top_left.x >= -14:
+			top_left.x = WorldPlan.QUADRANT_SEAM_MARGIN + plan._rng.randi_range(0, 3)
+		elif q_sign.x < 0 and top_left.x + size.x > -WorldPlan.QUADRANT_SEAM_MARGIN and top_left.x + size.x <= 14:
+			top_left.x = -WorldPlan.QUADRANT_SEAM_MARGIN - size.x - plan._rng.randi_range(0, 3)
+		if q_sign.y > 0 and top_left.y < WorldPlan.QUADRANT_SEAM_MARGIN and top_left.y >= -14:
+			top_left.y = WorldPlan.QUADRANT_SEAM_MARGIN + plan._rng.randi_range(0, 3)
+		elif q_sign.y < 0 and top_left.y + size.y > -WorldPlan.QUADRANT_SEAM_MARGIN and top_left.y + size.y <= 14:
+			top_left.y = -WorldPlan.QUADRANT_SEAM_MARGIN - size.y - plan._rng.randi_range(0, 3)
+	var candidate: Rect2i = Rect2i(top_left, size)
+
+	if not WorldPlan._is_inside_quadrant(candidate, q_sign):
+		return Rect2i()
+	if (
+		plan._is_outside_world_bounds(candidate)
+		or plan._overlaps_any_room(candidate)
+		or WorldPlan._intersects_any_rect(candidate.grow(2), plan._reserved_pockets)
+	):
+		return Rect2i()
+
+	var shape: WorldPlan.RoomShape = RoomLayout.pick_room_shape(plan._rng, size)
+	var cutouts: Array[Rect2i] = RoomLayout.build_room_cutouts(plan._rng, candidate, shape)
+	var segs: Array[Dictionary] = RoomLayout.plan_corridor(plan, parent_room, candidate, cutouts, sector_idx, false)
+	if segs.is_empty():
+		return Rect2i()
+	for seg: Dictionary in segs:
+		var seg_rect: Rect2i = seg[&"rect"]
+		if not WorldPlan._is_inside_quadrant(seg_rect, q_sign):
+			return Rect2i()
+
+	if not plan.room_children.has(parent_room):
+		plan.room_children[parent_room] = []
+	plan.room_children[parent_room].append(candidate)
+	plan._add_neighbor_edge(parent_room, candidate)
+	plan._room_in_dirs[candidate] = dir
+	plan._add_room_with_layout(candidate, child_depth, sector_idx, shape, cutouts)
+	RoomLayout.commit_corridor(plan, segs, sector_idx)
+	return candidate
 
 
 static func collect_rects_chunks(rects: Array[Rect2i], chunk_size: int, padding: int = 1) -> Array[Vector2i]:

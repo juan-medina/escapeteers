@@ -61,6 +61,11 @@ func audit_seed(seed_val: int, max_depth: int) -> Dictionary:
 	)
 
 	var unreachable_rooms: int = _count_unreachable_rooms(plan, visited)
+	var unreachable_escapees: int = _count_unreachable_escapees(plan, visited)
+	var escapee_count: int = SpikePlanner.get_total_escapee_count(plan)
+	var reachable_escapees: int = escapee_count - unreachable_escapees
+	var room_count: int = plan.rooms.size() + 1
+	var explored_pct: float = float(room_count - unreachable_rooms) / float(maxi(1, room_count)) * 100.0
 	var uncollected_keys: Array[String] = []
 	var locked_doors: Array[String] = []
 	var unopened_shortcuts: Array[String] = []
@@ -95,11 +100,28 @@ func audit_seed(seed_val: int, max_depth: int) -> Dictionary:
 
 	var elapsed_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
 	var shortcuts_count: int = plan.local_shortcuts.size()
+	var spoke_shortcuts: int = 0
+	var ring_seam_shortcuts: int = 0
+	for sc: ShortcutTunnelPlanner.LocalShortcut in plan.local_shortcuts:
+		if sc.sector_near == 0 and sc.sector_far >= 1:
+			spoke_shortcuts += 1
+		elif ShortcutTunnelPlanner.is_adjacent_ring_seam(sc.sector_near, sc.sector_far):
+			ring_seam_shortcuts += 1
+
+	var first_gate_color: int = int(plan.sector_gates[0].color) if not plan.sector_gates.is_empty() else -1
+	var check_full_targets: bool = max_depth >= WorldPlan.MAX_DEPTH
+	var wrong_room_count: bool = check_full_targets and room_count != WorldPlan.TARGET_TOTAL_ROOMS
+	var wrong_escapee_count: bool = check_full_targets and escapee_count != WorldPlan.TARGET_TOTAL_ESCAPEES
+	var wrong_gate_count: bool = check_full_targets and plan.sector_gates.size() != 4
 
 	var passed: bool = (
 		solvability_ok
 		and not hero_spawn_blocked
 		and unreachable_rooms == 0
+		and unreachable_escapees == 0
+		and not wrong_room_count
+		and not wrong_escapee_count
+		and not wrong_gate_count
 		and uncollected_keys.is_empty()
 		and locked_doors.is_empty()
 		and unopened_shortcuts.is_empty()
@@ -116,9 +138,19 @@ func audit_seed(seed_val: int, max_depth: int) -> Dictionary:
 		&"max_depth": max_depth,
 		&"passed": passed,
 		&"elapsed_ms": elapsed_ms,
-		&"room_count": plan.rooms.size() + 1,
+		&"room_count": room_count,
+		&"explored_pct": explored_pct,
+		&"escapee_count": escapee_count,
+		&"reachable_escapees": reachable_escapees,
+		&"unreachable_escapees": unreachable_escapees,
+		&"wrong_room_count": wrong_room_count,
+		&"wrong_escapee_count": wrong_escapee_count,
+		&"wrong_gate_count": wrong_gate_count,
 		&"gate_count": plan.sector_gates.size(),
 		&"shortcut_count": shortcuts_count,
+		&"spoke_shortcuts": spoke_shortcuts,
+		&"ring_seam_shortcuts": ring_seam_shortcuts,
+		&"first_gate_color": first_gate_color,
 		&"solvability_ok": solvability_ok,
 		&"hero_spawn_blocked": hero_spawn_blocked,
 		&"unreachable_rooms": unreachable_rooms,
@@ -147,6 +179,15 @@ func print_seed_failure(res: Dictionary) -> void:
 	var unreach: int = res[&"unreachable_rooms"]
 	if unreach > 0:
 		tags.append("unreachable_rooms=%d" % unreach)
+	var unreach_esc: int = res[&"unreachable_escapees"]
+	if unreach_esc > 0:
+		tags.append("unreachable_escapees=%d" % unreach_esc)
+	if res[&"wrong_room_count"]:
+		tags.append("rooms=%d" % res[&"room_count"])
+	if res[&"wrong_escapee_count"]:
+		tags.append("escapees=%d" % res[&"escapee_count"])
+	if res[&"wrong_gate_count"]:
+		tags.append("gates=%d" % res[&"gate_count"])
 	var uncoll: Array[String] = res[&"uncollected_keys"]
 	if not uncoll.is_empty():
 		tags.append("uncollected_keys=[%s]" % ", ".join(uncoll))
@@ -198,13 +239,30 @@ func print_report() -> void:
 	)
 	print(
 		(
-			&"Gates: %d  Local Shortcuts Created: %d (avg %.1f/seed)"
+			&"Gates: %d  Local Shortcuts: %d (avg %.1f/seed | spokes=%.1f | ring_seams=%.1f)"
 			% [
 				summary[&"total_gates"],
 				summary[&"total_shortcuts"],
 				summary[&"avg_shortcuts_per_seed"],
+				summary[&"avg_spoke_shortcuts"],
+				summary[&"avg_ring_seam_shortcuts"],
 			]
 		)
+	)
+	print(
+		(
+			&"Exploration & Rescues: 100%% explored=%d/%d  69/69 escapees reachable=%d/%d"
+			% [
+				summary[&"full_explore_seeds"],
+				summary[&"total_seeds"],
+				summary[&"full_escapee_seeds"],
+				summary[&"total_seeds"],
+			]
+		)
+	)
+	var color_counts: Array = summary[&"first_gate_color_counts"]
+	print(
+		&"First Gate Color Distribution: BLUE=%d  GREEN=%d  YELLOW=%d  RED=%d" % [color_counts[0], color_counts[1], color_counts[2], color_counts[3]]
 	)
 	var counts: Dictionary = summary[&"failure_counts"]
 	print(&"Failure Breakdown:")
@@ -214,6 +272,10 @@ func print_report() -> void:
 	print(&"  wall_holes               : %d" % counts[&"wall_holes"])
 	print(&"  broken_shortcuts         : %d" % counts[&"broken_shortcuts"])
 	print(&"  unreachable_rooms        : %d" % counts[&"unreachable_rooms"])
+	print(&"  unreachable_escapees     : %d" % counts[&"unreachable_escapees"])
+	print(&"  wrong_room_count         : %d" % counts[&"wrong_room_count"])
+	print(&"  wrong_escapee_count      : %d" % counts[&"wrong_escapee_count"])
+	print(&"  wrong_gate_count         : %d" % counts[&"wrong_gate_count"])
 	print(&"  locked_doors             : %d" % counts[&"locked_doors"])
 	print(&"  uncollected_keys         : %d" % counts[&"uncollected_keys"])
 	print(&"  unopened_shortcuts       : %d" % counts[&"unopened_shortcuts"])
@@ -236,6 +298,11 @@ func build_report_dict() -> Dictionary:
 	var total_ms: float = 0.0
 	var total_gates: int = 0
 	var total_shortcuts: int = 0
+	var total_spokes: int = 0
+	var total_ring_seams: int = 0
+	var full_explore_seeds: int = 0
+	var full_escapee_seeds: int = 0
+	var first_gate_color_counts: Array[int] = [0, 0, 0, 0]
 	var counts: Dictionary = {
 		&"shortcut_direct_overlaps": 0,
 		&"shortcut_margin_overlaps": 0,
@@ -243,6 +310,10 @@ func build_report_dict() -> Dictionary:
 		&"wall_holes": 0,
 		&"broken_shortcuts": 0,
 		&"unreachable_rooms": 0,
+		&"unreachable_escapees": 0,
+		&"wrong_room_count": 0,
+		&"wrong_escapee_count": 0,
+		&"wrong_gate_count": 0,
 		&"locked_doors": 0,
 		&"uncollected_keys": 0,
 		&"unopened_shortcuts": 0,
@@ -256,6 +327,15 @@ func build_report_dict() -> Dictionary:
 		total_ms += float(res[&"elapsed_ms"])
 		total_gates += int(res[&"gate_count"])
 		total_shortcuts += int(res[&"shortcut_count"])
+		total_spokes += int(res[&"spoke_shortcuts"])
+		total_ring_seams += int(res[&"ring_seam_shortcuts"])
+		if int(res[&"unreachable_rooms"]) == 0:
+			full_explore_seeds += 1
+		if int(res[&"unreachable_escapees"]) == 0 and int(res[&"escapee_count"]) == WorldPlan.TARGET_TOTAL_ESCAPEES:
+			full_escapee_seeds += 1
+		var first_col: int = int(res[&"first_gate_color"])
+		if first_col >= 0 and first_col < 4:
+			first_gate_color_counts[first_col] += 1
 		if res[&"passed"]:
 			passed_count += 1
 			continue
@@ -273,6 +353,14 @@ func build_report_dict() -> Dictionary:
 			counts[&"broken_shortcuts"] += 1
 		if int(res[&"unreachable_rooms"]) > 0:
 			counts[&"unreachable_rooms"] += 1
+		if int(res[&"unreachable_escapees"]) > 0:
+			counts[&"unreachable_escapees"] += 1
+		if res[&"wrong_room_count"]:
+			counts[&"wrong_room_count"] += 1
+		if res[&"wrong_escapee_count"]:
+			counts[&"wrong_escapee_count"] += 1
+		if res[&"wrong_gate_count"]:
+			counts[&"wrong_gate_count"] += 1
 		if not res[&"locked_doors"].is_empty():
 			counts[&"locked_doors"] += 1
 		if not res[&"uncollected_keys"].is_empty():
@@ -287,6 +375,8 @@ func build_report_dict() -> Dictionary:
 			counts[&"hero_spawn_blocked"] += 1
 
 	var avg_shortcuts: float = float(total_shortcuts) / float(maxi(1, total))
+	var avg_spokes: float = float(total_spokes) / float(maxi(1, total))
+	var avg_ring_seams: float = float(total_ring_seams) / float(maxi(1, total))
 	return {
 		&"total_seeds": total,
 		&"passed_seeds": passed_count,
@@ -296,6 +386,11 @@ func build_report_dict() -> Dictionary:
 		&"total_gates": total_gates,
 		&"total_shortcuts": total_shortcuts,
 		&"avg_shortcuts_per_seed": avg_shortcuts,
+		&"avg_spoke_shortcuts": avg_spokes,
+		&"avg_ring_seam_shortcuts": avg_ring_seams,
+		&"full_explore_seeds": full_explore_seeds,
+		&"full_escapee_seeds": full_escapee_seeds,
+		&"first_gate_color_counts": first_gate_color_counts,
 		&"failure_counts": counts,
 		&"failing_examples": failing_examples,
 		&"results": _results,
@@ -473,6 +568,24 @@ static func _count_unreachable_rooms(plan: WorldPlan, visited: Dictionary[Vector
 				break
 		if not reached:
 			unreachable += 1
+	return unreachable
+
+
+static func _count_unreachable_escapees(plan: WorldPlan, visited: Dictionary[Vector2i, bool]) -> int:
+	var unreachable: int = 0
+	var hero_center: Vector2i = plan.hero_room.get_center()
+	for offset_x: int in [-2, 2]:
+		var starter_cell: Vector2i = hero_center + Vector2i(offset_x, -1)
+		if not visited.has(starter_cell):
+			unreachable += 1
+	for room: Rect2i in plan.rooms:
+		if plan.is_event_room(room):
+			continue
+		for cell_var: Variant in plan.get_companion_spawns_for_room(room):
+			if cell_var is Vector2i:
+				var cell: Vector2i = cell_var
+				if not visited.has(cell):
+					unreachable += 1
 	return unreachable
 
 

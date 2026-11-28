@@ -441,7 +441,7 @@ func _spawn_enemy_at(
 	enemy.position = pos
 	enemy.map = _map
 	enemy.y_sort_enabled = true
-	var enemy_level: int = forced_level if forced_level > 0 else clampi(depth, 1, 12)
+	var enemy_level: int = forced_level if forced_level > 0 else clampi(depth, 1, WorldPlan.MAX_DEPTH)
 	enemy.set_level(enemy_level, is_patrol)
 	if not enemy.projectile_spawn_requested.is_connected(_on_projectile_spawn_requested):
 		enemy.projectile_spawn_requested.connect(_on_projectile_spawn_requested)

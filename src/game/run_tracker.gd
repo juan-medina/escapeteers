@@ -89,7 +89,7 @@ static func _build_room_escapee_counts(map: Map) -> Dictionary[Rect2i, int]:
 	for room: Rect2i in map.plan.rooms:
 		if map.plan.is_event_room(room):
 			continue
-		var count: int = maxi(1, map.plan.get_companion_spawns_for_room(room).size())
+		var count: int = map.plan.get_companion_spawns_for_room(room).size()
 		if count > 0:
 			counts[room] = count
 	return counts

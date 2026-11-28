@@ -82,7 +82,7 @@ func on_event_cleared(
 
 
 func get_room_entry_title(map: Map, room: Rect2i) -> String:
-	var room_level: int = clampi(map.get_room_depth(room), 1, 12)
+	var room_level: int = clampi(map.get_room_depth(room), 1, WorldPlan.MAX_DEPTH)
 	var event_type: WorldPlan.RoomEventType = map.plan.room_event_types.get(room, WorldPlan.RoomEventType.NONE)
 	if event_type == WorldPlan.RoomEventType.CLOSING_SPIKES:
 		return &"Blood Spike Arena - Lv. %d" % room_level
@@ -297,7 +297,7 @@ func _start_closing_spikes(game: Game, chest: CursedChest) -> void:
 	var to_spawn: int = mini(quota, maxi(0, Game.MAX_ENEMIES - game._enemies.size()))
 	var player_cell: Vector2i = game._map.local_to_map(game._character.global_position)
 	var cells: Array[Vector2i] = WaveAmbush.pick_spawn_cells_in_room(game._map.plan, room, to_spawn, player_cell)
-	var depth: int = clampi(game._map.get_room_depth(room), 1, 12)
+	var depth: int = clampi(game._map.get_room_depth(room), 1, WorldPlan.MAX_DEPTH)
 	for cell: Vector2i in cells:
 		var pos: Vector2 = game._map.map_to_local(cell)
 		var pentagram: Projectile = Projectile.acquire(Game.SUMMON_PENTAGRAM_SCENE)
@@ -324,7 +324,7 @@ func _start_obelisk_encounter(game: Game, chest: CursedChest) -> void:
 	if not _active_obelisk_rooms.has(room):
 		_active_obelisk_rooms.append(room)
 
-	var depth: int = clampi(encounter.depth, 1, 12)
+	var depth: int = clampi(encounter.depth, 1, WorldPlan.MAX_DEPTH)
 	var obelisks: Array = _obelisks_by_room.get(room, [])
 	for ob_var: Variant in obelisks:
 		var obelisk: CursedObelisk = ob_var
@@ -523,7 +523,7 @@ func _spawn_rune_enemies(game: Game, encounter: RunePlateEncounter, count: int) 
 	var roster: Array[StringName] = encounter.build_spawn_roster(count)
 	var player_cell: Vector2i = game._map.local_to_map(game._character.global_position)
 	var cells: Array[Vector2i] = WaveAmbush.pick_spawn_cells_in_room(game._map.plan, room, roster.size(), player_cell)
-	var depth: int = clampi(encounter.depth, 1, 12)
+	var depth: int = clampi(encounter.depth, 1, WorldPlan.MAX_DEPTH)
 	var spawn_count: int = mini(roster.size(), cells.size())
 	for i: int in range(spawn_count):
 		if game._enemies.size() >= Game.MAX_ENEMIES:
@@ -611,7 +611,7 @@ func _materialize_ambush_wave(game: Game, ambush: WaveAmbush) -> void:
 		var dist_sq: float = game._character.global_position.distance_squared_to(room_center)
 		game._reclaim_distant_enemies_for_room(room, dist_sq, needed_evict, game._character.global_position)
 
-	var enemy_level: int = clampi(ambush.depth, 1, 12)
+	var enemy_level: int = clampi(ambush.depth, 1, WorldPlan.MAX_DEPTH)
 	var spawned_count: int = 0
 	for entry: Dictionary in ambush.pending_spawns:
 		if game._enemies.size() >= Game.MAX_ENEMIES:

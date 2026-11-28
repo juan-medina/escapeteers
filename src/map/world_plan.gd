@@ -44,6 +44,7 @@ enum RoomEventType {
 	RUNE_PLATES,
 }
 
+const MAX_DEPTH: int = 15
 const WORLD_SIZE_TILES: int = 4096
 const HALF_WORLD_SIZE: int = 2048
 
@@ -55,7 +56,13 @@ const MAX_PLACEMENT_ATTEMPTS: int = 120
 const LOOP_CONNECT_MAX_DISTANCE: float = 64.0
 const MIN_ROOM_GAP: float = 6.0
 const MAX_ROOM_GAP: float = 12.0
-const SECTOR_TARGET_ROOMS: Array[int] = [9, 11, 11, 11, 3]
+const SECTOR_TARGET_ROOMS: Array[int] = [9, 10, 10, 10, 10]
+const TARGET_TOTAL_ROOMS: int = 50
+const STARTER_ESCAPEE_COUNT: int = 2
+const SECTOR_ESCAPEE_QUOTAS: Array[int] = [7, 11, 14, 16, 19]
+const TARGET_TOTAL_ESCAPEES: int = 69
+const QUADRANT_SEAM_MARGIN: int = 4
+const MAX_GENERATION_ATTEMPTS: int = 16
 const MAX_ROOM_DEGREE: int = 3
 const MAX_LOOPS_PER_SECTOR: int = 1
 const SPIKE_PHASE_GROUPS: int = 4
@@ -70,6 +77,8 @@ var room_children: Dictionary[Rect2i, Array] = {}
 var baked_chunks: Dictionary[Vector2i, Dictionary] = {}
 var spike_tile_sets: Dictionary[Vector2i, int] = {}
 var sector_gates: Array[SectorGatePlanner.SectorGate] = []
+var sector_quadrants: Dictionary[int, Vector2i] = {}
+var key_color_order: Array[KeyColor] = []
 var local_shortcuts: Array[ShortcutTunnelPlanner.LocalShortcut] = []
 var door_cell_codes: Dictionary[Vector2i, int] = {}
 var shortcut_blocker_cells: Dictionary[Vector2i, int] = {}
@@ -111,13 +120,38 @@ var _carve_rect_sectors: Array[int] = []
 var _next_spike_group: int = 0
 
 
-func generate(seed_val: int = 0, max_depth: int = 12) -> void:
-	run_seed = seed_val
-	if run_seed != 0:
-		_rng.seed = run_seed
-	else:
+func generate(seed_val: int = 0, max_depth: int = MAX_DEPTH) -> void:
+	var base_seed: int = seed_val
+	if base_seed == 0:
 		_rng.randomize()
-		run_seed = int(_rng.seed)
+		base_seed = int(_rng.seed)
+
+	for attempt: int in range(MAX_GENERATION_ATTEMPTS):
+		var attempt_seed: int = base_seed if attempt == 0 else (base_seed + attempt * 7919)
+		_generate_once(attempt_seed, max_depth)
+		run_seed = base_seed
+		if _is_plan_valid(max_depth):
+			return
+
+	push_error(&"WorldPlan solvability/budget check failed for seed %d" % run_seed)
+
+
+func _is_plan_valid(max_depth: int) -> bool:
+	if not SectorGatePlanner.verify_solvability(self):
+		return false
+	if max_depth >= MAX_DEPTH:
+		if rooms.size() != TARGET_TOTAL_ROOMS - 1:
+			return false
+		if sector_gates.size() != 4:
+			return false
+		if SpikePlanner.get_total_escapee_count(self) != TARGET_TOTAL_ESCAPEES:
+			return false
+	return true
+
+
+func _generate_once(attempt_seed: int, max_depth: int) -> void:
+	_rng.seed = attempt_seed
+	run_seed = attempt_seed
 
 	rooms.clear()
 	carve_rects.clear()
@@ -126,6 +160,8 @@ func generate(seed_val: int = 0, max_depth: int = 12) -> void:
 	baked_chunks.clear()
 	spike_tile_sets.clear()
 	sector_gates.clear()
+	sector_quadrants.clear()
+	key_color_order.clear()
 	local_shortcuts.clear()
 	door_cell_codes.clear()
 	shortcut_blocker_cells.clear()
@@ -173,10 +209,10 @@ func generate(seed_val: int = 0, max_depth: int = 12) -> void:
 	_assign_wing_tile_sets()
 	for room: Rect2i in rooms:
 		_plan_candle_posts_for_room(room)
-	SpikePlanner.plan_spike_traps(self)
+	SpikePlanner.plan_special_event_rooms(self)
+	SpikePlanner.plan_companion_spawns(self)
+	SpikePlanner.plan_hazards(self)
 	CorridorLootPlanner.plan_loot(self)
-	if not SectorGatePlanner.verify_solvability(self):
-		push_error(&"WorldPlan solvability check failed for seed %d" % run_seed)
 
 
 func is_floor(cell: Vector2i) -> bool:
@@ -359,11 +395,7 @@ func get_room_enemy_quota(room: Rect2i) -> int:
 func get_companion_spawns_for_room(room: Rect2i) -> Array:
 	if is_event_room(room):
 		return []
-	if _room_companion_spawns.has(room):
-		return _room_companion_spawns[room]
-	var spawns: Array[Vector2i] = _compute_companion_spawns_for_room(room)
-	_room_companion_spawns[room] = spawns
-	return spawns
+	return _room_companion_spawns.get(room, [])
 
 
 func get_room_at(cell: Vector2i) -> Rect2i:
@@ -486,244 +518,37 @@ func _create_hero_room() -> void:
 	_add_carve_rect(hero_room, 0)
 
 
-func _build_sector_rooms(
-	entry_room: Rect2i,
-	sector_idx: int,
-	target_max_depth: int,
-	outward_dir: Vector2 = Vector2.ZERO,
-) -> Array[Rect2i]:
-	var sector_rooms: Array[Rect2i] = []
-	var hop_from_entry: Dictionary[Rect2i, int] = {entry_room: 0}
-	if sector_idx > 0:
-		sector_rooms.append(entry_room)
-		if outward_dir != Vector2.ZERO:
-			_room_in_dirs[entry_room] = outward_dir.normalized()
-
-	var target_count: int = SECTOR_TARGET_ROOMS[mini(sector_idx, SECTOR_TARGET_ROOMS.size() - 1)]
-	var active_tips: Array[Rect2i] = _create_sector_wings(
-		entry_room,
-		sector_idx,
-		target_count,
-		target_max_depth,
-		sector_rooms,
-		hop_from_entry,
-		outward_dir,
-	)
-	_grow_sector_maze(
-		entry_room,
-		sector_idx,
-		target_count,
-		target_max_depth,
-		sector_rooms,
-		hop_from_entry,
-		active_tips,
-	)
-	return sector_rooms
-
-
-func _create_sector_wings(
-	entry_room: Rect2i,
-	sector_idx: int,
-	target_count: int,
-	target_max_depth: int,
-	sector_rooms: Array[Rect2i],
-	hop_from_entry: Dictionary[Rect2i, int],
-	outward_dir: Vector2 = Vector2.ZERO,
-) -> Array[Rect2i]:
-	var wings: Array[Rect2i] = []
-	var wing_angles: Array[float] = []
-	if sector_idx == 0:
-		wing_angles = [-PI * 0.5, 0.0, PI * 0.5, PI]
-	else:
-		var base_angle: float = outward_dir.angle() if outward_dir != Vector2.ZERO else (-PI * 0.5)
-		wing_angles = [base_angle, base_angle - PI * 0.5, base_angle + PI * 0.5]
-
-	for a_idx: int in range(wing_angles.size() - 1, 0, -1):
-		var swap_idx: int = _rng.randi_range(0, a_idx)
-		var tmp_a: float = wing_angles[a_idx]
-		wing_angles[a_idx] = wing_angles[swap_idx]
-		wing_angles[swap_idx] = tmp_a
-
-	var desired_wings: int = INITIAL_ROOM_COUNT if sector_idx == 0 else mini(target_count - sector_rooms.size(), INITIAL_ROOM_COUNT)
-
-	var starter_archetypes: Array[RoomArchetype] = [
-		RoomArchetype.SLIME_PIT,
-		RoomArchetype.BONE_SWARM,
-		RoomArchetype.ARCHER_GARRISON,
-	]
-	if sector_idx == 0:
-		for s_idx: int in range(starter_archetypes.size() - 1, 0, -1):
-			var swap_idx: int = _rng.randi_range(0, s_idx)
-			var tmp: RoomArchetype = starter_archetypes[s_idx]
-			starter_archetypes[s_idx] = starter_archetypes[swap_idx]
-			starter_archetypes[swap_idx] = tmp
-
-	var child_depth: int = _compute_depth_for_hop(sector_idx, 1, target_max_depth)
-	var placed: int = 0
-	for slot_idx: int in range(wing_angles.size()):
-		if placed >= desired_wings:
-			break
-		var base_angle: float = wing_angles[slot_idx]
-		for _attempt: int in range(36):
-			var angle: float = base_angle + _rng.randf_range(-0.28, 0.28)
-			var cand: Rect2i = _try_place_maze_child(entry_room, sector_idx, child_depth, angle)
-			if cand.size != Vector2i.ZERO:
-				if sector_idx == 0:
-					_room_archetypes[cand] = starter_archetypes[placed % starter_archetypes.size()]
-				sector_rooms.append(cand)
-				hop_from_entry[cand] = 1
-				wings.append(cand)
-				placed += 1
-				break
-
-	if wings.is_empty() and sector_idx > 0:
-		for _rescue: int in range(60):
-			var angle: float = _rng.randf_range(-PI, PI)
-			var cand: Rect2i = _try_place_maze_child(entry_room, sector_idx, child_depth, angle)
-			if cand.size != Vector2i.ZERO:
-				sector_rooms.append(cand)
-				hop_from_entry[cand] = 1
-				wings.append(cand)
-				break
-	return wings
-
-
-func _grow_sector_maze(
-	entry_room: Rect2i,
-	sector_idx: int,
-	target_count: int,
-	target_max_depth: int,
-	sector_rooms: Array[Rect2i],
-	hop_from_entry: Dictionary[Rect2i, int],
-	active_tips: Array[Rect2i],
-) -> void:
-	if active_tips.is_empty() and sector_idx > 0:
-		active_tips.append(entry_room)
-
-	var exhausted: Dictionary[Rect2i, bool] = {}
-	var guard: int = 0
-	var max_iters: int = target_count * 28
-	while sector_rooms.size() < target_count and guard < max_iters:
-		guard += 1
-		var parent: Rect2i = _pick_maze_parent(active_tips, sector_rooms, exhausted)
-		if parent.size == Vector2i.ZERO:
-			break
-
-		var parent_hop: int = hop_from_entry.get(parent, 1)
-		var child_hop: int = parent_hop + 1
-		var child_depth: int = _compute_depth_for_hop(sector_idx, child_hop, target_max_depth)
-		var placed: bool = false
-
-		for _attempt: int in range(24):
-			var angle: float = _pick_maze_angle(parent)
-			var cand: Rect2i = _try_place_maze_child(parent, sector_idx, child_depth, angle)
-			if cand.size != Vector2i.ZERO:
-				sector_rooms.append(cand)
-				hop_from_entry[cand] = child_hop
-				active_tips.append(cand)
-				placed = true
-				break
-
-		if not placed:
-			active_tips.erase(parent)
-			exhausted[parent] = true
-
-
-func _pick_maze_parent(active_tips: Array[Rect2i], sector_rooms: Array[Rect2i], exhausted: Dictionary[Rect2i, bool]) -> Rect2i:
-	for i: int in range(active_tips.size() - 1, -1, -1):
-		var tip: Rect2i = active_tips[i]
-		if exhausted.has(tip) or _get_room_degree(tip) >= MAX_ROOM_DEGREE:
-			active_tips.remove_at(i)
-
-	if not active_tips.is_empty() and (_rng.randf() < 0.72 or sector_rooms.is_empty()):
-		if active_tips.size() > 1 and _rng.randf() < 0.25:
-			return active_tips[active_tips.size() - 2]
-		return active_tips[active_tips.size() - 1]
-
-	var open_rooms: Array[Rect2i] = []
-	for r: Rect2i in sector_rooms:
-		if not exhausted.has(r) and _get_room_degree(r) < MAX_ROOM_DEGREE:
-			open_rooms.append(r)
-	if not open_rooms.is_empty():
-		return open_rooms[_rng.randi_range(0, open_rooms.size() - 1)]
-	return Rect2i()
-
-
 func _get_room_degree(room: Rect2i) -> int:
 	if not _room_neighbors.has(room):
 		return 0
 	return _room_neighbors[room].size()
 
 
-func _pick_maze_angle(parent: Rect2i) -> float:
-	var in_dir: Vector2 = _room_in_dirs.get(parent, Vector2.UP)
-	var base_angle: float = in_dir.angle()
-	var roll: float = _rng.randf()
-	var angle: float = base_angle
-	if roll < 0.32:
-		angle = base_angle + _rng.randf_range(-0.40, 0.40)
-	elif roll < 0.62:
-		angle = base_angle - PI * 0.5 + _rng.randf_range(-0.38, 0.38)
-	elif roll < 0.92:
-		angle = base_angle + PI * 0.5 + _rng.randf_range(-0.38, 0.38)
-	else:
-		var sign_dir: float = -1.0 if _rng.randf() < 0.5 else 1.0
-		angle = base_angle + sign_dir * _rng.randf_range(1.80, 2.35)
-
-	var parent_center: Vector2 = Vector2(parent.get_center())
-	if parent_center.length() > 210.0 and _rng.randf() < 0.55:
-		var inward_angle: float = (-parent_center).angle()
-		angle = lerp_angle(angle, inward_angle, 0.55)
-	return angle
-
-
-func _try_place_maze_child(
-	parent_room: Rect2i,
-	sector_idx: int,
-	child_depth: int,
-	angle: float,
-) -> Rect2i:
-	var dir: Vector2 = Vector2.from_angle(angle)
-	var size: Vector2i = RoomLayout.roll_room_size(_rng, child_depth)
-	var extent_a: float = absf(dir.x) * float(parent_room.size.x) * 0.5 + absf(dir.y) * float(parent_room.size.y) * 0.5
-	var extent_b: float = absf(dir.x) * float(size.x) * 0.5 + absf(dir.y) * float(size.y) * 0.5
-	var step_dist: float = extent_a + extent_b + _rng.randf_range(MIN_ROOM_GAP, MAX_ROOM_GAP)
-	var center_pos: Vector2 = Vector2(parent_room.get_center()) + dir * step_dist
-	var top_left: Vector2i = Vector2i(center_pos.round()) - Vector2i(Vector2(size) * 0.5)
-	var candidate: Rect2i = Rect2i(top_left, size)
-
-	if _is_outside_world_bounds(candidate) or _overlaps_any_room(candidate) or _intersects_any_rect(candidate.grow(2), _reserved_pockets):
-		return Rect2i()
-
-	var shape: RoomShape = RoomLayout.pick_room_shape(_rng, size)
-	var cutouts: Array[Rect2i] = RoomLayout.build_room_cutouts(_rng, candidate, shape)
-	var segs: Array[Dictionary] = RoomLayout.plan_corridor(self, parent_room, candidate, cutouts, sector_idx, false)
-	if segs.is_empty():
-		return Rect2i()
-
-	if not room_children.has(parent_room):
-		room_children[parent_room] = []
-	room_children[parent_room].append(candidate)
-	_add_neighbor_edge(parent_room, candidate)
-	_room_in_dirs[candidate] = dir
-	_add_room_with_layout(candidate, child_depth, sector_idx, shape, cutouts)
-	RoomLayout.commit_corridor(self, segs, sector_idx)
-	return candidate
+static func _is_inside_quadrant(rect: Rect2i, q_sign: Vector2i) -> bool:
+	if q_sign.x > 0 and rect.position.x < QUADRANT_SEAM_MARGIN:
+		return false
+	if q_sign.x < 0 and rect.end.x > -QUADRANT_SEAM_MARGIN:
+		return false
+	if q_sign.y > 0 and rect.position.y < QUADRANT_SEAM_MARGIN:
+		return false
+	if q_sign.y < 0 and rect.end.y > -QUADRANT_SEAM_MARGIN:
+		return false
+	return true
 
 
 static func _compute_depth_for_hop(sector_idx: int, hop: int, max_depth: int) -> int:
-	var raw_depth: int = 12
+	var raw_depth: int = 15
 	match sector_idx:
 		0:
-			raw_depth = 1 if hop <= 1 else 2
+			raw_depth = 1 if hop <= 1 else (2 if hop == 2 else 3)
 		1:
-			raw_depth = 3 if hop == 0 else (4 if hop <= 2 else 5)
+			raw_depth = 4 if hop == 0 else (5 if hop <= 2 else 6)
 		2:
-			raw_depth = 6 if hop == 0 else (7 if hop <= 2 else 8)
+			raw_depth = 7 if hop == 0 else (8 if hop <= 2 else 9)
 		3:
-			raw_depth = 9 if hop == 0 else (10 if hop <= 2 else 11)
+			raw_depth = 10 if hop == 0 else (11 if hop <= 2 else 12)
 		_:
-			raw_depth = 12
+			raw_depth = 13 if hop == 0 else (14 if hop <= 2 else 15)
 	return mini(raw_depth, max_depth)
 
 
@@ -751,7 +576,6 @@ func _add_room_with_layout(
 	_room_grid.add_rect(rooms.size() - 1, room)
 	RoomLayout.carve_room_layout(self, room, shape, cutouts)
 	get_room_enemy_quota(room)
-	get_companion_spawns_for_room(room)
 
 
 func _prune_clipped_pillars() -> void:
@@ -889,24 +713,6 @@ static func _intersects_any_rect(rect: Rect2i, rects: Array[Rect2i]) -> bool:
 	return false
 
 
-func _compute_companion_spawns_for_room(room: Rect2i) -> Array[Vector2i]:
-	var center_cell: Vector2i = room.get_center()
-	var positions: Array[Vector2i] = []
-	var tier: int = get_room_tier(room)
-
-	positions.append(center_cell)
-	if tier == 2 and _rng.randf() < 0.35:
-		var offset: Vector2i = Vector2i(_rng.randi_range(-2, 2), _rng.randi_range(-2, 2))
-		if offset != Vector2i.ZERO:
-			positions.append(center_cell + offset)
-	elif tier >= 3 and _rng.randf() < 0.65:
-		var offset: Vector2i = Vector2i(_rng.randi_range(-3, 3), _rng.randi_range(-3, 3))
-		if offset != Vector2i.ZERO:
-			positions.append(center_cell + offset)
-
-	return positions
-
-
 func _commit_spike_cells(cells: Array[Vector2i]) -> void:
 	var group_id: int = _next_spike_group % SPIKE_PHASE_GROUPS
 	_next_spike_group += 1
@@ -916,34 +722,27 @@ func _commit_spike_cells(cells: Array[Vector2i]) -> void:
 
 
 func _assign_wing_tile_sets() -> void:
-	var hubs: Array[Rect2i] = [hero_room]
-	var gate_parent_for_hub: Dictionary[Rect2i, Rect2i] = {}
-	for gate: SectorGatePlanner.SectorGate in sector_gates:
-		gate_parent_for_hub[gate.next_room] = gate.gate_room
-		hubs.append(gate.next_room)
-
+	var hero_ts: int = _room_tile_sets.get(hero_room, 0)
 	var assigned: Dictionary[Rect2i, bool] = {hero_room: true}
-	for hub: Rect2i in hubs:
-		var hub_sector: int = _room_sectors.get(hub, 0)
-		if hub != hero_room:
-			var prev_gate_room: Rect2i = gate_parent_for_hub.get(hub, Rect2i())
-			var prev_ts: int = _room_tile_sets.get(prev_gate_room, -1)
-			var hub_pool: Array[int] = _build_shuffled_tile_set_pool(prev_ts)
-			_room_tile_sets[hub] = hub_pool[0]
-			assigned[hub] = true
 
-		var hub_ts: int = _room_tile_sets.get(hub, 0)
-		var wing_roots: Array[Rect2i] = []
-		for child_var: Variant in get_child_rooms(hub):
-			if child_var is Rect2i:
-				var child: Rect2i = child_var
-				if _room_sectors.get(child, -1) == hub_sector:
-					wing_roots.append(child)
+	var s0_wings: Array[Rect2i] = []
+	for child_var: Variant in get_child_rooms(hero_room):
+		if child_var is Rect2i:
+			var child: Rect2i = child_var
+			if _room_sectors.get(child, -1) == 0:
+				s0_wings.append(child)
 
-		var wing_pool: Array[int] = _build_shuffled_tile_set_pool(hub_ts)
-		for i: int in range(wing_roots.size()):
-			var wing_ts: int = hub_ts if hub_sector >= 4 else wing_pool[i % wing_pool.size()]
-			_propagate_wing_tile_set(wing_roots[i], hub_sector, wing_ts, assigned)
+	var s0_pool: Array[int] = _build_shuffled_tile_set_pool(hero_ts)
+	for i: int in range(s0_wings.size()):
+		_propagate_wing_tile_set(s0_wings[i], 0, s0_pool[i % s0_pool.size()], assigned)
+
+	var quad_pool: Array[int] = _build_shuffled_tile_set_pool(hero_ts)
+	for s_idx: int in range(1, 5):
+		var q_ts: int = quad_pool[(s_idx - 1) % quad_pool.size()]
+		for room: Rect2i in rooms:
+			if _room_sectors.get(room, -1) == s_idx:
+				_room_tile_sets[room] = q_ts
+				assigned[room] = true
 
 	for room: Rect2i in rooms:
 		if not assigned.has(room):

@@ -20,11 +20,19 @@ class LocalShortcut:
 
 
 const MIN_SHORTCUT_GAP: int = 4
-const MAX_SHORTCUT_GAP: int = 30
+const MAX_SHORTCUT_GAP: int = 28
 const MIN_SAME_SECTOR_HOPS: int = 3
 const MIN_CROSS_SECTOR_HOPS: int = 3
-const MAX_LOCAL_SHORTCUTS: int = 18
+const MAX_LOCAL_SHORTCUTS: int = 16
 const MAX_SHORTCUTS_PER_ROOM: int = 3
+
+
+static func is_adjacent_ring_seam(sec_a: int, sec_b: int) -> bool:
+	if sec_a <= 0 or sec_b <= 0 or sec_a == sec_b:
+		return false
+	var lo: int = mini(sec_a, sec_b)
+	var hi: int = maxi(sec_a, sec_b)
+	return (hi - lo == 1) or (lo == 1 and hi == 4)
 
 
 static func plan_local_shortcuts(plan: WorldPlan) -> void:
@@ -64,44 +72,222 @@ static func plan_local_shortcuts(plan: WorldPlan) -> void:
 			if not cand.is_empty():
 				candidates.append(cand)
 
-	candidates.sort_custom(_compare_candidates_desc)
-
 	var per_room_counts: Dictionary[Rect2i, int] = {}
 	var committed_rects: Array[Rect2i] = []
+	var seam_counts: Dictionary[Vector2i, int] = {}
 	var next_id: int = 0
-	for cand: Dictionary in candidates:
+
+	var seam_pairs: Array[Vector2i] = [Vector2i(1, 2), Vector2i(2, 3), Vector2i(3, 4), Vector2i(1, 4)]
+	for pair_v: Vector2i in seam_pairs:
 		if plan.local_shortcuts.size() >= MAX_LOCAL_SHORTCUTS:
 			break
-		var r_near: Rect2i = cand[&"room_near"]
-		var r_far: Rect2i = cand[&"room_far"]
-		if per_room_counts.get(r_near, 0) >= MAX_SHORTCUTS_PER_ROOM or per_room_counts.get(r_far, 0) >= MAX_SHORTCUTS_PER_ROOM:
+		var best_seam: Dictionary = {}
+		var best_seam_score: int = -999999999
+		for cand: Dictionary in candidates:
+			var sn: int = cand[&"sector_near"]
+			var sf: int = cand[&"sector_far"]
+			if sn != pair_v.x or sf != pair_v.y:
+				continue
+			if not _is_cand_available(plan, cand, per_room_counts, committed_rects):
+				continue
+			var r_near: Rect2i = cand[&"room_near"]
+			var r_far: Rect2i = cand[&"room_far"]
+			var cur_hops: int = _graph_distance(plan, r_near, r_far)
+			var gap: int = cand[&"gap"]
+			var d_near: int = global_dists.get(r_near, 0)
+			var d_far: int = global_dists.get(r_far, 0)
+			var min_hero_dist: int = mini(d_near, d_far)
+			var score: int = cur_hops * 40 - gap * 10 + (120 if min_hero_dist >= 2 else 0)
+			if score > best_seam_score:
+				best_seam_score = score
+				best_seam = cand
+		if not best_seam.is_empty():
+			next_id = _apply_candidate_shortcut(plan, best_seam, next_id, per_room_counts, committed_rects, seam_counts)
+
+	for s_idx: int in range(1, 5):
+		if plan.local_shortcuts.size() >= MAX_LOCAL_SHORTCUTS:
+			break
+		var dist_caches: Dictionary = _build_restricted_dist_caches(plan)
+		var best_spoke: Dictionary = {}
+		var best_spoke_score: int = -999999999
+		for cand: Dictionary in candidates:
+			if cand[&"sector_near"] != 0 or cand[&"sector_far"] != s_idx:
+				continue
+			if not _is_cand_available(plan, cand, per_room_counts, committed_rects):
+				continue
+			var savings: Vector2i = _compute_trip_savings(cand, dist_caches)
+			var gap: int = cand[&"gap"]
+			var score: int = savings.x * 300 + savings.y * 120 - gap * 8
+			if score > best_spoke_score:
+				best_spoke_score = score
+				best_spoke = cand
+		if not best_spoke.is_empty():
+			next_id = _apply_candidate_shortcut(plan, best_spoke, next_id, per_room_counts, committed_rects, seam_counts)
+
+	while plan.local_shortcuts.size() < MAX_LOCAL_SHORTCUTS:
+		var dist_caches: Dictionary = _build_restricted_dist_caches(plan)
+		var best_cand: Dictionary = {}
+		var best_score: int = -999999999
+		for cand: Dictionary in candidates:
+			if not _is_cand_available(plan, cand, per_room_counts, committed_rects):
+				continue
+			var sn: int = cand[&"sector_near"]
+			var sf: int = cand[&"sector_far"]
+			var r_near: Rect2i = cand[&"room_near"]
+			var r_far: Rect2i = cand[&"room_far"]
+			var cur_hops: int = _graph_distance(plan, r_near, r_far)
+			var savings: Vector2i = _compute_trip_savings(cand, dist_caches)
+			var key_saved: int = savings.x
+			var hub_saved: int = savings.y
+			var is_seam: bool = is_adjacent_ring_seam(sn, sf)
+			var seam_key: Vector2i = Vector2i(mini(sn, sf), maxi(sn, sf))
+			var seam_cnt: int = seam_counts.get(seam_key, 0)
+			var far_sec_dist: int = sector_dists.get(r_far, 0)
+
+			var useful: bool = (
+				key_saved >= 2
+				or (sn == 0 and hub_saved >= 2)
+				or (is_seam and cur_hops >= 4 and seam_cnt < 2)
+				or (sn == sf and cur_hops >= 4 and (hub_saved >= 2 or far_sec_dist >= 3))
+			)
+			if not useful:
+				continue
+
+			var gap: int = cand[&"gap"]
+			var score: int = key_saved * 300 + hub_saved * 100 + (120 if is_seam else 0) + (80 if sn == 0 else 0) - gap * 8
+			if score > best_score:
+				best_score = score
+				best_cand = cand
+
+		if best_cand.is_empty():
+			break
+		next_id = _apply_candidate_shortcut(plan, best_cand, next_id, per_room_counts, committed_rects, seam_counts)
+
+
+static func _is_cand_available(
+	plan: WorldPlan,
+	cand: Dictionary,
+	per_room_counts: Dictionary[Rect2i, int],
+	committed_rects: Array[Rect2i],
+) -> bool:
+	var r_near: Rect2i = cand[&"room_near"]
+	var r_far: Rect2i = cand[&"room_far"]
+	var neighbors: Array = plan._room_neighbors.get(r_near, [])
+	if neighbors.has(r_far):
+		return false
+	if per_room_counts.get(r_near, 0) >= MAX_SHORTCUTS_PER_ROOM or per_room_counts.get(r_far, 0) >= MAX_SHORTCUTS_PER_ROOM:
+		return false
+	var neck_rect: Rect2i = cand[&"corridor_rect"]
+	if WorldPlan._intersects_any_rect(neck_rect.grow(2), committed_rects):
+		return false
+	var cur_hops: int = _graph_distance(plan, r_near, r_far)
+	var min_req: int = MIN_CROSS_SECTOR_HOPS if cand[&"sector_near"] != cand[&"sector_far"] else MIN_SAME_SECTOR_HOPS
+	return cur_hops >= min_req
+
+
+static func _apply_candidate_shortcut(
+	plan: WorldPlan,
+	cand: Dictionary,
+	next_id: int,
+	per_room_counts: Dictionary[Rect2i, int],
+	committed_rects: Array[Rect2i],
+	seam_counts: Dictionary[Vector2i, int],
+) -> int:
+	var sc: LocalShortcut = LocalShortcut.new()
+	sc.id = next_id
+	sc.room_near = cand[&"room_near"]
+	sc.room_far = cand[&"room_far"]
+	sc.sector_near = cand[&"sector_near"]
+	sc.sector_far = cand[&"sector_far"]
+	sc.is_horizontal_door = cand[&"is_horizontal_door"]
+	sc.door_cells = cand[&"door_cells"]
+	sc.lever_cell = cand[&"lever_cell"]
+	sc.corridor_rect = cand[&"corridor_rect"]
+
+	_commit_local_shortcut(plan, sc)
+	committed_rects.append(sc.corridor_rect)
+	per_room_counts[sc.room_near] = per_room_counts.get(sc.room_near, 0) + 1
+	per_room_counts[sc.room_far] = per_room_counts.get(sc.room_far, 0) + 1
+	if is_adjacent_ring_seam(sc.sector_near, sc.sector_far):
+		var seam_key: Vector2i = Vector2i(mini(sc.sector_near, sc.sector_far), maxi(sc.sector_near, sc.sector_far))
+		seam_counts[seam_key] = seam_counts.get(seam_key, 0) + 1
+	return next_id + 1
+
+
+static func _build_restricted_dist_caches(plan: WorldPlan) -> Dictionary:
+	var hero_by_sec: Dictionary[int, Dictionary] = {}
+	for s_idx: int in range(5):
+		hero_by_sec[s_idx] = _sector_restricted_bfs(plan, plan.hero_room, s_idx)
+	var gate_trips: Array[Dictionary] = []
+	for gate: SectorGatePlanner.SectorGate in plan.sector_gates:
+		if not gate.has_key:
 			continue
+		(
+			gate_trips
+			. append(
+				{
+					&"key_sector": gate.key_sector,
+					&"gate_room": gate.gate_room,
+					&"from_key": _sector_restricted_bfs(plan, gate.key_room, gate.key_sector),
+					&"from_gate": _sector_restricted_bfs(plan, gate.gate_room, gate.key_sector),
+				}
+			)
+		)
+	return {&"hero_by_sec": hero_by_sec, &"gate_trips": gate_trips}
 
-		var neck_rect: Rect2i = cand[&"corridor_rect"]
-		if WorldPlan._intersects_any_rect(neck_rect.grow(2), committed_rects):
+
+static func _compute_trip_savings(cand: Dictionary, dist_caches: Dictionary) -> Vector2i:
+	var r_near: Rect2i = cand[&"room_near"]
+	var r_far: Rect2i = cand[&"room_far"]
+	var sf: int = cand[&"sector_far"]
+	var sn: int = cand[&"sector_near"]
+	var max_edge_sec: int = maxi(sn, sf)
+
+	var key_saved: int = 0
+	var gate_trips: Array = dist_caches[&"gate_trips"]
+	for trip_var: Variant in gate_trips:
+		var trip: Dictionary = trip_var
+		var k_sec: int = trip[&"key_sector"]
+		if max_edge_sec > k_sec:
 			continue
+		var from_key: Dictionary = trip[&"from_key"]
+		var from_gate: Dictionary = trip[&"from_gate"]
+		var gate_room: Rect2i = trip[&"gate_room"]
+		var old_d: int = from_key.get(gate_room, 999)
+		var d1: int = from_key.get(r_far, 999) + 1 + from_gate.get(r_near, 999)
+		var d2: int = from_key.get(r_near, 999) + 1 + from_gate.get(r_far, 999)
+		var new_d: int = mini(old_d, mini(d1, d2))
+		if new_d < old_d:
+			key_saved += old_d - new_d
 
-		var cur_hops: int = _graph_distance(plan, r_near, r_far)
-		var min_req: int = MIN_CROSS_SECTOR_HOPS if cand[&"sector_near"] != cand[&"sector_far"] else MIN_SAME_SECTOR_HOPS
-		if cur_hops < min_req:
-			continue
+	var hero_by_sec: Dictionary = dist_caches[&"hero_by_sec"]
+	var hero_dists: Dictionary = hero_by_sec.get(max_edge_sec, {})
+	var old_h: int = hero_dists.get(r_far, 999)
+	var near_h: int = hero_dists.get(r_near, 999)
+	var new_h: int = mini(old_h, near_h + 1)
+	var hub_saved: int = maxi(0, old_h - new_h)
+	return Vector2i(key_saved, hub_saved)
 
-		var sc: LocalShortcut = LocalShortcut.new()
-		sc.id = next_id
-		next_id += 1
-		sc.room_near = r_near
-		sc.room_far = r_far
-		sc.sector_near = cand[&"sector_near"]
-		sc.sector_far = cand[&"sector_far"]
-		sc.is_horizontal_door = cand[&"is_horizontal_door"]
-		sc.door_cells = cand[&"door_cells"]
-		sc.lever_cell = cand[&"lever_cell"]
-		sc.corridor_rect = neck_rect
 
-		_commit_local_shortcut(plan, sc)
-		committed_rects.append(neck_rect)
-		per_room_counts[r_near] = per_room_counts.get(r_near, 0) + 1
-		per_room_counts[r_far] = per_room_counts.get(r_far, 0) + 1
+static func _sector_restricted_bfs(plan: WorldPlan, origin: Rect2i, max_sector: int) -> Dictionary[Rect2i, int]:
+	var dists: Dictionary[Rect2i, int] = {origin: 0}
+	if plan._room_sectors.get(origin, 0) > max_sector:
+		return dists
+	var queue: Array[Rect2i] = [origin]
+	var head: int = 0
+	while head < queue.size():
+		var cur: Rect2i = queue[head]
+		head += 1
+		var next_d: int = dists[cur] + 1
+		for n_var: Variant in plan._room_neighbors.get(cur, []):
+			if n_var is Rect2i:
+				var nb: Rect2i = n_var
+				if plan._room_sectors.get(nb, 0) > max_sector:
+					continue
+				if not dists.has(nb):
+					dists[nb] = next_d
+					queue.append(nb)
+	return dists
 
 
 static func _evaluate_pair(
@@ -193,6 +379,7 @@ static func _try_ns_shortcut(
 			&"door_cells": [Vector2i(door_x, door_y), Vector2i(door_x + 1, door_y)] as Array[Vector2i],
 			&"lever_cell": lever_cell,
 			&"corridor_rect": corridor_rect,
+			&"gap": gap,
 			&"score": score,
 		}
 	return {}
@@ -248,6 +435,7 @@ static func _try_ew_shortcut(
 			&"door_cells": [Vector2i(door_x, y0 + 1), Vector2i(door_x, y0 + 2)] as Array[Vector2i],
 			&"lever_cell": lever_cell,
 			&"corridor_rect": corridor_rect,
+			&"gap": gap,
 			&"score": score,
 		}
 	return {}
@@ -425,12 +613,6 @@ static func _graph_distance(plan: WorldPlan, room_a: Rect2i, room_b: Rect2i) -> 
 					dists[nb] = next_d
 					queue.append(nb)
 	return 999
-
-
-static func _compare_candidates_desc(a: Dictionary, b: Dictionary) -> bool:
-	var sa: int = a[&"score"]
-	var sb: int = b[&"score"]
-	return sa > sb
 
 
 static func find_safe_key_cell(plan: WorldPlan, key_room: Rect2i, avoid_cell: Vector2i) -> Vector2i:

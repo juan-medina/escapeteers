@@ -23,7 +23,7 @@ const MELEE_IDS: Array[StringName] = [&"knight", &"armored_axeman", &"swordsman"
 const RANGED_IDS: Array[StringName] = [&"archer", &"wizard", &"soldier", &"priest"]
 
 var build_policy: String = "balanced"
-var target_max_depth: int = 12
+var target_max_depth: int = WorldPlan.MAX_DEPTH
 var rush_deep: bool = false
 var max_depth_reached: int = 0
 var rooms_cleared_count: int = 0
@@ -39,7 +39,6 @@ var _stall_room: Rect2i = Rect2i()
 var _min_room_remaining: int = 999999
 var _skipped_rooms: Dictionary[Rect2i, bool] = {}
 var _visited_rooms: Dictionary[Rect2i, bool] = {}
-var _cleared_at_max_depth: bool = false
 var _anchor_pos: Vector2 = Vector2.ZERO
 var _stuck_timer: float = 0.0
 var _sidestep_timer: float = 0.0
@@ -67,7 +66,6 @@ func setup(map: Map, policy: String, max_depth: int, rush_deep_mode: bool = fals
 	_min_room_remaining = 999999
 	_skipped_rooms.clear()
 	_visited_rooms.clear()
-	_cleared_at_max_depth = false
 	_anchor_pos = Vector2.ZERO
 	_stuck_timer = 0.0
 	_sidestep_timer = 0.0
@@ -304,11 +302,11 @@ func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> 
 		var depth: int = map.get_room_depth(current_room)
 		if depth > max_depth_reached:
 			max_depth_reached = depth
-		if current_room != map.hero_room:
-			var rem: int = game._room_remaining_enemies.get(current_room, 1)
-			if rem <= 0 and depth >= mini(target_max_depth, _highest_depth):
-				_cleared_at_max_depth = true
-				has_won = true
+
+	var stats: RunStats = game._run_tracker.stats
+	if stats.total_escapees > 0 and stats.escapees_rescued >= stats.total_escapees:
+		has_won = true
+		return
 
 	var cleared_now: int = 0
 	for room: Rect2i in game._room_remaining_enemies:
@@ -316,12 +314,7 @@ func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> 
 			cleared_now += 1
 	rooms_cleared_count = cleared_now
 
-	if (
-		not _is_rushing_gates(map)
-		and _last_known_room != map.hero_room
-		and not _is_room_done(game, _last_known_room)
-		and _goal_room != _last_known_room
-	):
+	if not _is_rushing_gates(map) and not _is_room_done(game, _last_known_room) and _goal_room != _last_known_room:
 		_goal_room = _last_known_room
 		_room_path = [_goal_room]
 		_room_stall_timer = 0.0
@@ -349,21 +342,30 @@ func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> 
 		_room_stall_timer += delta
 
 	if _room_stall_timer >= ROOM_STALL_TIMEOUT:
-		_cached_path = PackedVector2Array()
-		_room_stall_timer = 0.0
-		if _is_progression_room(game, _goal_room):
-			if _last_known_room == _goal_room:
-				var obj_pos: Vector2 = _get_gate_objective_pos(game, map)
-				if obj_pos != Vector2.ZERO:
-					leader.global_position = map.clamp_to_walkable(obj_pos)
-			elif not _room_path.is_empty():
-				var hop: Rect2i = _room_path[0]
-				var hop_rem: int = game._room_remaining_enemies.get(hop, 1)
-				if hop == map.hero_room or hop_rem <= 0:
-					leader.global_position = map.clamp_to_walkable(map.map_to_local(hop.get_center()))
-		else:
-			_skipped_rooms[_goal_room] = true
+		_handle_room_stall(game, map, leader)
 		_assign_next_goal(game, map, leader)
+
+
+func _handle_room_stall(game: Game, map: Map, leader: Hero) -> void:
+	_cached_path = PackedVector2Array()
+	_room_stall_timer = 0.0
+	var has_escapees: bool = _has_remaining_escapees(game, _goal_room)
+	if _is_progression_room(game, _goal_room) or has_escapees:
+		if _last_known_room == _goal_room:
+			var obj_pos: Vector2 = _get_gate_objective_pos(game, map)
+			if obj_pos == Vector2.ZERO and has_escapees:
+				var rec: Unknown = _find_nearest_recruit(game, map, leader)
+				if rec != null:
+					obj_pos = rec.global_position
+			if obj_pos != Vector2.ZERO:
+				leader.global_position = map.clamp_to_walkable(obj_pos)
+		elif not _room_path.is_empty():
+			var hop: Rect2i = _room_path[0]
+			var hop_rem: int = game._room_remaining_enemies.get(hop, 1)
+			if hop == map.hero_room or hop_rem <= 0:
+				leader.global_position = map.clamp_to_walkable(map.map_to_local(hop.get_center()))
+	else:
+		_skipped_rooms[_goal_room] = true
 
 
 func _assign_next_goal(game: Game, map: Map, leader: Hero) -> void:
@@ -384,6 +386,10 @@ func _assign_next_goal(game: Game, map: Map, leader: Hero) -> void:
 	_min_room_remaining = 999999
 
 
+func _has_remaining_escapees(game: Game, room: Rect2i) -> bool:
+	return game._run_tracker._room_remaining_escapees.get(room, 0) > 0 or _has_recruit_in_room(game, room)
+
+
 func _is_progression_room(game: Game, room: Rect2i) -> bool:
 	for gate: SectorGatePlanner.SectorGate in game._map.plan.sector_gates:
 		var needs_key: bool = gate.has_key and room == gate.key_room and not game._collected_keys.has(gate.color)
@@ -399,16 +405,15 @@ func _is_progression_room(game: Game, room: Rect2i) -> bool:
 func _is_room_done(game: Game, room: Rect2i) -> bool:
 	if room == Rect2i():
 		return true
-	if _is_progression_room(game, room):
+	var is_prog: bool = _is_progression_room(game, room)
+	if is_prog or AutoplaySpecialRooms.is_active_special_room(game._map, room) or game._event_director.get_unclaimed_chest_in_room(room) != null:
 		return false
-	if _is_rushing_gates(game._map) or _skipped_rooms.has(room):
+	if _is_rushing_gates(game._map):
 		return true
-	if AutoplaySpecialRooms.is_active_special_room(game._map, room) or game._event_director.get_unclaimed_chest_in_room(room) != null:
+	if _has_remaining_escapees(game, room):
 		return false
-	var no_recruits: bool = not _has_recruit_in_room(game, room)
-	if room == game._map.hero_room:
-		return no_recruits
-	return no_recruits and game._room_remaining_enemies.has(room) and game._room_remaining_enemies[room] <= 0
+	var cleared: bool = room == game._map.hero_room or (game._room_remaining_enemies.has(room) and game._room_remaining_enemies[room] <= 0)
+	return _skipped_rooms.has(room) or cleared
 
 
 func _get_active_sector_gate(map: Map) -> SectorGatePlanner.SectorGate:
@@ -436,7 +441,7 @@ func _is_rushing_gates(map: Map) -> bool:
 
 func _get_max_allowed_sector(map: Map) -> int:
 	var active_gate: SectorGatePlanner.SectorGate = _get_active_sector_gate(map)
-	return int(active_gate.color) if active_gate != null else 4
+	return active_gate.key_sector if active_gate != null else 4
 
 
 func _is_room_in_unlocked_sector(map: Map, room: Rect2i) -> bool:
@@ -465,20 +470,18 @@ func _has_recruit_in_room(game: Game, room: Rect2i) -> bool:
 
 
 func _pick_next_goal_room(game: Game, map: Map, leader: Hero) -> Rect2i:
-	if _last_known_room != Rect2i() and _last_known_room != map.hero_room and not _is_room_done(game, _last_known_room):
+	if _last_known_room != Rect2i() and not _is_room_done(game, _last_known_room):
 		if not _is_rushing_gates(map) or _is_progression_room(game, _last_known_room):
 			return _last_known_room
 
 	var active_gate: SectorGatePlanner.SectorGate = _get_active_sector_gate(map)
 	var max_allowed_sector: int = _get_max_allowed_sector(map)
-	var cur_depth: int = map.get_room_depth(_last_known_room) if _last_known_room != Rect2i() else 0
-	var need_early_recruits: bool = (
-		not rush_deep and game._squad.size() < EARLY_RECRUIT_TARGET_SQUAD and (active_gate == null or active_gate.color == WorldPlan.KeyColor.BLUE)
-	)
+	var all_rooms: Array[Rect2i] = [map.hero_room]
+	all_rooms.append_array(map.plan.rooms)
 	var best_room: Rect2i = Rect2i()
 	var best_score: float = -INF
 
-	for room: Rect2i in map.plan.rooms:
+	for room: Rect2i in all_rooms:
 		var depth: int = map.get_room_depth(room)
 		if SectorGatePlanner.get_sector_for_depth(depth) > max_allowed_sector:
 			continue
@@ -486,19 +489,20 @@ func _pick_next_goal_room(game: Game, map: Map, leader: Hero) -> Rect2i:
 			continue
 		var dist: float = leader.global_position.distance_to(map.map_to_local(room.get_center()))
 		var score: float = 0.0
-		if active_gate != null and game._collected_keys.has(active_gate.color) and room == active_gate.gate_room:
-			score = 18000.0 - dist * 0.20
-		elif active_gate != null and not game._collected_keys.has(active_gate.color) and not need_early_recruits and room == active_gate.key_room:
-			score = 15000.0 - dist * 0.20
-		elif need_early_recruits and depth <= 2:
-			score = 12000.0 - float(depth) * 100.0 - dist * 0.25
-		elif not _cleared_at_max_depth and depth > cur_depth and depth <= target_max_depth:
-			score = 10000.0 - float(depth - cur_depth) * 500.0 - dist * 0.20
-		elif not _cleared_at_max_depth:
-			var clamped_depth: int = mini(depth, target_max_depth)
-			score = float(clamped_depth) * 200.0 - dist * 0.25
+		if rush_deep:
+			if active_gate != null and game._collected_keys.has(active_gate.color) and room == active_gate.gate_room:
+				score = 18000.0 - dist * 0.20
+			elif active_gate != null and not game._collected_keys.has(active_gate.color) and room == active_gate.key_room:
+				score = 15000.0 - dist * 0.20
+			else:
+				score = float(depth) * 200.0 - dist * 0.25
 		else:
-			score = float(depth) * 150.0 - dist * 0.25
+			if room == map.hero_room:
+				score = 22000.0 - dist * 0.20
+			elif active_gate != null and game._collected_keys.has(active_gate.color) and room == active_gate.gate_room:
+				score = 10000.0 - dist * 0.20
+			else:
+				score = 16000.0 - float(depth) * 180.0 - dist * 0.20
 
 		if score > best_score:
 			best_score = score
@@ -712,7 +716,7 @@ static func _get_door_approach_pos(map: Map, gate: SectorGatePlanner.SectorGate)
 
 func _find_nearest_recruit(game: Game, map: Map, leader: Hero) -> Unknown:
 	var best: Unknown = null
-	var best_dist_sq: float = RECRUIT_SEARCH_RADIUS_SQ
+	var best_dist_sq: float = INF
 	for candidate: Unknown in game._unrecruited_characters:
 		if not is_instance_valid(candidate):
 			continue
@@ -723,6 +727,8 @@ func _find_nearest_recruit(game: Game, map: Map, leader: Hero) -> Unknown:
 		if not map.is_cell_walkable(rec_cell):
 			continue
 		var rec_room: Rect2i = map.plan.get_room_at(rec_cell)
+		if rec_room != _last_known_room and d_sq >= RECRUIT_SEARCH_RADIUS_SQ:
+			continue
 		if not _is_room_in_unlocked_sector(map, rec_room):
 			continue
 		if rec_room != _last_known_room and rec_room != _goal_room and not SquadNavigator.has_line_of_sight(leader, candidate.global_position):

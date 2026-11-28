@@ -16,7 +16,7 @@
 - [color=#ffffff][b]Game Over Score Card:[/b][/color] Arcade score, personal best, and squad breakdown.
 
 [color=#e0e0e0][b]Changed[/b][/color]
-- [color=#ffffff][b]Labyrinth & Local Shortcuts:[/b][/color] Four-way mazes with sliding stone shortcut walls.
+- [color=#ffffff][b]Labyrinth & Local Shortcuts:[/b][/color] Randomized ring-sector mazes with smart backtrack shortcuts.
 - [color=#ffffff][b]Full-Screen Dungeon Map:[/b][/color] Interactive conceptual map with pan and zoom.
 - [color=#ffffff][b]Swordsman Health:[/b][/color] Slightly boosted frontline durability.
 

@@ -315,7 +315,7 @@ func mark_room_discovered(room: Rect2i) -> void:
 	_next_label_pool_idx += 1
 
 	var is_start: bool = room == _plan.hero_room
-	var depth: int = 0 if is_start else clampi(_plan.get_room_depth(room), 1, 12)
+	var depth: int = 0 if is_start else clampi(_plan.get_room_depth(room), 1, WorldPlan.MAX_DEPTH)
 	var is_event: bool = _plan.is_event_room(room)
 	var active_event: bool = _is_active_event_room(room)
 	var world_center: Vector2 = (Vector2(room.position) + Vector2(room.size) * 0.5) * TILE_SIZE
@@ -401,7 +401,7 @@ func _color_for_room(depth: int, active_event: bool) -> Color:
 		return LABEL_COLOR_START
 	if active_event:
 		return LABEL_COLOR_EVENT
-	var diff: int = clampi(depth, 1, 12) - _squad_level
+	var diff: int = clampi(depth, 1, WorldPlan.MAX_DEPTH) - _squad_level
 	if diff <= 0:
 		return LABEL_COLOR_SAFE
 	if diff == 1:

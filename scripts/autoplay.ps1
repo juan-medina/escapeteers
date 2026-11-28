@@ -10,7 +10,7 @@ param(
     [string]$Leader = "knight",
     [int]$Seeds = 0,
     [int]$Seed = 0,
-    [int]$MaxDepth = 12,
+    [int]$MaxDepth = 15,
     [int]$MaxFrames = -1,
     [double]$Speed = 0.0,
     [string]$Immortal = "",

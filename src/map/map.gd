@@ -97,8 +97,6 @@ func get_companion_spawn_positions_for_room(room: Rect2i) -> Array[Vector2]:
 		if cell_var is Vector2i:
 			var cell: Vector2i = cell_var
 			positions.append(_floor.map_to_local(cell))
-	if positions.is_empty():
-		positions.append(_floor.map_to_local(room.get_center()))
 	return positions
 
 

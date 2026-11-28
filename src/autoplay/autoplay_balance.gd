@@ -122,6 +122,15 @@ func finish_run(bot: AutoplayBot, game: Game, map: Map, reason: String = "") -> 
 			rec[&"hp_lost_pct"] = dmg_taken / entry_hp * 100.0
 		room_list.append(rec)
 
+	var stats: RunStats = game._run_tracker.stats
+	var rooms_discovered: int = game._hud._map_overlay.get_discovered_room_count()
+	var explored_pct: int = game._hud._map_overlay.get_explored_percent()
+
+	var shortcuts_opened: int = 0
+	for sc: ShortcutTunnelPlanner.LocalShortcut in map.plan.local_shortcuts:
+		if sc.opened:
+			shortcuts_opened += 1
+
 	var summary: Dictionary = {
 		&"seed": _cur_seed,
 		&"leader": String(_cur_leader),
@@ -133,9 +142,16 @@ func finish_run(bot: AutoplayBot, game: Game, map: Map, reason: String = "") -> 
 		&"doors_unlocked": doors_unlocked,
 		&"doors_mask": doors_mask,
 		&"keys_mask": keys_mask,
+		&"shortcuts_opened": shortcuts_opened,
+		&"total_shortcuts": map.plan.local_shortcuts.size(),
 		&"max_depth": max_depth,
 		&"rooms_entered": rooms_entered,
 		&"rooms_cleared": rooms_cleared,
+		&"rooms_discovered": rooms_discovered,
+		&"total_rooms": stats.total_rooms,
+		&"explored_pct": explored_pct,
+		&"escapees_rescued": stats.escapees_rescued,
+		&"total_escapees": stats.total_escapees,
 		&"duration_sec": _cur_sim_time,
 		&"final_squad_size": game._squad.size(),
 		&"squad_level": game._squad_level,
@@ -157,6 +173,7 @@ func build_report_dict() -> Dictionary:
 		&"reasons": _aggregate_reasons(_runs),
 		&"death_causes": _aggregate_death_causes(_runs),
 		&"door_funnel": _aggregate_door_funnel(_runs),
+		&"exploration": _aggregate_exploration(_runs),
 		&"classes": _aggregate_classes(_runs),
 		&"classes_balanced": _aggregate_classes(_filter_runs_by_build("balanced", false)),
 		&"classes_mono": _aggregate_classes(_filter_runs_by_build("mono:", true)),
@@ -171,6 +188,7 @@ func print_balance_report(title: String = "AUTOPLAY BALANCE REPORT") -> void:
 	var reasons: Dictionary[String, int] = report[&"reasons"]
 	var death_causes: Array[Dictionary] = report[&"death_causes"]
 	var door_funnel: Dictionary[String, int] = report[&"door_funnel"]
+	var exploration: Dictionary = report[&"exploration"]
 	var classes: Array[Dictionary] = report[&"classes"]
 	var classes_bal: Array[Dictionary] = report[&"classes_balanced"]
 	var classes_mono: Array[Dictionary] = report[&"classes_mono"]
@@ -179,7 +197,7 @@ func print_balance_report(title: String = "AUTOPLAY BALANCE REPORT") -> void:
 
 	print(&"\n================ %s ================" % title)
 	print(&"Runs Completed: %d" % _runs.size())
-	_print_summary_blocks(reasons, death_causes, door_funnel)
+	_print_summary_blocks(reasons, death_causes, door_funnel, exploration)
 	_print_build_table(builds)
 	if not classes_bal.is_empty() and not classes_mono.is_empty():
 		_print_class_table(classes_bal, "CLASS BALANCE BREAKDOWN (BALANCED RUNS)")
@@ -189,6 +207,31 @@ func print_balance_report(title: String = "AUTOPLAY BALANCE REPORT") -> void:
 	_print_archetype_table(archetypes)
 	_print_depth_table(depths)
 	print(&"===========================================================\n")
+
+
+static func _aggregate_exploration(runs: Array[Dictionary]) -> Dictionary:
+	var total: int = runs.size()
+	var full_explore: int = 0
+	var full_rooms: int = 0
+	var full_rescues: int = 0
+	for r: Dictionary in runs:
+		var exp_pct: int = r.get(&"explored_pct", 0)
+		var r_disc: int = r.get(&"rooms_discovered", 0)
+		var r_tot: int = r.get(&"total_rooms", 0)
+		var esc_res: int = r.get(&"escapees_rescued", 0)
+		var esc_tot: int = r.get(&"total_escapees", 0)
+		if exp_pct >= 100:
+			full_explore += 1
+		if r_tot > 0 and r_disc >= r_tot:
+			full_rooms += 1
+		if esc_tot > 0 and esc_res >= esc_tot:
+			full_rescues += 1
+	return {
+		&"full_explore": full_explore,
+		&"full_rooms": full_rooms,
+		&"full_rescues": full_rescues,
+		&"total": total,
+	}
 
 
 func _on_character_child_entered(node: Node) -> void:
@@ -424,7 +467,7 @@ static func _compare_count_desc(a: Dictionary, b: Dictionary) -> bool:
 
 
 static func _aggregate_door_funnel(runs: Array[Dictionary]) -> Dictionary[String, int]:
-	var funnel: Dictionary[String, int] = {"B": 0, "G": 0, "Y": 0, "R": 0, "D12": 0}
+	var funnel: Dictionary[String, int] = {"B": 0, "G": 0, "Y": 0, "R": 0, "Win": 0}
 	var door_keys: Array[String] = ["B", "G", "Y", "R"]
 	for run: Dictionary in runs:
 		var mask: String = run.get(&"doors_mask", "-")
@@ -432,7 +475,7 @@ static func _aggregate_door_funnel(runs: Array[Dictionary]) -> Dictionary[String
 			if mask.contains(key):
 				funnel[key] += 1
 		if run[&"won"]:
-			funnel["D12"] += 1
+			funnel["Win"] += 1
 	return funnel
 
 
@@ -452,6 +495,9 @@ func _aggregate_by_build() -> Array[Dictionary]:
 		var sum_depth: float = 0.0
 		var sum_doors: float = 0.0
 		var sum_cleared: float = 0.0
+		var sum_explored_pct: float = 0.0
+		var sum_rescued: float = 0.0
+		var sum_total_escapees: float = 0.0
 		var sum_time: float = 0.0
 		var sum_squad: float = 0.0
 		var sum_dmg: float = 0.0
@@ -465,6 +511,9 @@ func _aggregate_by_build() -> Array[Dictionary]:
 			var r_depth: float = r[&"max_depth"]
 			var r_doors: int = r.get(&"doors_unlocked", 0)
 			var r_cleared: float = r[&"rooms_cleared"]
+			var r_explored_pct: float = r.get(&"explored_pct", 0)
+			var r_rescued: float = r.get(&"escapees_rescued", 0)
+			var r_total_esc: float = r.get(&"total_escapees", 0)
 			var r_time: float = r[&"duration_sec"]
 			var r_squad: float = r[&"final_squad_size"]
 			var r_reason: String = r.get(&"reason", "")
@@ -473,6 +522,9 @@ func _aggregate_by_build() -> Array[Dictionary]:
 			sum_depth += r_depth
 			sum_doors += float(r_doors)
 			sum_cleared += r_cleared
+			sum_explored_pct += r_explored_pct
+			sum_rescued += r_rescued
+			sum_total_escapees += r_total_esc
 			sum_time += r_time
 			sum_squad += r_squad
 			var cls: Dictionary = r[&"classes"]
@@ -495,6 +547,9 @@ func _aggregate_by_build() -> Array[Dictionary]:
 					&"avg_depth": sum_depth / float(maxi(1, n)),
 					&"avg_doors": sum_doors / float(maxi(1, n)),
 					&"avg_cleared": sum_cleared / float(maxi(1, n)),
+					&"avg_explored_pct": sum_explored_pct / float(maxi(1, n)),
+					&"avg_rescued": sum_rescued / float(maxi(1, n)),
+					&"avg_total_escapees": sum_total_escapees / float(maxi(1, n)),
 					&"avg_time": sum_time / float(maxi(1, n)),
 					&"avg_squad": sum_squad / float(maxi(1, n)),
 					&"avg_unit_dps": sum_dmg / maxf(1.0, sum_combat_sec),
@@ -679,7 +734,9 @@ static func _finalize_room_buckets(buckets: Dictionary[String, Array], sort_by_k
 	return out
 
 
-static func _print_summary_blocks(reasons: Dictionary[String, int], death_causes: Array[Dictionary], door_funnel: Dictionary[String, int]) -> void:
+static func _print_summary_blocks(
+	reasons: Dictionary[String, int], death_causes: Array[Dictionary], door_funnel: Dictionary[String, int], exploration: Dictionary
+) -> void:
 	var reason_parts: Array[String] = []
 	for key: String in reasons:
 		reason_parts.append("%s=%d" % [key, reasons[key]])
@@ -695,19 +752,26 @@ static func _print_summary_blocks(reasons: Dictionary[String, int], death_causes
 
 	print(
 		(
-			&"Sector Door Funnel: B=%d  G=%d  Y=%d  R=%d  D12Win=%d"
-			% [door_funnel["B"], door_funnel["G"], door_funnel["Y"], door_funnel["R"], door_funnel["D12"]]
+			&"Sector Door Funnel: B=%d  G=%d  Y=%d  R=%d  Win=%d"
+			% [door_funnel["B"], door_funnel["G"], door_funnel["Y"], door_funnel["R"], door_funnel["Win"]]
 		)
+	)
+	var exp_full: int = exploration[&"full_explore"]
+	var exp_rooms: int = exploration[&"full_rooms"]
+	var exp_rescues: int = exploration[&"full_rescues"]
+	var exp_total: int = exploration[&"total"]
+	print(
+		&"Exploration: 100%% Explored=%d/%d  All Rooms=%d/%d  All Rescued=%d/%d" % [exp_full, exp_total, exp_rooms, exp_total, exp_rescues, exp_total]
 	)
 
 
 static func _print_build_table(builds: Array[Dictionary]) -> void:
 	print(&"\nBUILD LEADERBOARD:")
-	print(&"  %-30s  Runs   Win%%  AvgDepth  Doors  Cleared  AvgTime  Squad  UnitDPS  Deaths  FLim" % "Leader | Build")
+	print(&"  %-30s  Runs   Win%%  AvgDepth  Doors  Cleared  Expl%%  Rescued  AvgTime  Squad  UnitDPS  Deaths  FLim" % "Leader | Build")
 	for b: Dictionary in builds:
 		print(
 			(
-				&"  %-30s  %4d  %5.1f     %5.1f   %4.1f    %5.1f   %6.1fs   %4.1f   %6.1f   %5.1f  %4d"
+				&"  %-30s  %4d  %5.1f     %5.1f   %4.1f    %5.1f  %4.0f%%  %4.1f/%-2.0f  %6.1fs   %4.1f   %6.1f   %5.1f  %4d"
 				% [
 					b[&"key"],
 					b[&"runs"],
@@ -715,6 +779,9 @@ static func _print_build_table(builds: Array[Dictionary]) -> void:
 					b[&"avg_depth"],
 					b[&"avg_doors"],
 					b[&"avg_cleared"],
+					b[&"avg_explored_pct"],
+					b[&"avg_rescued"],
+					b[&"avg_total_escapees"],
 					b[&"avg_time"],
 					b[&"avg_squad"],
 					b[&"avg_unit_dps"],

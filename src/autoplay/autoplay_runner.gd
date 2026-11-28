@@ -29,7 +29,7 @@ var _seeds_count: int = 3
 var _base_seed: int = 12345
 var _leader_id: String = "knight"
 var _build_policy: String = "balanced"
-var _max_depth: int = 12
+var _max_depth: int = WorldPlan.MAX_DEPTH
 var _max_frames: int = 3600
 var _speed: float = 1.0
 var _immortal: bool = true
@@ -102,7 +102,7 @@ func _parse_args() -> void:
 	_base_seed = int(_get_arg(args, "seed", "12345"))
 	_leader_id = _get_arg(args, "leader", "knight")
 	_build_policy = _get_arg(args, "build", "balanced")
-	_max_depth = maxi(1, int(_get_arg(args, "max_depth", "12")))
+	_max_depth = maxi(1, int(_get_arg(args, "max_depth", str(WorldPlan.MAX_DEPTH))))
 	_out_path = _get_arg(args, "out", "")
 
 	var default_seeds: int = 50 if _mode == "audit" else (3 if _mode == "perf" else (1 if _mode == "watch" else 10))
@@ -275,7 +275,7 @@ func _finish_current_run(reason: String) -> void:
 		var gate_tag: String = _bot.get_gate_progress_tag(_game, _map)
 		print(
 			(
-				&"[Autoplay %d/%d] seed=%d %s|%s -> depth=%d cleared=%d squad=%d lv=%d time=%.1fs reason=%s %s"
+				&"[Autoplay %d/%d] seed=%d %s|%s -> depth=%d cleared=%d explored=%d%% (%d/%d) rescued=%d/%d squad=%d lv=%d time=%.1fs reason=%s %s"
 				% [
 					_run_index,
 					_total_runs,
@@ -284,6 +284,11 @@ func _finish_current_run(reason: String) -> void:
 					summary[&"build"],
 					summary[&"max_depth"],
 					summary[&"rooms_cleared"],
+					summary[&"explored_pct"],
+					summary[&"rooms_discovered"],
+					summary[&"total_rooms"],
+					summary[&"escapees_rescued"],
+					summary[&"total_escapees"],
 					summary[&"final_squad_size"],
 					summary[&"squad_level"],
 					summary[&"duration_sec"],
