@@ -10,8 +10,8 @@
 [ext_resource type="TileSet" uid="uid://dynugnietdfql" path="res://map/dungeon.tres" id="8_dungeon"]
 [ext_resource type="Texture2D" uid="uid://bew3b5nrsmhiw" path="res://data/assets/map/tiles/Tileset.png" id="9_tileset"]
 [ext_resource type="Texture2D" uid="uid://cd8wqoflbfbrv" path="res://map/light_texture.tres" id="10_light"]
-[ext_resource type="PackedScene" path="res://codex_panel/codex_panel.tscn" id="11_codex"]
-[ext_resource type="PackedScene" path="res://codex_panel/codex_heroes_panel.tscn" id="12_codex_heroes"]
+[ext_resource type="PackedScene" uid="uid://dlh2s5ny1na8" path="res://codex_panel/codex_panel.tscn" id="11_codex"]
+[ext_resource type="PackedScene" uid="uid://dttihlaiqwcjl" path="res://codex_panel/codex_heroes_panel.tscn" id="12_codex_heroes"]
 [ext_resource type="PackedScene" path="res://codex_panel/codex_enemies_panel.tscn" id="13_codex_enemies"]
 [ext_resource type="PackedScene" path="res://codex_panel/codex_mechanics_panel.tscn" id="14_codex_mechanics"]
 [ext_resource type="PackedScene" path="res://codex_panel/codex_items_panel.tscn" id="15_codex_items"]
@@ -220,7 +220,7 @@ layout_mode = 2
 visible = false
 layout_mode = 2
 
-[node name="CodexEventsPanel" parent="Center" instance=ExtResource("16_codex_events")]
+[node name="CodexEventsPanel" parent="Center" unique_id=1281594682 instance=ExtResource("16_codex_events")]
 visible = false
 layout_mode = 2
 
@@ -245,9 +245,9 @@ layout_mode = 2
 [connection signal="back_requested" from="Center/EulaScreen" to="." method="_on_eula_back_requested"]
 [connection signal="back_requested" from="Center/CodexPanel" to="." method="_on_codex_back_requested"]
 [connection signal="enemies_requested" from="Center/CodexPanel" to="." method="_on_codex_enemies_requested"]
+[connection signal="events_requested" from="Center/CodexPanel" to="." method="_on_codex_events_requested"]
 [connection signal="heroes_requested" from="Center/CodexPanel" to="." method="_on_codex_heroes_requested"]
 [connection signal="items_requested" from="Center/CodexPanel" to="." method="_on_codex_items_requested"]
-[connection signal="events_requested" from="Center/CodexPanel" to="." method="_on_codex_events_requested"]
 [connection signal="mechanics_requested" from="Center/CodexPanel" to="." method="_on_codex_mechanics_requested"]
 [connection signal="back_requested" from="Center/CodexHeroesPanel" to="." method="_on_codex_subpanel_back_requested"]
 [connection signal="back_requested" from="Center/CodexEnemiesPanel" to="." method="_on_codex_subpanel_back_requested"]
