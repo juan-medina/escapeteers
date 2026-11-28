@@ -29,6 +29,7 @@ When instructed to review, edit, or modify GitHub issues (e.g., reviewing a spec
 - **Parent Release Issues:** Group releases under parent tracking issues titled `Release vX.Y.Z: <Summary>` and tagged with the `release` label (`gh issue list --label release`).
 - **Ordered Sub-Issues:** List each release's issues as an ordered checklist (`1. - [ ] #<number>`) under `## Implementation Order` in the parent issue, and link them as native GitHub Sub-issues in that exact execution order (`gh api repos/:owner/:repo/issues/<parent_number>/sub_issues -X POST -F sub_issue_id=<issue_database_id>`).
 - **Priority & Execution Order:** Work release-by-release (lowest open `Release vX.Y.Z` parent first) and top-to-bottom through its sub-issues (`gh api repos/:owner/:repo/issues/<parent_number>/sub_issues`). When adding new issues to the roadmap, attach them to the appropriate `Release vX.Y.Z` parent issue in implementation order.
+- **Closing Completed Issues:** When updating an issue and all of its tasks/checklist items are now checked off (`[x]`), close the issue as completed (`gh issue close <number> --reason completed`) and check it off (`- [x] #<number>`) in its parent `Release vX.Y.Z` tracking issue—never leave an issue open with every task marked done.
 
 
 ## Git Commit Rules
