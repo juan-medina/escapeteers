@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Juan Medina
 # SPDX-License-Identifier: MIT
 
-## Editor-only F9 playtest menu for warping to special rooms, building squads, and inspecting encounters.
+## Debug-only F9 playtest menu for warping to special rooms, building squads, and inspecting encounters.
 class_name DebugOverlay
 extends CanvasLayer
 
@@ -29,7 +29,7 @@ var _squad_preset_cursor: int = 0
 
 
 func is_debug_enabled() -> bool:
-	return OS.has_feature("editor")
+	return OS.is_debug_build()
 
 
 func _ready() -> void:
