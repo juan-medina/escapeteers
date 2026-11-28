@@ -1,6 +1,6 @@
 [center][color=#ffffff][b]Escapeteers - Changelog[/b][/color][/center]
 
-[color=#ffffff][b]v0.8.0 - WIP[/b][/color]
+[color=#ffffff][b]v0.8.0 - 2026-11-28[/b][/color]
 
 [color=#e0e0e0][b]Added[/b][/color]
 - [color=#ffffff][b]Special Event Rooms:[/b][/color] Touch cursed chests for high-stakes bonus loot:
@@ -16,12 +16,12 @@
 - [color=#ffffff][b]Game Over Score Card:[/b][/color] Arcade score, personal best, and squad breakdown.
 
 [color=#e0e0e0][b]Changed[/b][/color]
-- [color=#ffffff][b]Labyrinth & Local Shortcuts:[/b][/color] Randomized ring-sector mazes with smart backtrack shortcuts.
+- [color=#ffffff][b]Dungeon Layout & Shortcuts:[/b][/color] Randomized ring mazes, key orders, and smart shortcuts.
 - [color=#ffffff][b]Full-Screen Dungeon Map:[/b][/color] Interactive conceptual map with pan and zoom.
 - [color=#ffffff][b]Swordsman Health:[/b][/color] Slightly boosted frontline durability.
 
 [color=#e0e0e0][b]Fixed[/b][/color]
-- [color=#ffffff][b]Stranded Companions:[/b][/color] Lost heroes warp safely back to you.ay
+- [color=#ffffff][b]Stranded Companions:[/b][/color] Lost heroes warp safely back to you.
 - [color=#ffffff][b]Draft Dialog Input:[/b][/color] Held movement no longer scrolls hero choices.
 
 [color=#ffffff][b]v0.7.0 - 2026-11-24[/b][/color]
