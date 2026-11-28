@@ -13,7 +13,6 @@ z_index = -1
 script = ExtResource("1_plate")
 
 [node name="RuneRing" type="Node2D" parent="." unique_id=259262865]
-z_index = -1
 script = ExtResource("2_ring")
 
 [node name="RitualCircle" type="Node2D" parent="." unique_id=1787304970]

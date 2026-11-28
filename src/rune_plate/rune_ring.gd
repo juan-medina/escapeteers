@@ -37,7 +37,6 @@ var _fill_points: PackedVector2Array = PackedVector2Array()
 
 
 func _ready() -> void:
-	z_index = -1
 	set_process(false)
 	_rebuild_ring()
 	queue_redraw()

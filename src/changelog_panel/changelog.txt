@@ -1,5 +1,10 @@
 [center][color=#ffffff][b]Escapeteers - Changelog[/b][/color][/center]
 
+[color=#ffffff][b]v0.8.1 - 2026-11-28[/b][/color]
+
+[color=#e0e0e0][b]Fixed[/b][/color]
+- [color=#ffffff][b]Rune Plates:[/b][/color] Arcane circles now appear in every room.
+
 [color=#ffffff][b]v0.8.0 - 2026-11-28[/b][/color]
 
 [color=#e0e0e0][b]Added[/b][/color]
