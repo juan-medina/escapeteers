@@ -119,12 +119,7 @@ func finish_run(bot: AutoplayBot, game: Game, map: Map, reason: String = "") -> 
 	for room: Rect2i in _cur_room_records:
 		var rec: Dictionary = _cur_room_records[room].duplicate()
 		if not rec[&"cleared"]:
-			var enter_time: float = rec[&"enter_time"]
-			var raw_entry_hp: float = rec[&"entry_max_hp"]
-			var dmg_taken: float = rec[&"damage_taken"]
-			rec[&"clear_time"] = _cur_sim_time - enter_time
-			var entry_hp: float = maxf(1.0, raw_entry_hp)
-			rec[&"hp_lost_pct"] = dmg_taken / entry_hp * 100.0
+			_finalize_room_record(rec)
 		room_list.append(rec)
 
 	var stats: RunStats = game._run_tracker.stats
@@ -184,6 +179,7 @@ func build_report_dict() -> Dictionary:
 		&"classes_mono": _aggregate_classes(_filter_runs_by_build("mono:", true)),
 		&"depths": _aggregate_depths(_runs),
 		&"archetypes": _aggregate_archetypes(_runs),
+		&"bosses": _aggregate_bosses(_runs),
 	}
 
 
@@ -199,6 +195,7 @@ func print_balance_report(title: String = "AUTOPLAY BALANCE REPORT") -> void:
 	var classes_mono: Array[Dictionary] = report[&"classes_mono"]
 	var depths: Array[Dictionary] = report[&"depths"]
 	var archetypes: Array[Dictionary] = report[&"archetypes"]
+	var bosses: Array[Dictionary] = report[&"bosses"]
 
 	print(&"\n================ %s ================" % title)
 	print(&"Runs Completed: %d" % _runs.size())
@@ -210,6 +207,7 @@ func print_balance_report(title: String = "AUTOPLAY BALANCE REPORT") -> void:
 	else:
 		_print_class_table(classes, "CLASS BALANCE BREAKDOWN")
 	_print_archetype_table(archetypes)
+	_print_boss_table(bosses)
 	_print_depth_table(depths)
 	print(&"===========================================================\n")
 
@@ -380,7 +378,7 @@ func _track_rooms(game: Game, map: Map) -> void:
 				if EVENT_TYPE_NAMES.has(event_type)
 				else ARCHETYPE_NAMES.get(map.plan.get_room_archetype(room), &"SLIME_PIT")
 			)
-			_cur_room_records[room] = {
+			var room_rec: Dictionary = {
 				&"depth": map.get_room_depth(room),
 				&"archetype": String(arch_name),
 				&"quota": map.get_room_enemy_quota(room),
@@ -393,6 +391,16 @@ func _track_rooms(game: Game, map: Map) -> void:
 				&"wipes": 0,
 				&"cleared": false,
 			}
+			if map.plan.boss_encounters.has(room):
+				var entry_boss: BossEncounter = map.plan.boss_encounters[room]
+				if entry_boss != null:
+					room_rec[&"boss_id"] = String(entry_boss.boss_id)
+					room_rec[&"wing"] = entry_boss.wing_index
+					room_rec[&"trigger_time"] = _cur_sim_time if entry_boss.is_triggered else -1.0
+					room_rec[&"fight_time"] = 0.0
+					room_rec[&"squad_size"] = _count_living_squad(game)
+					room_rec[&"squad_level"] = game._squad_level
+			_cur_room_records[room] = room_rec
 
 	for tracked_room: Rect2i in _cur_room_records:
 		var rec: Dictionary = _cur_room_records[tracked_room]
@@ -413,17 +421,30 @@ func _track_rooms(game: Game, map: Map) -> void:
 			room_cleared = rune_enc != null and rune_enc.is_cleared
 		elif map.plan.boss_encounters.has(tracked_room):
 			var boss_enc: BossEncounter = map.plan.boss_encounters[tracked_room]
+			if boss_enc != null:
+				var prev_trig: float = rec.get(&"trigger_time", -1.0)
+				if boss_enc.is_triggered and prev_trig < 0.0:
+					rec[&"trigger_time"] = _cur_sim_time
+					rec[&"squad_size"] = _count_living_squad(game)
+					rec[&"squad_level"] = game._squad_level
 			room_cleared = boss_enc != null and boss_enc.is_cleared
 		elif game._room_remaining_enemies.has(tracked_room) and game._room_remaining_enemies[tracked_room] <= 0:
 			room_cleared = true
 		if room_cleared:
 			rec[&"cleared"] = true
-			var enter_time: float = rec[&"enter_time"]
-			var raw_entry_hp: float = rec[&"entry_max_hp"]
-			var dmg_taken: float = rec[&"damage_taken"]
-			rec[&"clear_time"] = _cur_sim_time - enter_time
-			var entry_hp: float = maxf(1.0, raw_entry_hp)
-			rec[&"hp_lost_pct"] = dmg_taken / entry_hp * 100.0
+			_finalize_room_record(rec)
+
+
+func _finalize_room_record(rec: Dictionary) -> void:
+	var enter_time: float = rec[&"enter_time"]
+	var raw_entry_hp: float = rec[&"entry_max_hp"]
+	var dmg_taken: float = rec[&"damage_taken"]
+	var clear_elapsed: float = _cur_sim_time - enter_time
+	rec[&"clear_time"] = clear_elapsed
+	if rec.has(&"trigger_time"):
+		var trig_time: float = rec[&"trigger_time"]
+		rec[&"fight_time"] = (_cur_sim_time - trig_time) if trig_time >= 0.0 else clear_elapsed
+	rec[&"hp_lost_pct"] = dmg_taken / maxf(1.0, raw_entry_hp) * 100.0
 
 
 static func _sum_squad_max_hp(game: Game) -> float:
@@ -432,6 +453,14 @@ static func _sum_squad_max_hp(game: Game) -> float:
 		if is_instance_valid(member) and not member.is_dead:
 			total += member.max_health
 	return total
+
+
+static func _count_living_squad(game: Game) -> int:
+	var count: int = 0
+	for member: Hero in game._squad:
+		if is_instance_valid(member) and not member.is_dead:
+			count += 1
+	return count
 
 
 func _filter_runs_by_build(pattern: String, is_prefix: bool) -> Array[Dictionary]:
@@ -696,6 +725,89 @@ static func _aggregate_depths(runs: Array[Dictionary]) -> Array[Dictionary]:
 	return _finalize_room_buckets(buckets, true)
 
 
+static func _aggregate_bosses(runs: Array[Dictionary]) -> Array[Dictionary]:
+	var buckets: Dictionary[int, Array] = {}
+	for run: Dictionary in runs:
+		var room_list: Array = run[&"rooms"]
+		for rec_var: Variant in room_list:
+			var rec: Dictionary = rec_var
+			var arch: String = rec[&"archetype"]
+			if arch != "BOSS_LAIR":
+				continue
+			var wing: int = rec.get(&"wing", 0)
+			if not buckets.has(wing):
+				buckets[wing] = []
+			buckets[wing].append(rec)
+
+	var keys: Array[int] = []
+	for k: int in buckets:
+		keys.append(k)
+	keys.sort()
+
+	var out: Array[Dictionary] = []
+	for wing: int in keys:
+		var list: Array = buckets[wing]
+		var entered: int = list.size()
+		var cleared: int = 0
+		var min_depth: int = 999999
+		var max_depth: int = 0
+		var sum_fight: float = 0.0
+		var sum_clear: float = 0.0
+		var sum_hp_lost: float = 0.0
+		var sum_squad: float = 0.0
+		var sum_lv: float = 0.0
+		var deaths: int = 0
+		var wipes: int = 0
+		var fight_times: Array[float] = []
+
+		for rec_var: Variant in list:
+			var rec: Dictionary = rec_var
+			var d: int = rec.get(&"depth", 0)
+			min_depth = mini(min_depth, d)
+			max_depth = maxi(max_depth, d)
+			if rec[&"cleared"]:
+				cleared += 1
+				var ctime: float = rec[&"clear_time"]
+				var ftime: float = rec.get(&"fight_time", ctime)
+				sum_fight += ftime
+				sum_clear += ctime
+				fight_times.append(ftime)
+			sum_hp_lost += float(rec[&"hp_lost_pct"])
+			sum_squad += float(rec.get(&"squad_size", 0))
+			sum_lv += float(rec.get(&"squad_level", 1))
+			deaths += int(rec[&"deaths"])
+			wipes += int(rec[&"wipes"])
+
+		fight_times.sort()
+		var ft_count: int = fight_times.size()
+		var min_fight: float = fight_times[0] if ft_count > 0 else 0.0
+		var max_fight: float = fight_times[ft_count - 1] if ft_count > 0 else 0.0
+		var med_fight: float = 0.0
+		if ft_count > 0:
+			var mid: int = ft_count >> 1
+			med_fight = fight_times[mid] if ft_count % 2 == 1 else (fight_times[mid - 1] + fight_times[mid]) * 0.5
+
+		var entry: Dictionary = {
+			&"wing": wing,
+			&"min_depth": min_depth if entered > 0 else 0,
+			&"max_depth": max_depth,
+			&"entered": entered,
+			&"cleared": cleared,
+			&"avg_fight_sec": sum_fight / float(maxi(1, cleared)),
+			&"med_fight_sec": med_fight,
+			&"min_fight_sec": min_fight,
+			&"max_fight_sec": max_fight,
+			&"avg_clear_sec": sum_clear / float(maxi(1, cleared)),
+			&"avg_hp_lost_pct": sum_hp_lost / float(maxi(1, entered)),
+			&"avg_squad": sum_squad / float(maxi(1, entered)),
+			&"avg_squad_lv": sum_lv / float(maxi(1, entered)),
+			&"deaths": deaths,
+			&"wipes": wipes,
+		}
+		out.append(entry)
+	return out
+
+
 static func _finalize_room_buckets(buckets: Dictionary[String, Array], sort_by_key: bool) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var keys: Array[String] = []
@@ -842,6 +954,21 @@ static func _print_archetype_table(archetypes: Array[Dictionary]) -> void:
 				% [a[&"key"], a[&"entered"], a[&"cleared"], a[&"avg_clear_sec"], a[&"avg_hp_lost_pct"], a[&"deaths"], a[&"wipes"]]
 			)
 		)
+
+
+static func _print_boss_table(bosses: Array[Dictionary]) -> void:
+	if bosses.is_empty():
+		return
+	print(&"\nBOSS KILL TIMES BY WING:")
+	print(&"  Wing  Depths  Entered  Cleared  AvgFight  MedFight   Min..Max   AvgClear  AvgHPLost  AvgSq  AvgLv  Deaths  Wipes")
+	for b: Dictionary in bosses:
+		var min_d: int = b[&"min_depth"]
+		var max_d: int = b[&"max_depth"]
+		var depth_range: String = ("D%d" % min_d) if min_d == max_d else ("D%d-%d" % [min_d, max_d])
+		var min_max: String = "%.1f-%.1fs" % [b[&"min_fight_sec"], b[&"max_fight_sec"]]
+		var p1: Array = [b[&"wing"], depth_range, b[&"entered"], b[&"cleared"], b[&"avg_fight_sec"], b[&"med_fight_sec"], min_max]
+		var p2: Array = [b[&"avg_clear_sec"], b[&"avg_hp_lost_pct"], b[&"avg_squad"], b[&"avg_squad_lv"], b[&"deaths"], b[&"wipes"]]
+		print((&"  W%-3d  %-6s  %7d  %7d    %5.1fs    %5.1fs  %-10s" % p1) + (&"   %5.1fs     %5.1f%%   %4.1f   %4.1f  %6d  %5d" % p2))
 
 
 static func _print_depth_table(depths: Array[Dictionary]) -> void:

@@ -9,7 +9,7 @@
 		"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
 		"scene_path": "res://character/bosses/elozeny/elozeny.tscn",
 		"scale": 2.5,
-		"health": { "base": 3400.0, "growth": 0.14 },
+		"health": { "base": 4000.0, "growth": 0.18 },
 		"speed": { "base": 36.0, "growth": 0.02 },
 		"detection_range": { "base": 360.0, "growth": 0.0 },
 		"xp": { "base": 180.0, "growth": 0.35 },
