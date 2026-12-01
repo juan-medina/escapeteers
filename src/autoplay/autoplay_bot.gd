@@ -326,7 +326,7 @@ func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> 
 		_assign_next_goal(game, map, leader)
 		return
 
-	if AutoplaySpecialRooms.is_in_active_special_room(map, leader) or AutoplaySpecialRooms.is_active_special_room(map, _goal_room):
+	if AutoplaySpecialRooms.is_in_active_special_room(map, leader):
 		_room_stall_timer = 0.0
 		return
 
@@ -350,7 +350,14 @@ func _handle_room_stall(game: Game, map: Map, leader: Hero) -> void:
 	_cached_path = PackedVector2Array()
 	_room_stall_timer = 0.0
 	var has_escapees: bool = _has_remaining_escapees(game, _goal_room)
-	if _is_progression_room(game, _goal_room) or has_escapees:
+	var is_prog: bool = _is_progression_room(game, _goal_room)
+	if _last_known_room != _goal_room and not _room_path.is_empty():
+		var hop: Rect2i = _room_path[0]
+		var hop_rem: int = game._room_remaining_enemies.get(hop, 1)
+		if hop == map.hero_room or hop_rem <= 0:
+			leader.global_position = map.clamp_to_walkable(map.map_to_local(hop.get_center()))
+			return
+	if is_prog or has_escapees:
 		if _last_known_room == _goal_room:
 			var obj_pos: Vector2 = _get_gate_objective_pos(game, map)
 			if obj_pos == Vector2.ZERO and has_escapees:
@@ -359,11 +366,6 @@ func _handle_room_stall(game: Game, map: Map, leader: Hero) -> void:
 					obj_pos = rec.global_position
 			if obj_pos != Vector2.ZERO:
 				leader.global_position = map.clamp_to_walkable(obj_pos)
-		elif not _room_path.is_empty():
-			var hop: Rect2i = _room_path[0]
-			var hop_rem: int = game._room_remaining_enemies.get(hop, 1)
-			if hop == map.hero_room or hop_rem <= 0:
-				leader.global_position = map.clamp_to_walkable(map.map_to_local(hop.get_center()))
 	else:
 		_skipped_rooms[_goal_room] = true
 
@@ -405,15 +407,17 @@ func _is_progression_room(game: Game, room: Rect2i) -> bool:
 func _is_room_done(game: Game, room: Rect2i) -> bool:
 	if room == Rect2i():
 		return true
-	var is_prog: bool = _is_progression_room(game, room)
-	if is_prog or AutoplaySpecialRooms.is_active_special_room(game._map, room) or game._event_director.get_unclaimed_chest_in_room(room) != null:
+	if _is_progression_room(game, room):
 		return false
-	if _is_rushing_gates(game._map):
+	if _skipped_rooms.has(room):
 		return true
-	if _has_remaining_escapees(game, room):
+	var has_event: bool = (
+		AutoplaySpecialRooms.is_active_special_room(game._map, room) or game._event_director.get_unclaimed_chest_in_room(room) != null
+	)
+	if has_event or (not _is_rushing_gates(game._map) and _has_remaining_escapees(game, room)):
 		return false
 	var cleared: bool = room == game._map.hero_room or (game._room_remaining_enemies.has(room) and game._room_remaining_enemies[room] <= 0)
-	return _skipped_rooms.has(room) or cleared
+	return _is_rushing_gates(game._map) or cleared
 
 
 func _get_active_sector_gate(map: Map) -> SectorGatePlanner.SectorGate:
@@ -611,7 +615,7 @@ func _is_pickup_reachable(map: Map, leader: Hero, pos: Vector2) -> bool:
 	var room: Rect2i = map.plan.get_room_at(cell)
 	if not _is_room_in_unlocked_sector(map, room):
 		return false
-	if room != _last_known_room and room != _goal_room and not SquadNavigator.has_line_of_sight(leader, pos):
+	if room != _last_known_room and (room != _goal_room or _room_path.size() > 1) and not SquadNavigator.has_line_of_sight(leader, pos):
 		return false
 	return true
 
@@ -682,7 +686,7 @@ func _find_nearest_key(game: Game, map: Map, leader: Hero) -> KeyPickup:
 		var in_cur_room: bool = _last_known_room != Rect2i() and _last_known_room.has_point(key_cell)
 		var can_reach: bool = in_cur_room
 		if not can_reach and d_sq < RECRUIT_SEARCH_RADIUS_SQ:
-			can_reach = key_room == _goal_room or SquadNavigator.has_line_of_sight(leader, candidate.global_position)
+			can_reach = ((key_room == _goal_room and _room_path.size() <= 1) or SquadNavigator.has_line_of_sight(leader, candidate.global_position))
 		if can_reach and d_sq < best_dist_sq:
 			best_dist_sq = d_sq
 			best = candidate
@@ -731,7 +735,11 @@ func _find_nearest_recruit(game: Game, map: Map, leader: Hero) -> Unknown:
 			continue
 		if not _is_room_in_unlocked_sector(map, rec_room):
 			continue
-		if rec_room != _last_known_room and rec_room != _goal_room and not SquadNavigator.has_line_of_sight(leader, candidate.global_position):
+		if (
+			rec_room != _last_known_room
+			and (rec_room != _goal_room or _room_path.size() > 1)
+			and not SquadNavigator.has_line_of_sight(leader, candidate.global_position)
+		):
 			continue
 		best_dist_sq = d_sq
 		best = candidate
@@ -743,22 +751,24 @@ func _find_priority_enemy(game: Game, map: Map, leader: Hero) -> Enemy:
 	var best_necro_dist_sq: float = INF
 	var best: Enemy = null
 	var best_score: float = INF
+	var best_room_enemy: Enemy = null
+	var best_room_dist_sq: float = INF
 	var best_immune: Enemy = null
 	var best_immune_dist_sq: float = INF
 	for enemy: Enemy in game._enemies:
-		if not is_instance_valid(enemy) or enemy.is_dead or not enemy.visible:
+		if not is_instance_valid(enemy) or enemy.is_dead or not enemy.visible or not _is_room_in_unlocked_sector(map, enemy.home_room):
 			continue
+		var in_cur_room: bool = enemy.home_room == _last_known_room
 		var d_sq: float = leader.global_position.distance_squared_to(enemy.global_position)
-		if d_sq > COMBAT_SEARCH_RADIUS_SQ:
+		var in_range: bool = d_sq <= COMBAT_SEARCH_RADIUS_SQ
+		if in_range:
+			var enemy_room: Rect2i = map.plan.get_room_at(map.local_to_map(enemy.global_position))
+			if not _is_room_in_unlocked_sector(map, enemy_room):
+				in_range = false
+			elif not in_cur_room and enemy_room != _last_known_room and not SquadNavigator.has_line_of_sight(leader, enemy.global_position):
+				in_range = false
+		if not in_range and not in_cur_room:
 			continue
-		if not _is_room_in_unlocked_sector(map, enemy.home_room):
-			continue
-		var enemy_room: Rect2i = map.plan.get_room_at(map.local_to_map(enemy.global_position))
-		if not _is_room_in_unlocked_sector(map, enemy_room):
-			continue
-		if enemy.home_room != _last_known_room and enemy.home_room != _goal_room and enemy_room != _last_known_room:
-			if not SquadNavigator.has_line_of_sight(leader, enemy.global_position):
-				continue
 		if enemy.is_damage_immune:
 			if d_sq < best_immune_dist_sq:
 				best_immune_dist_sq = d_sq
@@ -767,39 +777,14 @@ func _find_priority_enemy(game: Game, map: Map, leader: Hero) -> Enemy:
 			if d_sq < best_necro_dist_sq:
 				best_necro_dist_sq = d_sq
 				best_necro = enemy
-		elif d_sq < best_score:
-			best_score = d_sq
-			best = enemy
-
-	var best_room_enemy: Enemy = null
-	var best_room_dist_sq: float = INF
-	for enemy: Enemy in game._enemies:
-		if not is_instance_valid(enemy) or enemy.is_dead or not enemy.visible:
-			continue
-		if not _is_room_in_unlocked_sector(map, enemy.home_room):
-			continue
-		if enemy.home_room != _last_known_room and enemy.home_room != _goal_room:
-			continue
-		var d_sq: float = leader.global_position.distance_squared_to(enemy.global_position)
-		if enemy.is_damage_immune:
-			if d_sq < best_immune_dist_sq:
-				best_immune_dist_sq = d_sq
-				best_immune = enemy
-		elif enemy is Necromancer:
-			if d_sq < best_necro_dist_sq:
-				best_necro_dist_sq = d_sq
-				best_necro = enemy
-		elif best == null and d_sq < best_room_dist_sq:
-			best_room_dist_sq = d_sq
-			best_room_enemy = enemy
-
-	if best_necro != null:
-		return best_necro
-	if best != null:
-		return best
-	if best_room_enemy != null:
-		return best_room_enemy
-	return best_immune
+		else:
+			if in_range and d_sq < best_score:
+				best_score = d_sq
+				best = enemy
+			if in_cur_room and d_sq < best_room_dist_sq:
+				best_room_dist_sq = d_sq
+				best_room_enemy = enemy
+	return best_necro if best_necro != null else (best if best != null else (best_room_enemy if best_room_enemy != null else best_immune))
 
 
 func _compute_combat_move(game: Game, map: Map, leader: Hero, target: Enemy, delta: float) -> Vector2:
@@ -814,8 +799,10 @@ func _compute_combat_move(game: Game, map: Map, leader: Hero, target: Enemy, del
 		return _steer_toward(map, leader, target.global_position, delta)
 
 	if dist < desired_range - 14.0:
+		_cached_path = PackedVector2Array()
 		return _pick_safe_kite_direction(map, leader.global_position, -to_enemy / dist)
 
+	_cached_path = PackedVector2Array()
 	_strafe_timer -= delta
 	if _strafe_timer <= 0.0:
 		_strafe_timer = 1.4
@@ -839,12 +826,17 @@ func _get_desired_combat_range(game: Game, leader: Hero, target: Enemy) -> float
 
 
 func _pick_safe_kite_direction(map: Map, pos: Vector2, away_dir: Vector2) -> Vector2:
-	var offsets: Array[float] = [0.0, 0.55, -0.55, 1.15, -1.15]
+	var offsets: Array[float] = [0.0, 0.55, -0.55, 1.15, -1.15, 1.85, -1.85]
 	for angle_off: float in offsets:
 		var cand: Vector2 = away_dir.rotated(angle_off)
-		if _is_step_walkable(map, pos + cand * 22.0):
+		if _is_step_walkable(map, pos + cand * 12.0) and _is_step_walkable(map, pos + cand * 22.0):
 			return cand
-	return away_dir
+	var locked: Rect2i = map.barriers.get_locked_room()
+	if locked != Rect2i():
+		var to_center: Vector2 = map.map_to_local(locked.get_center()) - pos
+		if to_center.length_squared() > 16.0:
+			return to_center.normalized()
+	return Vector2.ZERO
 
 
 func _get_exploration_destination(map: Map, leader: Hero) -> Vector2:
@@ -951,17 +943,28 @@ func _update_stuck_recovery(map: Map, leader: Hero, move_dir: Vector2, delta: fl
 
 	if _stuck_timer >= STUCK_UNSTICK_TIME:
 		_stuck_timer = 0.0
+		var unstick_pos: Vector2
 		if not _cached_path.is_empty():
 			var step_idx: int = mini(8 if rush_deep else 2, _cached_path.size() - 1)
-			leader.global_position = map.clamp_to_walkable(_cached_path[step_idx])
+			unstick_pos = map.clamp_to_walkable(_cached_path[step_idx])
 			_cached_path = PackedVector2Array()
 		else:
-			leader.global_position = map.clamp_to_walkable(leader.global_position + move_dir * 24.0)
+			unstick_pos = map.clamp_to_walkable(leader.global_position + move_dir * 24.0)
+		var locked: Rect2i = map.barriers.get_locked_room()
+		if locked != Rect2i() and not locked.has_point(map.local_to_map(unstick_pos)):
+			unstick_pos = map.clamp_to_walkable(map.map_to_local(locked.get_center()))
+		leader.global_position = unstick_pos
 		_anchor_pos = leader.global_position
 
 
 func _is_step_walkable(map: Map, world_pos: Vector2) -> bool:
-	return map.is_cell_walkable(map.local_to_map(world_pos))
+	var cell: Vector2i = map.local_to_map(world_pos)
+	if not map.is_cell_walkable(cell):
+		return false
+	var locked: Rect2i = map.barriers.get_locked_room()
+	if locked != Rect2i() and not locked.has_point(cell):
+		return false
+	return true
 
 
 func _apply_movement(dir: Vector2) -> void:

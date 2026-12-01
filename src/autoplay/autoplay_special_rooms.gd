@@ -74,13 +74,24 @@ static func _decide_boss_lair_move(bot: AutoplayBot, game: Game, map: Map, leade
 	if enc == null or enc.is_cleared:
 		return Vector2.ZERO
 
+	var active_boss: Boss = null
+	for enemy: Enemy in game._enemies:
+		if enemy is Boss and not enemy.is_dead and enemy.home_room == room:
+			active_boss = enemy as Boss
+			break
+
+	var dangers: Array[Dictionary] = _collect_boss_dangers(game, active_boss)
+	if not dangers.is_empty() and _is_squad_threatened_by_dangers(game, leader, dangers):
+		var dodge_target: Vector2 = _pick_boss_dodge_point(map, room, leader.global_position, dangers)
+		if dodge_target != Vector2.ZERO and leader.global_position.distance_squared_to(dodge_target) > 100.0:
+			return bot._steer_toward(map, leader, dodge_target, delta)
+
 	var safe_pickup: Vector2 = _find_safe_pickup(bot, game, map, leader, room)
 	if safe_pickup != Vector2.ZERO:
 		return bot._steer_toward(map, leader, safe_pickup, delta)
 
-	for enemy: Enemy in game._enemies:
-		if enemy is Boss and not enemy.is_dead and enemy.home_room == room:
-			return bot._compute_combat_move(game, map, leader, enemy, delta)
+	if active_boss != null:
+		return bot._compute_combat_move(game, map, leader, active_boss, delta)
 
 	var combat_target: Enemy = bot._find_priority_enemy(game, map, leader)
 	if combat_target != null:
@@ -90,6 +101,79 @@ static func _decide_boss_lair_move(bot: AutoplayBot, game: Game, map: Map, leade
 	if leader.global_position.distance_squared_to(spawn_pos) > 24.0 * 24.0:
 		return bot._steer_toward(map, leader, spawn_pos, delta)
 	return Vector2.ZERO
+
+
+static func _collect_boss_dangers(game: Game, boss: Boss) -> Array[Dictionary]:
+	var dangers: Array[Dictionary] = []
+	for child: Node in game._projectiles.get_children():
+		if child is CannonballStrike:
+			var strike: CannonballStrike = child as CannonballStrike
+			if not strike._has_impacted:
+				dangers.append({&"pos": strike.global_position, &"radius": strike._impact_radius})
+	if boss is Elozeny:
+		var elo: Elozeny = boss as Elozeny
+		if elo._attack_state == Elozeny.AttackState.STOMP and not elo._stomp_impacted:
+			dangers.append({&"pos": elo._stomp_telegraph.global_position, &"radius": Elozeny.STOMP_IMPACT_RADIUS})
+	return dangers
+
+
+static func _is_squad_threatened_by_dangers(game: Game, leader: Hero, dangers: Array[Dictionary]) -> bool:
+	for d: Dictionary in dangers:
+		var d_pos: Vector2 = d[&"pos"]
+		var d_rad: float = d[&"radius"]
+		var leader_margin: float = 132.0 if d_rad >= 50.0 else (d_rad + 54.0)
+		if leader.global_position.distance_squared_to(d_pos) <= leader_margin * leader_margin:
+			return true
+		var squad_margin: float = d_rad + (20.0 if d_rad >= 50.0 else 24.0)
+		var squad_margin_sq: float = squad_margin * squad_margin
+		for member: Hero in game._squad:
+			if is_instance_valid(member) and not member.is_dead and member.global_position.distance_squared_to(d_pos) <= squad_margin_sq:
+				return true
+	return false
+
+
+static func _pick_boss_dodge_point(map: Map, room: Rect2i, leader_pos: Vector2, dangers: Array[Dictionary]) -> Vector2:
+	var danger_center: Vector2 = Vector2.ZERO
+	for d: Dictionary in dangers:
+		var d_pos: Vector2 = d[&"pos"]
+		danger_center += d_pos
+	danger_center /= float(maxi(1, dangers.size()))
+
+	var inner: Rect2i = room.grow(-2)
+	if inner.size.x <= 0 or inner.size.y <= 0:
+		return Vector2.ZERO
+	var min_w: Vector2 = map.map_to_local(inner.position)
+	var max_w: Vector2 = map.map_to_local(inner.end - Vector2i.ONE)
+
+	var candidates: Array[Vector2] = []
+	for step: int in range(12):
+		var angle: float = float(step) * (TAU / 12.0)
+		var raw_pt: Vector2 = (danger_center + Vector2.from_angle(angle) * 150.0).clamp(min_w, max_w)
+		candidates.append(map.clamp_to_walkable(raw_pt))
+	candidates.append(map.clamp_to_walkable(min_w))
+	candidates.append(map.clamp_to_walkable(Vector2(max_w.x, min_w.y)))
+	candidates.append(map.clamp_to_walkable(Vector2(min_w.x, max_w.y)))
+	candidates.append(map.clamp_to_walkable(max_w))
+
+	var best_pos: Vector2 = Vector2.ZERO
+	var best_score: float = -INF
+	for cand: Vector2 in candidates:
+		if not map.is_cell_walkable(map.local_to_map(cand)):
+			continue
+		var min_clearance: float = INF
+		var mid_pt: Vector2 = (leader_pos + cand) * 0.5
+		var path_hazard_penalty: float = 0.0
+		for d: Dictionary in dangers:
+			var d_pos: Vector2 = d[&"pos"]
+			var d_rad: float = d[&"radius"]
+			min_clearance = minf(min_clearance, cand.distance_to(d_pos) - d_rad)
+			if mid_pt.distance_to(d_pos) <= d_rad:
+				path_hazard_penalty -= 120.0
+		var score: float = min_clearance * 3.0 + cand.distance_to(danger_center) * 0.35 + path_hazard_penalty
+		if score > best_score:
+			best_score = score
+			best_pos = cand
+	return best_pos
 
 
 static func _decide_rune_plates_move(bot: AutoplayBot, game: Game, map: Map, leader: Hero, room: Rect2i, delta: float) -> Vector2:
