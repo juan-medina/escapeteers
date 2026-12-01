@@ -8,6 +8,7 @@ signal unread_changed
 enum Category {
 	HEROES,
 	ENEMIES,
+	BOSSES,
 	ITEMS,
 	EVENTS,
 }
@@ -17,12 +18,14 @@ const SECTION_PROGRESS: StringName = &"progress"
 const DISCOVERED_KEYS: Dictionary[Category, StringName] = {
 	Category.HEROES: &"discovered_heroes",
 	Category.ENEMIES: &"discovered_enemies",
+	Category.BOSSES: &"discovered_bosses",
 	Category.ITEMS: &"discovered_items",
 	Category.EVENTS: &"discovered_events",
 }
 const VIEWED_KEYS: Dictionary[Category, StringName] = {
 	Category.HEROES: &"viewed_heroes",
 	Category.ENEMIES: &"viewed_enemies",
+	Category.BOSSES: &"viewed_bosses",
 	Category.ITEMS: &"viewed_items",
 	Category.EVENTS: &"viewed_events",
 }

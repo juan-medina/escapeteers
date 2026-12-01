@@ -32,6 +32,7 @@ var slot_radius: float = RING_BASE_RADIUS
 var slot_angle_offset: float = 0.0
 var reaction_delay: float = REACTION_DELAY_BASE
 var navigator: SquadNavigator = SquadNavigator.new()
+var _move_velocity: Vector2 = Vector2.ZERO
 
 
 func assign_formation_slot(ring: int, angle_offset: float, new_slot_index: int, _is_frontline: bool) -> void:
@@ -85,6 +86,8 @@ func teleport_to_leader(hero: Hero, map: Map) -> void:
 
 	hero.position = map.clamp_to_walkable(leader.position)
 	hero.velocity = Vector2.ZERO
+	_move_velocity = Vector2.ZERO
+	hero.clear_knockback()
 	hero.is_moving = false
 	if not hero.is_attacking:
 		hero.active_target = null
@@ -98,6 +101,7 @@ func update(hero: Hero, delta: float, squad: Array[Hero], map: Map) -> void:
 	var leader: Hero = hero.leader
 	if leader == null or leader.is_dead or hero.is_dead:
 		hero.velocity = Vector2.ZERO
+		_move_velocity = Vector2.ZERO
 		hero.update_visuals(Vector2.ZERO)
 		return
 
@@ -180,12 +184,20 @@ func update(hero: Hero, delta: float, squad: Array[Hero], map: Map) -> void:
 		elif hero.position.y >= safe_rect.end.y and sep.y > 0.0:
 			sep.y = 0.0
 	desired_velocity += sep
-	hero.velocity = hero.velocity.move_toward(desired_velocity, FOLLOW_ACCELERATION * delta)
+	_move_velocity = _move_velocity.move_toward(desired_velocity, FOLLOW_ACCELERATION * delta)
 
+	var kb: Vector2 = hero.consume_knockback(delta)
 	if dist_to_dest <= FOLLOW_STOP_DISTANCE and desired_velocity.length_squared() < MIN_MOVEMENT_THRESHOLD_SQUARED:
-		hero.velocity = Vector2.ZERO
+		_move_velocity = Vector2.ZERO
 
+	var prev_pos: Vector2 = hero.global_position
+	hero.velocity = _move_velocity + kb
 	hero.move_and_slide()
+	if kb.length_squared() > 1.0:
+		if hero.resolve_knockback_collision(prev_pos, map):
+			_move_velocity *= 0.5
+	else:
+		_move_velocity = hero.velocity
 	hero.is_moving = hero.velocity.length_squared() > 4.0
 	hero.update_visuals(hero.velocity * delta)
 

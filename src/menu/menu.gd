@@ -33,6 +33,7 @@ var _codex_return_panel: UiPanel = null
 @onready var _codex_panel: CodexPanel = $Center/CodexPanel
 @onready var _codex_heroes_panel: CodexHeroesPanel = $Center/CodexHeroesPanel
 @onready var _codex_enemies_panel: CodexEnemiesPanel = $Center/CodexEnemiesPanel
+@onready var _codex_bosses_panel: CodexBossesPanel = $Center/CodexBossesPanel
 @onready var _codex_items_panel: CodexItemsPanel = $Center/CodexItemsPanel
 @onready var _codex_events_panel: CodexEventsPanel = $Center/CodexEventsPanel
 @onready var _codex_mechanics_panel: CodexMechanicsPanel = $Center/CodexMechanicsPanel
@@ -42,12 +43,14 @@ func _ready() -> void:
 	_build_backdrop_room()
 	await HeroData.initialize()
 	await EnemyData.initialize()
+	await BossData.initialize()
 	await CodexItemsPanel.initialize_data()
 	await CodexEventsPanel.initialize_data()
 	await CodexMechanicsPanel.initialize_data()
 	_hero_select_panel.initialize()
 	_codex_heroes_panel.initialize()
 	_codex_enemies_panel.initialize()
+	_codex_bosses_panel.initialize()
 	_codex_items_panel.initialize()
 	_codex_events_panel.initialize()
 	_codex_mechanics_panel.initialize()
@@ -185,6 +188,10 @@ func _on_codex_heroes_requested() -> void:
 
 func _on_codex_enemies_requested() -> void:
 	show_panel(_codex_enemies_panel)
+
+
+func _on_codex_bosses_requested() -> void:
+	show_panel(_codex_bosses_panel)
 
 
 func _on_codex_items_requested() -> void:

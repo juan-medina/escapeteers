@@ -76,6 +76,10 @@ func record_trap_damage(amount: float) -> void:
 	stats.record_trap_damage(amount)
 
 
+func record_boss_defeated(boss_id: StringName) -> void:
+	stats.record_boss_defeated(boss_id)
+
+
 func build_game_over_score(squad: Array[Hero], class_levels: Dictionary[StringName, int], hud: Hud) -> RunScore:
 	hud.finalize_run_stats(stats, squad, class_levels)
 	var score: RunScore = RunScore.calculate(stats)

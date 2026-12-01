@@ -5,6 +5,8 @@
 [color=#e0e0e0][b]Added[/b][/color]
 - [color=#ffffff][b]Four New Foes:[/b][/color] Armored Orc, Hellhound, Hellbat, and Ghostfire patrol deeper wings.
 - [color=#ffffff][b]Expanded Enemies Codex:[/b][/color] Discover all eight monsters with base stats and skills.
+- [color=#ffffff][b]Boss Lairs & Elozeny:[/b][/color] Optional wing arenas debuting artillery juggernaut Elozeny.
+- [color=#ffffff][b]Bosses Codex:[/b][/color] Discover wing bosses with stats and skills.
 
 [color=#ffffff][b]v0.8.1 - 2026-11-28[/b][/color]
 

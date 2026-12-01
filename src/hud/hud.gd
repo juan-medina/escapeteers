@@ -36,6 +36,7 @@ var _rescue_pop_tween: Tween = null
 var _fallen_pop_tween: Tween = null
 var _last_haste_secs: int = -1
 var _last_fury_secs: int = -1
+var _boss_bar_style: StyleBoxFlat = null
 
 @onready var _damage_meter: DamageMeter = $DamageMeter
 @onready var _squad_grid: SquadGrid = $SquadGrid
@@ -101,12 +102,18 @@ var _last_fury_secs: int = -1
 	$EdgeIndicators/YellowKeyIndicator/Arrow,
 	$EdgeIndicators/RedKeyIndicator/Arrow,
 ]
+@onready var _boss_bar: PanelContainer = $BossBar
+@onready var _boss_name_label: Label = $BossBar/VBox/HeaderRow/BossNameLabel
+@onready var _boss_hp_label: Label = $BossBar/VBox/HeaderRow/BossHpLabel
+@onready var _boss_hp_bar: ProgressBar = $BossBar/VBox/BossHpBar
 
 
 func _ready() -> void:
 	set_process(false)
 	_event_banner_style = (_event_banner.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
 	_event_banner.add_theme_stylebox_override(&"panel", _event_banner_style)
+	_boss_bar_style = (_boss_bar.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	_boss_bar.add_theme_stylebox_override(&"panel", _boss_bar_style)
 	_map_overlay.set_hud_edge_indicators(_door_edge_indicators, _door_edge_arrows, _key_edge_indicators, _key_edge_arrows)
 	InputManager.input_mode_changed.connect(_on_input_mode_changed)
 	_update_map_prompt(InputManager.current_mode)
@@ -267,6 +274,35 @@ func notify_shortcut_opened(shortcut: ShortcutTunnelPlanner.LocalShortcut) -> vo
 
 func show_event_toast(title: String, color: Color) -> void:
 	_show_toast(title, color)
+
+
+func set_boss_bar(
+	active: bool,
+	boss_name: String = "",
+	boss_role: String = "",
+	current_hp: float = 0.0,
+	max_hp: float = 1.0,
+	accent_color: Color = Color.WHITE,
+	boss_level: int = 0,
+) -> void:
+	if not active:
+		_boss_bar.visible = false
+		return
+	if not boss_name.is_empty():
+		var title: String = "%s Lv.%d" % [boss_name, boss_level] if boss_level > 0 else boss_name
+		_boss_name_label.text = "%s - %s" % [title, boss_role] if not boss_role.is_empty() else title
+		_boss_name_label.add_theme_color_override(&"font_color", accent_color)
+		_boss_bar_style.border_color = accent_color
+		_boss_bar.visible = true
+	var safe_max: float = maxf(1.0, max_hp)
+	var clamped_hp: float = clampf(current_hp, 0.0, safe_max)
+	_boss_hp_bar.max_value = safe_max
+	_boss_hp_bar.value = clamped_hp
+	_boss_hp_label.text = "%d / %d" % [ceili(clamped_hp), roundi(safe_max)]
+
+
+func refresh_map_markers() -> void:
+	_map_overlay.refresh_event_labels()
 
 
 func show_event_banner(tag: String, title: String, subtitle: String, accent_color: Color) -> void:

@@ -670,6 +670,15 @@ func get_room_pickups(room: Rect2i, include_event_reward: bool = false, drop_anc
 				coins.append(_clamp_world_to_room(base_world + Vector2(-14.0, -6.0), room))
 				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(14.0, -6.0), room), &"type": PotionPickup.PotionType.HEALTH})
 				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(0.0, 10.0), room), &"type": _roll_potion_type(room, 41, 79)})
+			elif event_type == WorldPlan.RoomEventType.BOSS_LAIR:
+				coins.append(_clamp_world_to_room(base_world + Vector2(-22.0, -10.0), room))
+				coins.append(_clamp_world_to_room(base_world + Vector2(0.0, -14.0), room))
+				coins.append(_clamp_world_to_room(base_world + Vector2(22.0, -10.0), room))
+				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(-18.0, 10.0), room), &"type": PotionPickup.PotionType.HEALTH})
+				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(0.0, 14.0), room), &"type": PotionPickup.PotionType.XP})
+				var buff_roll: int = TileClassifier.cell_hash(plan.run_seed, room.position.x + 61, room.position.y + 97) % 2
+				var buff_type: PotionPickup.PotionType = PotionPickup.PotionType.FURY if buff_roll == 0 else PotionPickup.PotionType.HASTE
+				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(18.0, 10.0), room), &"type": buff_type})
 			else:
 				coins.append(_clamp_world_to_room(base_world + Vector2(-12.0, 0.0), room))
 				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(12.0, 0.0), room), &"type": _roll_potion_type(room, 37, 71)})

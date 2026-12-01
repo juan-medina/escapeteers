@@ -21,6 +21,9 @@ const DEFAULT_LOCKED_HINT: StringName = &"Undiscovered entry. Keep exploring the
 @onready var _skill2_box: VBoxContainer = $Margin/VBox/SkillsVBox/Skill2
 @onready var _skill2_title: Label = $Margin/VBox/SkillsVBox/Skill2/TitleLabel
 @onready var _skill2_desc: Label = $Margin/VBox/SkillsVBox/Skill2/DescLabel
+@onready var _skill3_box: VBoxContainer = $Margin/VBox/SkillsVBox/Skill3
+@onready var _skill3_title: Label = $Margin/VBox/SkillsVBox/Skill3/TitleLabel
+@onready var _skill3_desc: Label = $Margin/VBox/SkillsVBox/Skill3/DescLabel
 
 
 func show_hero(hero_data: HeroData) -> void:
@@ -106,6 +109,7 @@ func show_item(item: Dictionary) -> void:
 		_skill1_desc.visible = not effect_desc.is_empty()
 		_skill1_box.visible = true
 	_skill2_box.visible = false
+	_skill3_box.visible = false
 
 
 func show_event(event_data: Dictionary) -> void:
@@ -137,6 +141,7 @@ func show_event(event_data: Dictionary) -> void:
 	_h_separator.visible = not hazard_title.is_empty() or not reward_title.is_empty()
 	_set_event_section(_skill1_box, _skill1_title, _skill1_desc, hazard_title, hazard_desc)
 	_set_event_section(_skill2_box, _skill2_title, _skill2_desc, reward_title, reward_desc)
+	_skill3_box.visible = false
 
 
 func show_locked(hint: String) -> void:
@@ -150,6 +155,7 @@ func show_locked(hint: String) -> void:
 	_h_separator.visible = false
 	_skill1_box.visible = false
 	_skill2_box.visible = false
+	_skill3_box.visible = false
 
 
 func _show_active_skills(active_skills: Array[Dictionary]) -> void:
@@ -157,6 +163,7 @@ func _show_active_skills(active_skills: Array[Dictionary]) -> void:
 	_h_separator.visible = has_skills
 	_set_skill_slot(_skill1_box, _skill1_title, _skill1_desc, active_skills[0] if active_skills.size() > 0 else {})
 	_set_skill_slot(_skill2_box, _skill2_title, _skill2_desc, active_skills[1] if active_skills.size() > 1 else {})
+	_set_skill_slot(_skill3_box, _skill3_title, _skill3_desc, active_skills[2] if active_skills.size() > 2 else {})
 
 
 func _set_skill_slot(box: VBoxContainer, title_label: Label, desc_label: Label, skill: Dictionary) -> void:

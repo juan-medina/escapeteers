@@ -1,0 +1,50 @@
+{
+	"elozeny": {
+		"id": "elozeny",
+		"name": "Elozeny",
+		"role": "Artillery Juggernaut",
+		"color": "#ff6b35",
+		"description": "A towering siege-plate juggernaut armed with a cannon-fitted tower shield. Shells entire formations from afar and shatters anyone who dares stand still.",
+		"behavior": "Fires scattered cannonball volleys across the squad's footprint and unleashes heavy knockback stomps up close. Overheats below half health to accelerate its barrage.",
+		"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
+		"scene_path": "res://character/bosses/elozeny/elozeny.tscn",
+		"scale": 2.5,
+		"health": { "base": 1350.0, "growth": 0.24 },
+		"speed": { "base": 36.0, "growth": 0.02 },
+		"detection_range": { "base": 360.0, "growth": 0.0 },
+		"xp": { "base": 180.0, "growth": 0.35 },
+		"skills": [
+			{
+				"name": "Cannon Barrage",
+				"type": "RANGED",
+				"description": "Lobs scattered cannonballs across the squad's formation, forcing constant movement.",
+				"amount": { "base": 16.0, "growth": 0.11 },
+				"cooldown": { "base": 4.8, "growth": -0.02 },
+				"range": { "base": 320.0, "growth": 0.0 },
+				"min_range": 0.0
+			},
+			{
+				"name": "Seismic Stomp",
+				"type": "MELEE",
+				"description": "Telegraphs a wide ground slam that damages and blasts nearby heroes outward.",
+				"amount": { "base": 20.0, "growth": 0.11 },
+				"cooldown": { "base": 4.2, "growth": -0.02 },
+				"range": { "base": 66.0, "growth": 0.0 }
+			},
+			{
+				"name": "Shield Blast",
+				"type": "MELEE",
+				"description": "Fires a close-range cannon blast from its tower shield to repel melee rushers.",
+				"amount": { "base": 12.0, "growth": 0.10 },
+				"cooldown": { "base": 2.0, "growth": -0.02 },
+				"range": { "base": 48.0, "growth": 0.0 },
+				"chance": 1.0
+			},
+			{
+				"name": "Iron Juggernaut",
+				"type": "PASSIVE",
+				"description": "Resists 92% of knockback, shrugs off floor spikes, and limits stun and chill durations."
+			}
+		]
+	}
+}

@@ -30,6 +30,9 @@ func build_for_ambushes(
 	for room: Rect2i in plan.wave_ambushes:
 		var ambush: WaveAmbush = plan.wave_ambushes[room]
 		register_room_exits(room, ambush.exits, plan, floor_layer, container, wall_scene)
+	for room: Rect2i in plan.boss_encounters:
+		var enc: BossEncounter = plan.boss_encounters[room]
+		register_room_exits(room, enc.exits, plan, floor_layer, container, wall_scene)
 
 
 func register_room_exits(

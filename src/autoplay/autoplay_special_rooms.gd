@@ -22,6 +22,9 @@ static func is_active_special_room(map: Map, room: Rect2i) -> bool:
 		WorldPlan.RoomEventType.RUNE_PLATES:
 			var rune_enc: RunePlateEncounter = map.plan.rune_encounters.get(room, null)
 			return rune_enc != null and not rune_enc.is_cleared
+		WorldPlan.RoomEventType.BOSS_LAIR:
+			var boss_enc: BossEncounter = map.plan.boss_encounters.get(room, null)
+			return boss_enc != null and not boss_enc.is_cleared
 		_:
 			return false
 
@@ -60,8 +63,33 @@ static func decide_move(bot: AutoplayBot, game: Game, map: Map, leader: Hero, de
 			return _decide_obelisk_move(bot, game, map, leader, room, delta)
 		WorldPlan.RoomEventType.RUNE_PLATES:
 			return _decide_rune_plates_move(bot, game, map, leader, room, delta)
+		WorldPlan.RoomEventType.BOSS_LAIR:
+			return _decide_boss_lair_move(bot, game, map, leader, room, delta)
 		_:
 			return Vector2.ZERO
+
+
+static func _decide_boss_lair_move(bot: AutoplayBot, game: Game, map: Map, leader: Hero, room: Rect2i, delta: float) -> Vector2:
+	var enc: BossEncounter = map.plan.boss_encounters.get(room, null)
+	if enc == null or enc.is_cleared:
+		return Vector2.ZERO
+
+	var safe_pickup: Vector2 = _find_safe_pickup(bot, game, map, leader, room)
+	if safe_pickup != Vector2.ZERO:
+		return bot._steer_toward(map, leader, safe_pickup, delta)
+
+	for enemy: Enemy in game._enemies:
+		if enemy is Boss and not enemy.is_dead and enemy.home_room == room:
+			return bot._compute_combat_move(game, map, leader, enemy, delta)
+
+	var combat_target: Enemy = bot._find_priority_enemy(game, map, leader)
+	if combat_target != null:
+		return bot._compute_combat_move(game, map, leader, combat_target, delta)
+
+	var spawn_pos: Vector2 = map.clamp_to_walkable(map.map_to_local(enc.spawn_cell))
+	if leader.global_position.distance_squared_to(spawn_pos) > 24.0 * 24.0:
+		return bot._steer_toward(map, leader, spawn_pos, delta)
+	return Vector2.ZERO
 
 
 static func _decide_rune_plates_move(bot: AutoplayBot, game: Game, map: Map, leader: Hero, room: Rect2i, delta: float) -> Vector2:

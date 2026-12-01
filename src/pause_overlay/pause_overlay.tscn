@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://codex_panel/codex_mechanics_panel.tscn" id="8_codex_mechanics"]
 [ext_resource type="PackedScene" path="res://codex_panel/codex_items_panel.tscn" id="9_codex_items"]
 [ext_resource type="PackedScene" path="res://codex_panel/codex_events_panel.tscn" id="10_codex_events"]
+[ext_resource type="PackedScene" path="res://codex_panel/codex_bosses_panel.tscn" id="11_codex_bosses"]
 
 [node name="PauseOverlay" type="CanvasLayer" unique_id=1762389661]
 process_mode = 3
@@ -56,6 +57,10 @@ layout_mode = 2
 visible = false
 layout_mode = 2
 
+[node name="CodexBossesPanel" parent="Center" instance=ExtResource("11_codex_bosses")]
+visible = false
+layout_mode = 2
+
 [node name="CodexItemsPanel" parent="Center" unique_id=1471673164 instance=ExtResource("9_codex_items")]
 visible = false
 layout_mode = 2
@@ -74,6 +79,7 @@ layout_mode = 2
 [connection signal="back_requested" from="Center/SettingsPanel" to="." method="_on_settings_panel_back_requested"]
 [connection signal="codex_requested" from="Center/GameOverDialog" to="." method="_on_game_over_codex_requested"]
 [connection signal="back_requested" from="Center/CodexPanel" to="." method="_on_codex_back_requested"]
+[connection signal="bosses_requested" from="Center/CodexPanel" to="." method="_on_codex_bosses_requested"]
 [connection signal="enemies_requested" from="Center/CodexPanel" to="." method="_on_codex_enemies_requested"]
 [connection signal="events_requested" from="Center/CodexPanel" to="." method="_on_codex_events_requested"]
 [connection signal="heroes_requested" from="Center/CodexPanel" to="." method="_on_codex_heroes_requested"]
@@ -81,6 +87,7 @@ layout_mode = 2
 [connection signal="mechanics_requested" from="Center/CodexPanel" to="." method="_on_codex_mechanics_requested"]
 [connection signal="back_requested" from="Center/CodexHeroesPanel" to="." method="_on_codex_subpanel_back_requested"]
 [connection signal="back_requested" from="Center/CodexEnemiesPanel" to="." method="_on_codex_subpanel_back_requested"]
+[connection signal="back_requested" from="Center/CodexBossesPanel" to="." method="_on_codex_subpanel_back_requested"]
 [connection signal="back_requested" from="Center/CodexItemsPanel" to="." method="_on_codex_subpanel_back_requested"]
 [connection signal="back_requested" from="Center/CodexEventsPanel" to="." method="_on_codex_subpanel_back_requested"]
 [connection signal="back_requested" from="Center/CodexMechanicsPanel" to="." method="_on_codex_subpanel_back_requested"]

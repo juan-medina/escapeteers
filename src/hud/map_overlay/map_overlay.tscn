@@ -143,6 +143,25 @@ theme_override_fonts/font = ExtResource("5_m3x6")
 theme_override_font_sizes/font_size = 16
 text = "Event"
 
+[node name="BossItem" type="HBoxContainer" parent="FrameMargin/VBox/HeaderBar/Legend"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Icon" type="Label" parent="FrameMargin/VBox/HeaderBar/Legend/BossItem"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.25, 0.22, 1)
+theme_override_fonts/font = ExtResource("5_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "B"
+
+[node name="Label" type="Label" parent="FrameMargin/VBox/HeaderBar/Legend/BossItem"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.8, 0.88, 1)
+theme_override_fonts/font = ExtResource("5_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "Boss"
+
 [node name="DoorItem" type="HBoxContainer" parent="FrameMargin/VBox/HeaderBar/Legend" unique_id=1954718842]
 layout_mode = 2
 mouse_filter = 2

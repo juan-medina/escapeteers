@@ -33,6 +33,8 @@ var fallen_counts: Dictionary[StringName, int] = {}
 var class_breakdown: Array[ClassBreakdownEntry] = []
 var mvp_class_id: StringName = &""
 var mvp_damage: float = 0.0
+var bosses_defeated: int = 0
+var defeated_boss_ids: Array[StringName] = []
 
 
 func reset(p_total_escapees: int, p_total_rooms: int, p_leader_id: StringName) -> void:
@@ -52,6 +54,8 @@ func reset(p_total_escapees: int, p_total_rooms: int, p_leader_id: StringName) -
 	class_breakdown.clear()
 	mvp_class_id = &""
 	mvp_damage = 0.0
+	bosses_defeated = 0
+	defeated_boss_ids.clear()
 
 
 func record_rescue() -> void:
@@ -74,6 +78,12 @@ func record_room_discovered(count: int) -> void:
 
 func record_exploration(percent: int) -> void:
 	explored_percent = clampi(percent, 0, 100)
+
+
+func record_boss_defeated(boss_id: StringName) -> void:
+	bosses_defeated += 1
+	if boss_id != &"" and not defeated_boss_ids.has(boss_id):
+		defeated_boss_ids.append(boss_id)
 
 
 func finalize_snapshot(

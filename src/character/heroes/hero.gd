@@ -22,6 +22,8 @@ const HEAL_TRIAGE_THRESHOLD: float = 0.75
 const TELEPORT_POP_SCALE: Vector2 = Vector2(0.55, 1.35)
 const TELEPORT_FLASH_COLOR: Color = Color(1.4, 1.6, 2.0, 0.25)
 const TELEPORT_VFX_DURATION: float = 0.20
+const KNOCKBACK_DECAY: float = 680.0
+const MAX_KNOCKBACK_SPEED: float = 250.0
 const _GROUP_HEROES: StringName = &"heroes"
 
 static var active_heroes: Array[Hero] = []
@@ -76,6 +78,7 @@ var heal_cooldown: float = 2.4
 var heal_amount: float = 20.0
 
 var hero_data: HeroData = null
+var map: Map = null
 var leader: Hero = null
 var squad_member: SquadMember = null:
 	set(value):
@@ -98,6 +101,7 @@ var _hit_applied_this_attack: bool = false
 var _hits_applied_frames: Array[int] = []
 var _active_hero_index: int = -1
 var _teleport_tween: Tween = null
+var _knockback_velocity: Vector2 = Vector2.ZERO
 
 @onready var _ground_indicator: GroundIndicator = $GroundIndicator
 @onready var _hero_vfx: HeroVfx = $HeroVfx
@@ -138,21 +142,27 @@ func _process(delta: float) -> void:
 
 	_player_light.energy = PLAYER_LIGHT_BASE_ENERGY + sin(_elapsed_time * 3.0) * 0.02
 
+	var prev_pos: Vector2 = global_position
+	var kb: Vector2 = consume_knockback(delta)
 	var input_vector: Vector2 = InputManager.get_movement_vector(get_global_transform_with_canvas().origin)
 
 	if input_vector != Vector2.ZERO:
 		is_moving = true
 		move_direction = input_vector.normalized()
 		crescent_blend = move_toward(crescent_blend, 1.0, CRESCENT_BLEND_SPEED * delta)
-		velocity = input_vector * speed
+		velocity = input_vector * speed + kb
 		move_and_slide()
+		if kb.length_squared() > 1.0:
+			resolve_knockback_collision(prev_pos, map)
 		_ground_indicator.facing_direction = move_direction
 		update_visuals(velocity * delta)
 	else:
 		is_moving = false
 		crescent_blend = move_toward(crescent_blend, 0.0, CRESCENT_BLEND_SPEED * delta)
-		velocity = Vector2.ZERO
+		velocity = kb
 		move_and_slide()
+		if kb.length_squared() > 1.0:
+			resolve_knockback_collision(prev_pos, map)
 		update_visuals(Vector2.ZERO)
 
 
@@ -257,6 +267,52 @@ func take_damage(amount: float, flash_hurt: bool = true) -> void:
 	super.take_damage(amount, flash_hurt)
 	if not is_dead and health > 0.0:
 		Audio.play_sfx(Audio.Sfx.HERO_HURT)
+
+
+func apply_knockback(force: Vector2) -> void:
+	if is_dead or god_mode:
+		return
+	_knockback_velocity = (_knockback_velocity + force).limit_length(MAX_KNOCKBACK_SPEED)
+
+
+func consume_knockback(delta: float) -> Vector2:
+	_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, KNOCKBACK_DECAY * delta)
+	return _knockback_velocity
+
+
+func clear_knockback() -> void:
+	_knockback_velocity = Vector2.ZERO
+
+
+func resolve_knockback_collision(prev_pos: Vector2, active_map: Map) -> bool:
+	var hit_wall: bool = false
+	for i: int in range(get_slide_collision_count()):
+		var col: KinematicCollision2D = get_slide_collision(i)
+		if col == null or col.get_collider() is Character:
+			continue
+		hit_wall = true
+		var n: Vector2 = col.get_normal()
+		var into_wall: float = _knockback_velocity.dot(n)
+		if into_wall < 0.0:
+			_knockback_velocity -= n * into_wall
+	if hit_wall:
+		_knockback_velocity *= 0.5
+
+	if active_map != null:
+		var cur_cell: Vector2i = active_map.local_to_map(global_position)
+		var locked_room: Rect2i = active_map.barriers.get_locked_room()
+		var left_locked_arena: bool = false
+		if locked_room != Rect2i():
+			var prev_cell: Vector2i = active_map.local_to_map(prev_pos)
+			if not locked_room.has_point(cur_cell) and locked_room.has_point(prev_cell):
+				left_locked_arena = true
+		if not active_map.is_cell_walkable(cur_cell) or left_locked_arena:
+			var prev_cell_valid: bool = active_map.is_cell_walkable(active_map.local_to_map(prev_pos))
+			global_position = prev_pos if prev_cell_valid else active_map.clamp_to_walkable(prev_pos)
+			clear_knockback()
+			hit_wall = true
+
+	return hit_wall
 
 
 func get_anchor_position() -> Vector2:
@@ -545,6 +601,7 @@ func _on_frame_changed() -> void:
 
 func _on_death() -> void:
 	_unregister_active_hero()
+	clear_knockback()
 	if _teleport_tween != null and _teleport_tween.is_valid():
 		_teleport_tween.kill()
 	_teleport_tween = null

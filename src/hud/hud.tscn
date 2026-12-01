@@ -84,6 +84,33 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_panel"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+bg_color = Color(0.06, 0.03, 0.06, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.95, 0.28, 0.22, 0.9)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_hp_bg"]
+bg_color = Color(0.12, 0.06, 0.08, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.32, 0.14, 0.16, 0.9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_hp_fill"]
+bg_color = Color(0.92, 0.22, 0.2, 1)
+
 [node name="Hud" type="CanvasLayer" unique_id=1849182746]
 layer = 10
 script = ExtResource("1_hud")
@@ -576,5 +603,56 @@ theme_override_fonts/font = ExtResource("9_m5x7")
 theme_override_font_sizes/font_size = 16
 text = "0"
 vertical_alignment = 1
+
+[node name="BossBar" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -46.0
+offset_right = 160.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_boss_panel")
+
+[node name="VBox" type="VBoxContainer" parent="BossBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="HeaderRow" type="HBoxContainer" parent="BossBar/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BossNameLabel" type="Label" parent="BossBar/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.55, 0.35, 1)
+theme_override_fonts/font = ExtResource("5_m6x11")
+theme_override_font_sizes/font_size = 16
+text = "Elozeny Lv.1 - Artillery Juggernaut"
+
+[node name="BossHpLabel" type="Label" parent="BossBar/VBox/HeaderRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.92, 0.96, 1)
+theme_override_fonts/font = ExtResource("9_m5x7")
+theme_override_font_sizes/font_size = 16
+text = "1350 / 1350"
+horizontal_alignment = 2
+
+[node name="BossHpBar" type="ProgressBar" parent="BossBar/VBox"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_boss_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss_hp_fill")
+max_value = 1350.0
+value = 1350.0
+show_percentage = false
 
 [node name="MapOverlay" parent="." unique_id=1226659338 instance=ExtResource("3_map")]

@@ -55,6 +55,15 @@ text = "Enemies"
 [node name="UnreadBadge" parent="VBox/ButtonsVBox/Enemies" unique_id=341200004 instance=ExtResource("3_badge")]
 layout_mode = 1
 
+[node name="Bosses" type="Button" parent="VBox/ButtonsVBox"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Bosses"
+
+[node name="UnreadBadge" parent="VBox/ButtonsVBox/Bosses" instance=ExtResource("3_badge")]
+layout_mode = 1
+
 [node name="Items" type="Button" parent="VBox/ButtonsVBox" unique_id=2041925524]
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
@@ -91,6 +100,7 @@ text = "Back"
 
 [connection signal="pressed" from="VBox/ButtonsVBox/Heroes" to="." method="_on_heroes_pressed"]
 [connection signal="pressed" from="VBox/ButtonsVBox/Enemies" to="." method="_on_enemies_pressed"]
+[connection signal="pressed" from="VBox/ButtonsVBox/Bosses" to="." method="_on_bosses_pressed"]
 [connection signal="pressed" from="VBox/ButtonsVBox/Items" to="." method="_on_items_pressed"]
 [connection signal="pressed" from="VBox/ButtonsVBox/Events" to="." method="_on_events_pressed"]
 [connection signal="pressed" from="VBox/ButtonsVBox/Mechanics" to="." method="_on_mechanics_pressed"]

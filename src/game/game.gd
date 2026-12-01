@@ -121,6 +121,7 @@ func _ready() -> void:
 
 	await HeroData.initialize()
 	await EnemyData.initialize()
+	await BossData.initialize()
 	await CodexItemsPanel.initialize_data()
 	await CodexEventsPanel.initialize_data()
 	await CodexMechanicsPanel.initialize_data()
@@ -285,6 +286,7 @@ func _spawn_initial_characters() -> void:
 		_keys.append(key_node)
 
 	_event_director.spawn_event_chests(_map, _characters)
+	_event_director.spawn_boss_lairs(self)
 	_potion_manager.spawn_cell_pickups(_map.plan.corridor_coin_cells, _map.plan.corridor_potion_spawns, _map, _coins)
 
 
@@ -365,6 +367,7 @@ func _spawn_hero(hero_data: HeroData, pos: Vector2, is_leader: bool) -> Hero:
 		hero.name = &"Character"
 	_characters.add_child(hero)
 	hero.is_player = is_leader
+	hero.map = _map
 	hero.position = pos
 	hero.y_sort_enabled = true
 	hero.speed = _squad_speed
@@ -499,7 +502,7 @@ func _reclaim_distant_enemies_for_room(target_room: Rect2i, target_room_dist_sq:
 
 	var evictable: Array[EvictCandidate] = []
 	for enemy: Enemy in _enemies:
-		if enemy.is_dead or enemy.home_room == target_room or enemy.is_on_screen or enemy.current_state != Enemy.State.PATROL:
+		if enemy is Boss or enemy.is_dead or enemy.home_room == target_room or enemy.is_on_screen or enemy.current_state != Enemy.State.PATROL:
 			continue
 		var home_center: Vector2 = _map.map_to_local(enemy.home_room.get_center())
 		var home_dist_sq: float = player_pos.distance_squared_to(home_center)
@@ -633,9 +636,12 @@ func _on_enemy_died(enemy: Enemy) -> void:
 		if member.active_target == enemy:
 			member.active_target = null
 	for child: Node in _projectiles.get_children():
-		(child as Projectile).clear_character_references(enemy)
+		if child is Projectile:
+			(child as Projectile).clear_character_references(enemy)
 	var room: Rect2i = enemy.home_room
-	if enemy.is_minion:
+	if enemy is Boss:
+		_event_director.handle_boss_died(self, enemy as Boss)
+	elif enemy.is_minion:
 		_decrement_room_count(_room_summoned_enemies, room)
 		_event_director.handle_ambush_enemy_died(self, enemy, room)
 	elif enemy.is_patrol_respawn:
@@ -653,7 +659,10 @@ func _on_enemy_died(enemy: Enemy) -> void:
 
 func _on_enemy_death_completed(enemy: Enemy) -> void:
 	_spike_hit_cooldowns.erase(enemy)
-	_entity_pool.release(enemy)
+	if enemy is Boss:
+		enemy.queue_free()
+	else:
+		_entity_pool.release(enemy)
 
 
 func _on_projectile_spawn_requested(projectile: Projectile) -> void:
@@ -681,7 +690,7 @@ func _update_enemies() -> void:
 			continue
 
 		var dist_sq: float = enemy.global_position.distance_squared_to(camera_pos)
-		if dist_sq > ENEMY_DESPAWN_DIST_SQ and not _event_director.is_active_open_event_room(enemy.home_room):
+		if dist_sq > ENEMY_DESPAWN_DIST_SQ and not (enemy is Boss) and not _event_director.is_active_open_event_room(enemy.home_room):
 			_despawn_enemy(enemy)
 			i -= 1
 			continue
@@ -695,7 +704,7 @@ func _update_enemies() -> void:
 			i -= 1
 			continue
 
-		if (i % ENEMY_SCAN_STRIDE) == _enemy_scan_tick:
+		if not (enemy is Boss) and (i % ENEMY_SCAN_STRIDE) == _enemy_scan_tick:
 			var best_target: Hero = _get_best_squad_target(enemy)
 			if best_target != null:
 				enemy.set_target_candidate(best_target)
@@ -747,7 +756,8 @@ func _clear_dead_hero_references(dead_hero: Hero) -> void:
 	for enemy: Enemy in _enemies:
 		enemy.clear_hero_references(dead_hero)
 	for child: Node in _projectiles.get_children():
-		(child as Projectile).clear_character_references(dead_hero)
+		if child is Projectile:
+			(child as Projectile).clear_character_references(dead_hero)
 
 
 func _on_player_death_completed() -> void:
@@ -808,7 +818,8 @@ func _on_hero_recruited(hero_data: HeroData) -> void:
 
 
 func _on_hero_enemy_hit(enemy: Enemy, damage: float, is_heavy: bool, hero: Hero) -> void:
-	Codex.discover(Codex.Category.ENEMIES, enemy.enemy_id)
+	if not (enemy is Boss):
+		Codex.discover(Codex.Category.ENEMIES, enemy.enemy_id)
 	if damage > 0.0:
 		_hud.record_damage(hero.hero_data.id, damage)
 		Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT if is_heavy else Audio.Sfx.HIT_IMPACT)
@@ -962,7 +973,7 @@ func _update_spike_hazards(delta: float) -> void:
 func _check_character_spike(character: Character, is_enemy: bool = false) -> float:
 	if not is_enemy and Hero.god_mode:
 		return 0.0
-	if is_enemy and (character as Enemy).is_flying:
+	if is_enemy and (character is Boss or (character as Enemy).is_flying):
 		return 0.0
 	if _spike_hit_cooldowns.has(character):
 		return 0.0

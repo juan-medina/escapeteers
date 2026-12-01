@@ -27,6 +27,8 @@ var _runes_by_room: Dictionary[Rect2i, Array] = {}
 var _active_rune_rooms: Array[Rect2i] = []
 var _charging_plate_by_room: Dictionary[Rect2i, RunePlate] = {}
 var _active_ambush: WaveAmbush = null
+var _bosses_by_room: Dictionary[Rect2i, Boss] = {}
+var _active_boss_room: Rect2i = Rect2i()
 var _shake_timer: float = 0.0
 var _shake_duration: float = 0.0
 var _shake_strength: float = 0.0
@@ -84,16 +86,28 @@ func on_event_cleared(
 func get_room_entry_title(map: Map, room: Rect2i) -> String:
 	var room_level: int = clampi(map.get_room_depth(room), 1, WorldPlan.MAX_DEPTH)
 	var event_type: WorldPlan.RoomEventType = map.plan.room_event_types.get(room, WorldPlan.RoomEventType.NONE)
-	if event_type == WorldPlan.RoomEventType.CLOSING_SPIKES:
-		return &"Blood Spike Arena - Lv. %d" % room_level
-	if event_type == WorldPlan.RoomEventType.WAVE_AMBUSH:
-		return &"Cursed Ambush - Lv. %d" % room_level
-	if event_type == WorldPlan.RoomEventType.CURSED_OBELISKS:
-		return &"Cursed Obelisks - Lv. %d" % room_level
-	if event_type == WorldPlan.RoomEventType.RUNE_PLATES:
-		return &"Rune Plates - Lv. %d" % room_level
-	var arch: StringName = RoomLayout.get_archetype_title(map.plan.get_room_archetype(room))
-	return &"%s - Lv. %d" % [arch, room_level]
+	var title: String = ""
+	match event_type:
+		WorldPlan.RoomEventType.CLOSING_SPIKES:
+			title = &"Blood Spike Arena - Lv. %d" % room_level
+		WorldPlan.RoomEventType.WAVE_AMBUSH:
+			title = &"Cursed Ambush - Lv. %d" % room_level
+		WorldPlan.RoomEventType.CURSED_OBELISKS:
+			title = &"Cursed Obelisks - Lv. %d" % room_level
+		WorldPlan.RoomEventType.RUNE_PLATES:
+			title = &"Rune Plates - Lv. %d" % room_level
+		WorldPlan.RoomEventType.BOSS_LAIR:
+			var enc: BossEncounter = map.plan.boss_encounters.get(room, null)
+			if enc != null and not enc.is_cleared:
+				var data: BossData = BossData.get_boss(enc.boss_id)
+				var boss_name: String = data.name if data != null else String(enc.boss_id)
+				title = &"Boss Lair: %s - Lv. %d" % [boss_name, room_level]
+			else:
+				title = &"Cleared Boss Lair - Lv. %d" % room_level
+		_:
+			var arch: StringName = RoomLayout.get_archetype_title(map.plan.get_room_archetype(room))
+			title = &"%s - Lv. %d" % [arch, room_level]
+	return title
 
 
 func handle_map_event_armed(room: Rect2i, game: Game) -> void:
@@ -162,14 +176,19 @@ func get_unclaimed_chest_in_room(room: Rect2i) -> CursedChest:
 func on_player_died() -> void:
 	_active_event_room = Rect2i()
 	_active_ambush = null
+	_active_boss_room = Rect2i()
 	_active_obelisk_rooms.clear()
 	_active_rune_rooms.clear()
 	_charging_plate_by_room.clear()
+	if _hud != null:
+		_hud.set_boss_bar(false)
 
 
 func spawn_event_chests(map: Map, parent: Node2D) -> void:
 	_cursed_chests.clear()
 	_chests_by_room.clear()
+	_bosses_by_room.clear()
+	_active_boss_room = Rect2i()
 	_obelisks_by_room.clear()
 	_active_obelisk_rooms.clear()
 	_runes_by_room.clear()
@@ -186,6 +205,126 @@ func spawn_event_chests(map: Map, parent: Node2D) -> void:
 	for rune_enc: RunePlateEncounter in map.plan.rune_encounters.values():
 		_spawn_chest_at(map, parent, rune_enc.room, rune_enc.bait_cell)
 		_spawn_runes_for_encounter(map, parent, rune_enc)
+
+
+func spawn_boss_lairs(game: Game) -> void:
+	_bosses_by_room.clear()
+	_active_boss_room = Rect2i()
+	for enc: BossEncounter in game._map.plan.boss_encounters.values():
+		var data: BossData = BossData.get_boss(enc.boss_id)
+		if data == null or data.scene == null:
+			continue
+		var boss: Boss = data.scene.instantiate() as Boss
+		game._characters.add_child(boss)
+		boss.home_room = enc.room
+		boss.position = game._map.map_to_local(enc.spawn_cell)
+		boss.map = game._map
+		boss.projectiles_container = game._projectiles
+		boss.y_sort_enabled = true
+		var boss_level: int = clampi(enc.depth, 1, WorldPlan.MAX_DEPTH)
+		boss.set_level(boss_level)
+		boss.projectile_spawn_requested.connect(game._on_projectile_spawn_requested)
+		boss.attacked.connect(game._on_enemy_attacked)
+		boss.died.connect(game._on_enemy_died.bind(boss))
+		boss.death_completed.connect(game._on_enemy_death_completed.bind(boss))
+		boss.boss_awakened.connect(_on_boss_awakened.bind(game))
+		boss.boss_health_changed.connect(_on_boss_health_changed.bind(boss))
+		boss.boss_action_announced.connect(_on_boss_action_announced.bind(boss))
+		boss.boss_shake_requested.connect(_on_boss_shake_requested)
+		game._enemies.append(boss)
+		_bosses_by_room[enc.room] = boss
+
+
+func handle_boss_died(game: Game, boss: Boss) -> bool:
+	var room: Rect2i = boss.home_room
+	var enc: BossEncounter = game._map.plan.boss_encounters.get(room, null)
+	if enc == null:
+		return false
+	enc.clear()
+	_bosses_by_room.erase(room)
+	game._map.barriers.unlock_room(room, game._map._walkable_cells, game._map.nav_window)
+	if game._map.active_event_room == room:
+		game._map.active_event_room = Rect2i()
+	if _active_boss_room == room:
+		_active_boss_room = Rect2i()
+	_hud.set_boss_bar(false)
+	game._run_tracker.record_boss_defeated(boss.boss_id)
+
+	_spawn_chest_at(game._map, game._characters, room, enc.spawn_cell)
+	var chest: CursedChest = _chests_by_room.get(room, null)
+	if chest != null:
+		chest.unlock_reward()
+
+	Audio.play_sfx(Audio.Sfx.EVENT_CLEAR)
+	if room == _active_event_room:
+		_active_event_room = Rect2i()
+		Audio.set_music_track(Audio.MusicTrack.GAME, EVENT_MUSIC_FADE_OUT)
+		_fog.set_event_atmosphere(false)
+	var boss_name: String = boss.boss_data.name if boss.boss_data != null else String(boss.boss_id)
+	_hud.show_event_banner(&"BOSS DEFEATED", boss_name, &"Open the chest to claim your spoils!", EVENT_CLEAR_COLOR)
+	trigger_shake(6.0, 0.35)
+	_hud.refresh_map_markers()
+	return true
+
+
+func _start_boss_fight(game: Game, room: Rect2i) -> void:
+	var enc: BossEncounter = game._map.plan.boss_encounters.get(room, null)
+	if enc == null or enc.is_triggered or enc.is_cleared:
+		return
+	var boss: Boss = _bosses_by_room.get(room, null)
+	if boss == null or not is_instance_valid(boss) or boss.is_dead:
+		return
+	enc.is_triggered = true
+	var interior: Rect2i = room.grow(-1)
+	var player_cell: Vector2i = game._map.local_to_map(game._character.global_position)
+	if interior.size.x > 0 and interior.size.y > 0 and not interior.has_point(player_cell):
+		var clamped_cell: Vector2i = Vector2i(
+			clampi(player_cell.x, interior.position.x, interior.end.x - 1),
+			clampi(player_cell.y, interior.position.y, interior.end.y - 1),
+		)
+		game._character.position = game._map.clamp_to_walkable(game._map.map_to_local(clamped_cell))
+		game._character.velocity = Vector2.ZERO
+		game._character.clear_knockback()
+		game._character.record_step(0.0)
+	for i: int in range(1, game._squad.size()):
+		var follower: Hero = game._squad[i]
+		if not follower.is_dead and not interior.has_point(game._map.local_to_map(follower.global_position)):
+			follower.squad_member.teleport_to_leader(follower, game._map)
+
+	game._map.barriers.lock_room(room, game._map._walkable_cells, game._map.nav_window)
+	game._map.active_event_room = room
+	_active_boss_room = room
+	_active_event_room = room
+	Audio.play_sfx(Audio.Sfx.EVENT_START)
+	Audio.set_music_track(Audio.MusicTrack.EVENT, EVENT_MUSIC_FADE_IN)
+	_fog.set_event_atmosphere(true)
+	trigger_shake(5.0, 0.30)
+
+	var boss_name: String = boss.boss_data.name if boss.boss_data != null else String(boss.boss_id)
+	var boss_role: String = boss.boss_data.role if boss.boss_data != null else ""
+	var accent_color: Color = boss.boss_data.color if boss.boss_data != null else EVENT_WARNING_COLOR
+	_hud.show_event_banner(&"! BOSS FIGHT !", "%s Lv.%d" % [boss_name, boss.level], boss_role, accent_color)
+	_hud.set_boss_bar(true, boss_name, boss_role, boss.health, boss.max_health, accent_color, boss.level)
+	if not boss.is_awakened:
+		boss.awaken(game._character)
+
+
+func _on_boss_awakened(boss: Boss, game: Game) -> void:
+	_start_boss_fight(game, boss.home_room)
+
+
+func _on_boss_health_changed(current_hp: float, max_hp: float, boss: Boss) -> void:
+	if _active_boss_room == boss.home_room:
+		_hud.set_boss_bar(true, "", "", current_hp, max_hp)
+
+
+func _on_boss_action_announced(message: String, color: Color, boss: Boss) -> void:
+	if _active_boss_room == boss.home_room:
+		_hud.show_event_toast(message, color)
+
+
+func _on_boss_shake_requested(strength: float, duration: float) -> void:
+	trigger_shake(strength, duration)
 
 
 func _spawn_runes_for_encounter(map: Map, parent: Node2D, encounter: RunePlateEncounter) -> void:
@@ -240,6 +379,14 @@ func update_events(game: Game, delta: float) -> void:
 		_update_obelisk_rooms(game)
 	if not _active_rune_rooms.is_empty():
 		_update_rune_rooms(game, delta)
+
+	if game._current_room != Rect2i() and _bosses_by_room.has(game._current_room):
+		var boss_enc: BossEncounter = game._map.plan.boss_encounters.get(game._current_room, null)
+		if boss_enc != null and not boss_enc.is_triggered and not boss_enc.is_cleared:
+			var dormant_boss: Boss = _bosses_by_room[game._current_room]
+			if is_instance_valid(dormant_boss) and not dormant_boss.is_dead:
+				if PotionManager.is_squad_touching(game._squad, dormant_boss.global_position, Boss.WAKE_TRIGGER_RADIUS):
+					_start_boss_fight(game, game._current_room)
 
 	if _active_ambush == null:
 		return

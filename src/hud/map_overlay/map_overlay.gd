@@ -13,6 +13,7 @@ class RoomLabelEntry:
 	var depth: int
 	var is_event: bool
 	var active_event: bool
+	var is_boss: bool
 	var last_color: Color = Color(0.0, 0.0, 0.0, 0.0)
 
 	func _init(
@@ -22,6 +23,7 @@ class RoomLabelEntry:
 		entry_depth: int,
 		entry_is_event: bool,
 		entry_active_event: bool,
+		entry_is_boss: bool = false,
 	) -> void:
 		room = entry_room
 		label = entry_label
@@ -29,6 +31,7 @@ class RoomLabelEntry:
 		depth = entry_depth
 		is_event = entry_is_event
 		active_event = entry_active_event
+		is_boss = entry_is_boss
 
 
 const TILE_SIZE: float = 16.0
@@ -58,12 +61,13 @@ const SHORTCUT_BAR_HALF_THICKNESS: float = 6.0
 const SHORTCUT_CHEVRON_GAP: float = 4.0
 const SHORTCUT_CHEVRON_LENGTH: float = 22.0
 const SHORTCUT_CHEVRON_HALF_WIDTH: float = 18.0
-const LABEL_HALF_SIZE: Vector2 = Vector2(16.0, 8.0)
+const LABEL_HALF_SIZE: Vector2 = Vector2(26.0, 8.0)
 const LABEL_COLOR_SAFE: Color = Color(0.55, 0.95, 0.62, 1.0)
 const LABEL_COLOR_CAUTION: Color = Color(1.0, 0.82, 0.32, 1.0)
 const LABEL_COLOR_DANGER: Color = Color(1.0, 0.38, 0.35, 1.0)
 const LABEL_COLOR_START: Color = Color(0.70, 0.88, 1.0, 1.0)
 const LABEL_COLOR_EVENT: Color = Color(1.0, 0.38, 0.65, 1.0)
+const LABEL_COLOR_BOSS: Color = Color(1.0, 0.25, 0.22, 1.0)
 const PLAYER_PULSE_COLOR_A: Color = Color(0.22, 0.72, 0.88, 1.0)
 const PLAYER_PULSE_COLOR_B: Color = Color(0.75, 0.98, 1.0, 1.0)
 const HUD_EDGE_MARGIN_LEFT: float = 22.0
@@ -317,11 +321,12 @@ func mark_room_discovered(room: Rect2i) -> void:
 	var is_start: bool = room == _plan.hero_room
 	var depth: int = 0 if is_start else clampi(_plan.get_room_depth(room), 1, WorldPlan.MAX_DEPTH)
 	var is_event: bool = _plan.is_event_room(room)
-	var active_event: bool = _is_active_event_room(room)
+	var active_event: bool = MapRunMarkers.is_active_event_room(_plan, room)
+	var is_boss: bool = _plan.room_event_types.get(room, WorldPlan.RoomEventType.NONE) == WorldPlan.RoomEventType.BOSS_LAIR
 	var world_center: Vector2 = (Vector2(room.position) + Vector2(room.size) * 0.5) * TILE_SIZE
 	label.visible = false
-	label.text = "Start" if depth <= 0 else (("! Lv.%d" % depth) if active_event else ("Lv.%d" % depth))
-	_discovered_labels.append(RoomLabelEntry.new(room, label, world_center, depth, is_event, active_event))
+	label.text = MapRunMarkers.format_room_label(depth, active_event, is_boss)
+	_discovered_labels.append(RoomLabelEntry.new(room, label, world_center, depth, is_event, active_event, is_boss))
 	_run_markers.on_room_discovered(room, world_center)
 	if visible:
 		_refresh_discovered_labels()
@@ -391,14 +396,22 @@ func notify_shortcut_opened(shortcut: ShortcutTunnelPlanner.LocalShortcut) -> vo
 	_update_gate_markers_visibility()
 
 
+func refresh_event_labels() -> void:
+	_refresh_discovered_labels()
+
+
 func get_room_color(room: Rect2i) -> Color:
 	var depth: int = _plan.get_room_depth(room)
-	return _color_for_room(depth, _is_active_event_room(room))
+	var active_event: bool = MapRunMarkers.is_active_event_room(_plan, room)
+	var is_boss_active: bool = active_event and _plan.room_event_types.get(room, WorldPlan.RoomEventType.NONE) == WorldPlan.RoomEventType.BOSS_LAIR
+	return _color_for_room(depth, active_event, is_boss_active)
 
 
-func _color_for_room(depth: int, active_event: bool) -> Color:
+func _color_for_room(depth: int, active_event: bool, is_boss_active: bool = false) -> Color:
 	if depth <= 0:
 		return LABEL_COLOR_START
+	if is_boss_active:
+		return LABEL_COLOR_BOSS
 	if active_event:
 		return LABEL_COLOR_EVENT
 	var diff: int = clampi(depth, 1, WorldPlan.MAX_DEPTH) - _squad_level
@@ -409,21 +422,14 @@ func _color_for_room(depth: int, active_event: bool) -> Color:
 	return LABEL_COLOR_DANGER
 
 
-func _is_active_event_room(room: Rect2i) -> bool:
-	if _plan == null or not _plan.is_event_room(room):
-		return false
-	var hazard: ClosingSpikeHazard = _plan.closing_spike_hazards.get(room, null)
-	return hazard == null or not hazard.is_cleared
-
-
 func _refresh_discovered_labels() -> void:
 	for entry: RoomLabelEntry in _discovered_labels:
 		if entry.is_event:
-			var is_active: bool = _is_active_event_room(entry.room)
+			var is_active: bool = MapRunMarkers.is_active_event_room(_plan, entry.room)
 			if is_active != entry.active_event:
 				entry.active_event = is_active
-				entry.label.text = (&"! Lv.%d" % entry.depth) if is_active else (&"Lv.%d" % entry.depth)
-		var color: Color = _color_for_room(entry.depth, entry.active_event)
+				entry.label.text = MapRunMarkers.format_room_label(entry.depth, is_active, entry.is_boss)
+		var color: Color = _color_for_room(entry.depth, entry.active_event, entry.is_boss and entry.active_event)
 		if color != entry.last_color:
 			entry.last_color = color
 			entry.label.add_theme_color_override(&"font_color", color)
@@ -655,7 +661,7 @@ func _update_view() -> void:
 			entry.label.visible = false
 			continue
 		var pos: Vector2 = viewport_center + (entry.world_center * map_scale).round() - cam_scaled - LABEL_HALF_SIZE
-		var on_viewport: bool = pos.x >= -32.0 and pos.x <= vp_size.x and pos.y >= -16.0 and pos.y <= vp_size.y
+		var on_viewport: bool = pos.x >= -52.0 and pos.x <= vp_size.x and pos.y >= -16.0 and pos.y <= vp_size.y
 		entry.label.visible = on_viewport
 		if on_viewport:
 			entry.label.position = pos

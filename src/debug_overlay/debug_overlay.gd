@@ -25,6 +25,7 @@ var _squad_preset_cursor: int = 0
 @onready var _wave_ambush_btn: Button = $Center/Panel/VBox/ColumnsRow/WarpCol/WaveAmbushBtn
 @onready var _obelisk_btn: Button = $Center/Panel/VBox/ColumnsRow/WarpCol/ObeliskBtn
 @onready var _rune_plates_btn: Button = $Center/Panel/VBox/ColumnsRow/WarpCol/RunePlatesBtn
+@onready var _boss_lair_btn: Button = $Center/Panel/VBox/ColumnsRow/WarpCol/BossLairBtn
 @onready var _god_mode_btn: Button = $Center/Panel/VBox/ColumnsRow/ToolsCol/GodModeBtn
 
 
@@ -92,6 +93,7 @@ func _refresh_status() -> void:
 	_wave_ambush_btn.text = "Cursed Ambush (%d)" % _collect_event_rooms(WorldPlan.RoomEventType.WAVE_AMBUSH).size()
 	_obelisk_btn.text = "Cursed Obelisks (%d)" % _collect_event_rooms(WorldPlan.RoomEventType.CURSED_OBELISKS).size()
 	_rune_plates_btn.text = "Rune Plates (%d)" % _collect_event_rooms(WorldPlan.RoomEventType.RUNE_PLATES).size()
+	_boss_lair_btn.text = "Boss Lair (%d)" % _collect_event_rooms(WorldPlan.RoomEventType.BOSS_LAIR).size()
 
 
 func _collect_event_rooms(event_type: WorldPlan.RoomEventType) -> Array[Rect2i]:
@@ -123,6 +125,9 @@ func _is_event_room_uncleared(plan: WorldPlan, room: Rect2i, event_type: WorldPl
 		WorldPlan.RoomEventType.RUNE_PLATES:
 			var rune_enc: RunePlateEncounter = plan.rune_encounters.get(room, null)
 			return rune_enc != null and not rune_enc.is_cleared
+		WorldPlan.RoomEventType.BOSS_LAIR:
+			var boss_enc: BossEncounter = plan.boss_encounters.get(room, null)
+			return boss_enc != null and not boss_enc.is_cleared
 		_:
 			return false
 
@@ -145,6 +150,10 @@ func _on_warp_obelisks_pressed() -> void:
 
 func _on_warp_rune_plates_pressed() -> void:
 	_warp_to_event_type(WorldPlan.RoomEventType.RUNE_PLATES, &"Rune Plates")
+
+
+func _on_warp_boss_lair_pressed() -> void:
+	_warp_to_event_type(WorldPlan.RoomEventType.BOSS_LAIR, &"Boss Lair")
 
 
 func _warp_to_event_type(event_type: WorldPlan.RoomEventType, label_name: StringName) -> void:
@@ -211,6 +220,11 @@ func _pick_landing_cell(room: Rect2i) -> Vector2i:
 		excluded[rune_enc.bait_cell] = true
 		for c: Vector2i in rune_enc.plate_cells:
 			excluded[c] = true
+	var boss_spawn: Vector2i = center
+	var is_boss_lair: bool = plan.boss_encounters.has(room)
+	if is_boss_lair:
+		boss_spawn = plan.boss_encounters[room].spawn_cell
+		excluded[boss_spawn] = true
 
 	var inner: Rect2i = room.grow(-2)
 	var best: Vector2i = center
@@ -221,6 +235,15 @@ func _pick_landing_cell(room: Rect2i) -> Vector2i:
 			if excluded.has(c) or not plan.is_floor(c) or not plan.is_floor(c + Vector2i(0, -1)):
 				continue
 			if map.is_spike_active_at(c):
+				continue
+			if is_boss_lair:
+				var boss_d_sq: float = float(c.distance_squared_to(boss_spawn))
+				if boss_d_sq < 64.0:
+					continue
+				var edge_score: float = -boss_d_sq
+				if edge_score < best_score:
+					best_score = edge_score
+					best = c
 				continue
 			var d_sq: float = float(c.distance_squared_to(center))
 			if is_event and d_sq < 16.0:

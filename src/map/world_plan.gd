@@ -46,6 +46,7 @@ enum RoomEventType {
 	WAVE_AMBUSH,
 	CURSED_OBELISKS,
 	RUNE_PLATES,
+	BOSS_LAIR,
 }
 
 const MAX_DEPTH: int = 15
@@ -94,6 +95,7 @@ var closing_spike_hazards: Dictionary[Rect2i, ClosingSpikeHazard] = {}
 var wave_ambushes: Dictionary[Rect2i, WaveAmbush] = {}
 var obelisk_encounters: Dictionary[Rect2i, ObeliskEncounter] = {}
 var rune_encounters: Dictionary[Rect2i, RunePlateEncounter] = {}
+var boss_encounters: Dictionary[Rect2i, BossEncounter] = {}
 var event_spike_cell_rooms: Dictionary[Vector2i, Rect2i] = {}
 var corridor_coin_cells: Array[Vector2i] = []
 var corridor_potion_spawns: Array[Dictionary] = []
@@ -148,6 +150,8 @@ func _is_plan_valid(max_depth: int) -> bool:
 			return false
 		if sector_gates.size() != 4:
 			return false
+		if boss_encounters.size() != BossEncounter.WING_COUNT:
+			return false
 		if SpikePlanner.get_total_escapee_count(self) != TARGET_TOTAL_ESCAPEES:
 			return false
 	return true
@@ -177,6 +181,7 @@ func _generate_once(attempt_seed: int, max_depth: int) -> void:
 	wave_ambushes.clear()
 	obelisk_encounters.clear()
 	rune_encounters.clear()
+	boss_encounters.clear()
 	event_spike_cell_rooms.clear()
 	corridor_coin_cells.clear()
 	corridor_potion_spawns.clear()
@@ -211,6 +216,7 @@ func _generate_once(attempt_seed: int, max_depth: int) -> void:
 	_color_room_graph()
 	RoomLayout.eliminate_narrow_gaps(self)
 	_assign_wing_tile_sets()
+	BossEncounter.plan_wing_boss_lairs(self)
 	for room: Rect2i in rooms:
 		_plan_candle_posts_for_room(room)
 	SpikePlanner.plan_special_event_rooms(self)

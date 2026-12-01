@@ -113,6 +113,7 @@ func audit_seed(seed_val: int, max_depth: int) -> Dictionary:
 	var wrong_room_count: bool = check_full_targets and room_count != WorldPlan.TARGET_TOTAL_ROOMS
 	var wrong_escapee_count: bool = check_full_targets and escapee_count != WorldPlan.TARGET_TOTAL_ESCAPEES
 	var wrong_gate_count: bool = check_full_targets and plan.sector_gates.size() != 4
+	var wrong_boss_lair_count: bool = check_full_targets and plan.boss_encounters.size() != BossEncounter.WING_COUNT
 
 	var passed: bool = (
 		solvability_ok
@@ -122,6 +123,7 @@ func audit_seed(seed_val: int, max_depth: int) -> Dictionary:
 		and not wrong_room_count
 		and not wrong_escapee_count
 		and not wrong_gate_count
+		and not wrong_boss_lair_count
 		and uncollected_keys.is_empty()
 		and locked_doors.is_empty()
 		and unopened_shortcuts.is_empty()
@@ -146,7 +148,9 @@ func audit_seed(seed_val: int, max_depth: int) -> Dictionary:
 		&"wrong_room_count": wrong_room_count,
 		&"wrong_escapee_count": wrong_escapee_count,
 		&"wrong_gate_count": wrong_gate_count,
+		&"wrong_boss_lair_count": wrong_boss_lair_count,
 		&"gate_count": plan.sector_gates.size(),
+		&"boss_lair_count": plan.boss_encounters.size(),
 		&"shortcut_count": shortcuts_count,
 		&"spoke_shortcuts": spoke_shortcuts,
 		&"ring_seam_shortcuts": ring_seam_shortcuts,
@@ -188,6 +192,8 @@ func print_seed_failure(res: Dictionary) -> void:
 		tags.append("escapees=%d" % res[&"escapee_count"])
 	if res[&"wrong_gate_count"]:
 		tags.append("gates=%d" % res[&"gate_count"])
+	if res[&"wrong_boss_lair_count"]:
+		tags.append("boss_lairs=%d" % res[&"boss_lair_count"])
 	var uncoll: Array[String] = res[&"uncollected_keys"]
 	if not uncoll.is_empty():
 		tags.append("uncollected_keys=[%s]" % ", ".join(uncoll))
@@ -239,9 +245,10 @@ func print_report() -> void:
 	)
 	print(
 		(
-			&"Gates: %d  Local Shortcuts: %d (avg %.1f/seed | spokes=%.1f | ring_seams=%.1f)"
+			&"Gates: %d  Boss Lairs: %d  Local Shortcuts: %d (avg %.1f/seed | spokes=%.1f | ring_seams=%.1f)"
 			% [
 				summary[&"total_gates"],
+				summary[&"total_boss_lairs"],
 				summary[&"total_shortcuts"],
 				summary[&"avg_shortcuts_per_seed"],
 				summary[&"avg_spoke_shortcuts"],
@@ -276,6 +283,7 @@ func print_report() -> void:
 	print(&"  wrong_room_count         : %d" % counts[&"wrong_room_count"])
 	print(&"  wrong_escapee_count      : %d" % counts[&"wrong_escapee_count"])
 	print(&"  wrong_gate_count         : %d" % counts[&"wrong_gate_count"])
+	print(&"  wrong_boss_lair_count    : %d" % counts[&"wrong_boss_lair_count"])
 	print(&"  locked_doors             : %d" % counts[&"locked_doors"])
 	print(&"  uncollected_keys         : %d" % counts[&"uncollected_keys"])
 	print(&"  unopened_shortcuts       : %d" % counts[&"unopened_shortcuts"])
@@ -297,6 +305,7 @@ func build_report_dict() -> Dictionary:
 	var passed_count: int = 0
 	var total_ms: float = 0.0
 	var total_gates: int = 0
+	var total_boss_lairs: int = 0
 	var total_shortcuts: int = 0
 	var total_spokes: int = 0
 	var total_ring_seams: int = 0
@@ -314,6 +323,7 @@ func build_report_dict() -> Dictionary:
 		&"wrong_room_count": 0,
 		&"wrong_escapee_count": 0,
 		&"wrong_gate_count": 0,
+		&"wrong_boss_lair_count": 0,
 		&"locked_doors": 0,
 		&"uncollected_keys": 0,
 		&"unopened_shortcuts": 0,
@@ -326,6 +336,7 @@ func build_report_dict() -> Dictionary:
 	for res: Dictionary in _results:
 		total_ms += float(res[&"elapsed_ms"])
 		total_gates += int(res[&"gate_count"])
+		total_boss_lairs += int(res[&"boss_lair_count"])
 		total_shortcuts += int(res[&"shortcut_count"])
 		total_spokes += int(res[&"spoke_shortcuts"])
 		total_ring_seams += int(res[&"ring_seam_shortcuts"])
@@ -361,6 +372,8 @@ func build_report_dict() -> Dictionary:
 			counts[&"wrong_escapee_count"] += 1
 		if res[&"wrong_gate_count"]:
 			counts[&"wrong_gate_count"] += 1
+		if res[&"wrong_boss_lair_count"]:
+			counts[&"wrong_boss_lair_count"] += 1
 		if not res[&"locked_doors"].is_empty():
 			counts[&"locked_doors"] += 1
 		if not res[&"uncollected_keys"].is_empty():
@@ -384,6 +397,7 @@ func build_report_dict() -> Dictionary:
 		&"total_elapsed_ms": total_ms,
 		&"avg_elapsed_ms": total_ms / float(maxi(1, total)),
 		&"total_gates": total_gates,
+		&"total_boss_lairs": total_boss_lairs,
 		&"total_shortcuts": total_shortcuts,
 		&"avg_shortcuts_per_seed": avg_shortcuts,
 		&"avg_spoke_shortcuts": avg_spokes,

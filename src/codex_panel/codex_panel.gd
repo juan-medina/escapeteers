@@ -6,6 +6,7 @@ extends MenuPanel
 
 signal heroes_requested
 signal enemies_requested
+signal bosses_requested
 signal items_requested
 signal events_requested
 signal mechanics_requested
@@ -14,6 +15,8 @@ signal mechanics_requested
 @onready var _heroes_badge: Control = $VBox/ButtonsVBox/Heroes/UnreadBadge
 @onready var _enemies_button: Button = $VBox/ButtonsVBox/Enemies
 @onready var _enemies_badge: Control = $VBox/ButtonsVBox/Enemies/UnreadBadge
+@onready var _bosses_button: Button = $VBox/ButtonsVBox/Bosses
+@onready var _bosses_badge: Control = $VBox/ButtonsVBox/Bosses/UnreadBadge
 @onready var _items_button: Button = $VBox/ButtonsVBox/Items
 @onready var _items_badge: Control = $VBox/ButtonsVBox/Items/UnreadBadge
 @onready var _events_button: Button = $VBox/ButtonsVBox/Events
@@ -39,6 +42,7 @@ func reset_focus_target() -> void:
 func _sync_badges() -> void:
 	_heroes_badge.visible = Codex.has_unread(Codex.Category.HEROES)
 	_enemies_badge.visible = Codex.has_unread(Codex.Category.ENEMIES)
+	_bosses_badge.visible = Codex.has_unread(Codex.Category.BOSSES)
 	_items_badge.visible = Codex.has_unread(Codex.Category.ITEMS)
 	_events_badge.visible = Codex.has_unread(Codex.Category.EVENTS)
 
@@ -51,6 +55,11 @@ func _on_heroes_pressed() -> void:
 func _on_enemies_pressed() -> void:
 	first_focus = _enemies_button
 	enemies_requested.emit()
+
+
+func _on_bosses_pressed() -> void:
+	first_focus = _bosses_button
+	bosses_requested.emit()
 
 
 func _on_items_pressed() -> void:

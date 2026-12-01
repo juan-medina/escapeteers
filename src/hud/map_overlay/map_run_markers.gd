@@ -286,6 +286,38 @@ static func _format_escapee_marker(remaining: int) -> String:
 	return "?" if remaining <= 1 else ("?x%d" % remaining)
 
 
+static func is_active_event_room(plan: WorldPlan, room: Rect2i) -> bool:
+	var active: bool = false
+	if plan != null and plan.is_event_room(room):
+		match plan.room_event_types.get(room, WorldPlan.RoomEventType.NONE):
+			WorldPlan.RoomEventType.CLOSING_SPIKES:
+				var hazard: ClosingSpikeHazard = plan.closing_spike_hazards.get(room, null)
+				active = hazard != null and not hazard.is_cleared
+			WorldPlan.RoomEventType.WAVE_AMBUSH:
+				var ambush: WaveAmbush = plan.wave_ambushes.get(room, null)
+				active = ambush != null and not ambush.is_cleared
+			WorldPlan.RoomEventType.CURSED_OBELISKS:
+				var enc: ObeliskEncounter = plan.obelisk_encounters.get(room, null)
+				active = enc != null and not enc.is_cleared
+			WorldPlan.RoomEventType.RUNE_PLATES:
+				var rune_enc: RunePlateEncounter = plan.rune_encounters.get(room, null)
+				active = rune_enc != null and not rune_enc.is_cleared
+			WorldPlan.RoomEventType.BOSS_LAIR:
+				var boss_enc: BossEncounter = plan.boss_encounters.get(room, null)
+				active = boss_enc != null and not boss_enc.is_cleared
+	return active
+
+
+static func format_room_label(depth: int, active_event: bool, is_boss: bool) -> String:
+	if depth <= 0:
+		return "Start"
+	if is_boss and active_event:
+		return "BOSS Lv.%d" % depth
+	if active_event:
+		return "! Lv.%d" % depth
+	return "Lv.%d" % depth
+
+
 func _update_summary_label() -> void:
 	_summary_label.text = (
 		&"Escapees: %d / %d  |  Fallen: %d  |  Explored: %d%%  |  %s"

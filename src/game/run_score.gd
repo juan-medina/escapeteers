@@ -26,6 +26,7 @@ const SECTION_RECORDS: StringName = &"records"
 const KEY_BEST_SCORE: StringName = &"best_score"
 const POINTS_PER_RESCUED: int = 100
 const POINTS_PER_EXPLORED_PCT: int = 10
+const POINTS_PER_BOSS: int = 500
 const PENALTY_PER_FALLEN: int = -50
 
 var lines: Array[ScoreLine] = []
@@ -65,6 +66,23 @@ static func calculate(stats: RunStats) -> RunScore:
 					"Dungeon Explored",
 					"%d%% x +%d" % [stats.explored_percent, POINTS_PER_EXPLORED_PCT],
 					explored_pts,
+					false,
+				)
+			)
+		)
+	)
+	var boss_pts: int = stats.bosses_defeated * POINTS_PER_BOSS
+	(
+		score
+		. lines
+		. append(
+			(
+				ScoreLine
+				. new(
+					&"bosses_defeated",
+					"Bosses Defeated",
+					"%d x +%d" % [stats.bosses_defeated, POINTS_PER_BOSS],
+					boss_pts,
 					false,
 				)
 			)

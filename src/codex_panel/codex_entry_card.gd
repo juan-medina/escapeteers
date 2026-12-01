@@ -43,6 +43,14 @@ func setup_enemy() -> void:
 	_preview_sprite.sprite_frames = _sprite_frames
 
 
+func setup_boss() -> void:
+	var data: BossData = BossData.get_boss(entry_id)
+	_sprite_frames = data.sprite_frames
+	_display_name = data.name
+	_display_color = data.color
+	_preview_sprite.sprite_frames = _sprite_frames
+
+
 func setup_item(item_name: String, color: Color, frames: SpriteFrames, anim_name: StringName) -> void:
 	_sprite_frames = frames
 	_anim_name = anim_name

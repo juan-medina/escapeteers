@@ -76,6 +76,10 @@ text = "Cursed Obelisks"
 layout_mode = 2
 text = "Rune Plates"
 
+[node name="BossLairBtn" type="Button" parent="Center/Panel/VBox/ColumnsRow/WarpCol"]
+layout_mode = 2
+text = "Boss Lair"
+
 [node name="DeeperBtn" type="Button" parent="Center/Panel/VBox/ColumnsRow/WarpCol" unique_id=1123932972]
 layout_mode = 2
 text = "Deeper (+2)"
@@ -145,6 +149,7 @@ text = "Close (F9)"
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/WarpCol/WaveAmbushBtn" to="." method="_on_warp_wave_ambush_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/WarpCol/ObeliskBtn" to="." method="_on_warp_obelisks_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/WarpCol/RunePlatesBtn" to="." method="_on_warp_rune_plates_pressed"]
+[connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/WarpCol/BossLairBtn" to="." method="_on_warp_boss_lair_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/WarpCol/DeeperBtn" to="." method="_on_warp_deeper_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/SquadCol/AddSquadBtn" to="." method="_on_add_squad_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/SquadCol/LevelUpAllBtn" to="." method="_on_level_up_all_pressed"]
