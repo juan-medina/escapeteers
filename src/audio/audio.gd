@@ -7,6 +7,7 @@ enum MusicTrack {
 	MENU,
 	GAME,
 	EVENT,
+	BOSS,
 }
 
 enum Sfx {
@@ -49,6 +50,8 @@ var _sfx: Array[AudioStreamPlayer] = []
 var _menu_music: AudioStreamPlayer
 var _game_music: AudioStreamPlayer
 var _event_music: AudioStreamPlayer
+var _boss_music: AudioStreamPlayer
+var _music_players: Array[AudioStreamPlayer] = []
 var _current_music: AudioStreamPlayer = null
 var _music_tween: Tween = null
 var _hover: AudioStreamPlayer
@@ -65,9 +68,10 @@ func _ready() -> void:
 	_menu_music = lib.get_node(^"Music/MenuMusic") as AudioStreamPlayer
 	_game_music = lib.get_node(^"Music/GameMusic") as AudioStreamPlayer
 	_event_music = lib.get_node(^"Music/EventMusic") as AudioStreamPlayer
-	(_menu_music.stream as AudioStreamOggVorbis).loop = true
-	(_game_music.stream as AudioStreamOggVorbis).loop = true
-	(_event_music.stream as AudioStreamOggVorbis).loop = true
+	_boss_music = lib.get_node(^"Music/BossMusic") as AudioStreamPlayer
+	_music_players = [_menu_music, _game_music, _event_music, _boss_music]
+	for player: AudioStreamPlayer in _music_players:
+		(player.stream as AudioStreamOggVorbis).loop = true
 	_hover = lib.get_node(^"UI/Hover") as AudioStreamPlayer
 	_click = lib.get_node(^"UI/Click") as AudioStreamPlayer
 	_return = lib.get_node(^"UI/Return") as AudioStreamPlayer
@@ -99,7 +103,7 @@ func set_music_track(track: MusicTrack, fade_duration: float = 0.0) -> void:
 	_music_tween = null
 
 	if target == _current_music and target.playing:
-		for player: AudioStreamPlayer in [_menu_music, _game_music, _event_music]:
+		for player: AudioStreamPlayer in _music_players:
 			if player != target:
 				player.stop()
 				player.volume_db = 0.0
@@ -111,7 +115,7 @@ func set_music_track(track: MusicTrack, fade_duration: float = 0.0) -> void:
 		return
 
 	if fade_duration <= 0.0 or _current_music == null or not _current_music.playing:
-		for player: AudioStreamPlayer in [_menu_music, _game_music, _event_music]:
+		for player: AudioStreamPlayer in _music_players:
 			player.stop()
 			player.volume_db = 0.0
 		target.play()
@@ -119,7 +123,7 @@ func set_music_track(track: MusicTrack, fade_duration: float = 0.0) -> void:
 		return
 
 	var prev: AudioStreamPlayer = _current_music
-	for player: AudioStreamPlayer in [_menu_music, _game_music, _event_music]:
+	for player: AudioStreamPlayer in _music_players:
 		if player != prev and player != target:
 			player.stop()
 			player.volume_db = 0.0
@@ -143,7 +147,7 @@ func stop_music() -> void:
 	if _music_tween != null and _music_tween.is_valid():
 		_music_tween.kill()
 	_music_tween = null
-	for player: AudioStreamPlayer in [_menu_music, _game_music, _event_music]:
+	for player: AudioStreamPlayer in _music_players:
 		player.stop()
 		player.volume_db = 0.0
 	_current_music = null
@@ -161,6 +165,8 @@ func _get_music_player(track: MusicTrack) -> AudioStreamPlayer:
 			return _menu_music
 		MusicTrack.EVENT:
 			return _event_music
+		MusicTrack.BOSS:
+			return _boss_music
 		_:
 			return _game_music
 

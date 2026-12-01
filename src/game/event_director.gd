@@ -296,7 +296,7 @@ func _start_boss_fight(game: Game, room: Rect2i) -> void:
 	_active_boss_room = room
 	_active_event_room = room
 	Audio.play_sfx(Audio.Sfx.EVENT_START)
-	Audio.set_music_track(Audio.MusicTrack.EVENT, EVENT_MUSIC_FADE_IN)
+	Audio.set_music_track(Audio.MusicTrack.BOSS, EVENT_MUSIC_FADE_IN)
 	_fog.set_event_atmosphere(true)
 	trigger_shake(5.0, 0.30)
 
