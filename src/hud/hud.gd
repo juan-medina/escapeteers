@@ -5,6 +5,8 @@ class_name Hud
 extends CanvasLayer
 
 const FILL_SPEED: float = 60.0
+const BOSS_HP_CHASE_RATE: float = 8.0
+const BOSS_HP_MIN_SPEED_RATIO: float = 0.08
 const HINT_AUTO_DISMISS_DELAY: float = 8.0
 const HINT_FADE_DURATION: float = 0.8
 const ROOM_TOAST_FADE_IN: float = 0.18
@@ -37,6 +39,9 @@ var _fallen_pop_tween: Tween = null
 var _last_haste_secs: int = -1
 var _last_fury_secs: int = -1
 var _boss_bar_style: StyleBoxFlat = null
+var _boss_target_hp: float = 0.0
+var _boss_display_hp: float = 0.0
+var _boss_display_max_hp: float = 1.0
 
 @onready var _damage_meter: DamageMeter = $DamageMeter
 @onready var _squad_grid: SquadGrid = $SquadGrid
@@ -122,13 +127,24 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var xp_busy: bool = _step_xp_bar(delta)
+	var boss_busy: bool = _step_boss_bar(delta)
+	if not xp_busy and not boss_busy:
+		set_process(false)
+
+
+func _step_xp_bar(delta: float) -> bool:
+	if _display_xp == _target_xp and _xp_bar.max_value == _display_max_xp:
+		return false
+
 	if _xp_bar.max_value != _display_max_xp:
 		_xp_bar.max_value = _display_max_xp
 
 	var diff: float = _target_xp - _display_xp
+	var busy: bool = true
 	if absf(diff) < 0.2:
 		_display_xp = _target_xp
-		set_process(false)
+		busy = false
 	else:
 		var step: float = maxf(FILL_SPEED * delta, absf(diff) * 8.0 * delta)
 		if diff > 0.0:
@@ -138,6 +154,33 @@ func _process(delta: float) -> void:
 
 	_xp_bar.value = _display_xp
 	_xp_text.text = &"%d / %d" % [int(_display_xp), int(_display_max_xp)]
+	return busy
+
+
+func _step_boss_bar(delta: float) -> bool:
+	if not _boss_bar.visible:
+		return false
+	if _boss_hp_bar.max_value != _boss_display_max_hp:
+		_boss_hp_bar.max_value = _boss_display_max_hp
+
+	var diff: float = _boss_target_hp - _boss_display_hp
+	var snap_eps: float = maxf(0.5, _boss_display_max_hp * 0.0005)
+	if absf(diff) <= snap_eps:
+		if _boss_display_hp != _boss_target_hp:
+			_boss_display_hp = _boss_target_hp
+			_boss_hp_bar.value = _boss_display_hp
+			_boss_hp_label.text = &"%d / %d" % [ceili(_boss_display_hp), roundi(_boss_display_max_hp)]
+		return false
+
+	var step: float = maxf(_boss_display_max_hp * BOSS_HP_MIN_SPEED_RATIO * delta, absf(diff) * BOSS_HP_CHASE_RATE * delta)
+	if diff > 0.0:
+		_boss_display_hp = minf(_boss_target_hp, _boss_display_hp + step)
+	else:
+		_boss_display_hp = maxf(_boss_target_hp, _boss_display_hp - step)
+
+	_boss_hp_bar.value = _boss_display_hp
+	_boss_hp_label.text = &"%d / %d" % [ceili(_boss_display_hp), roundi(_boss_display_max_hp)]
+	return true
 
 
 func update_xp(current_xp: float, xp_required: float, squad_level: int) -> void:
@@ -287,18 +330,28 @@ func set_boss_bar(
 ) -> void:
 	if not active:
 		_boss_bar.visible = false
+		_boss_target_hp = 0.0
+		_boss_display_hp = 0.0
 		return
+
+	var safe_max: float = maxf(1.0, max_hp)
+	var clamped_hp: float = clampf(current_hp, 0.0, safe_max)
+	_boss_display_max_hp = safe_max
+	_boss_target_hp = clamped_hp
+
 	if not boss_name.is_empty():
 		var title: String = "%s Lv.%d" % [boss_name, boss_level] if boss_level > 0 else boss_name
 		_boss_name_label.text = "%s - %s" % [title, boss_role] if not boss_role.is_empty() else title
 		_boss_name_label.add_theme_color_override(&"font_color", accent_color)
 		_boss_bar_style.border_color = accent_color
 		_boss_bar.visible = true
-	var safe_max: float = maxf(1.0, max_hp)
-	var clamped_hp: float = clampf(current_hp, 0.0, safe_max)
-	_boss_hp_bar.max_value = safe_max
-	_boss_hp_bar.value = clamped_hp
-	_boss_hp_label.text = "%d / %d" % [ceili(clamped_hp), roundi(safe_max)]
+		_boss_display_hp = clamped_hp
+		_boss_hp_bar.max_value = safe_max
+		_boss_hp_bar.value = clamped_hp
+		_boss_hp_label.text = &"%d / %d" % [ceili(clamped_hp), roundi(safe_max)]
+		return
+
+	set_process(true)
 
 
 func refresh_map_markers() -> void:
