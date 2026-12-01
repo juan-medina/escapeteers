@@ -124,12 +124,37 @@ func build_spawn_roster(count: int) -> Array[StringName]:
 	var roster: Array[StringName] = []
 	for i: int in range(count):
 		var idx: int = (total_spawned + i) % 5
-		if idx == 1 or idx == 3:
-			roster.append(&"skeleton_archer")
-		elif idx == 4:
-			roster.append(&"lava_slime")
+		if depth >= 7:
+			match idx:
+				0:
+					roster.append(&"hellhound")
+				1:
+					roster.append(&"ghostfire")
+				2:
+					roster.append(&"armored_orc")
+				3:
+					roster.append(&"skeleton_archer")
+				_:
+					roster.append(&"hellbat")
+		elif depth >= 4:
+			match idx:
+				1:
+					roster.append(&"skeleton_archer")
+				2:
+					roster.append(&"hellhound")
+				3:
+					roster.append(&"armored_orc")
+				4:
+					roster.append(&"hellbat")
+				_:
+					roster.append(&"skeleton")
 		else:
-			roster.append(&"skeleton")
+			if idx == 1 or idx == 3:
+				roster.append(&"skeleton_archer")
+			elif idx == 4:
+				roster.append(&"lava_slime")
+			else:
+				roster.append(&"skeleton")
 	return roster
 
 

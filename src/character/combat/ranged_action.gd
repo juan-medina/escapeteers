@@ -103,14 +103,18 @@ func spawn_projectile(user: Character, target: Character) -> Projectile:
 		if user is Hero and enemy != null:
 			(user as Hero).enemy_hit.emit(enemy, applied_damage, false)
 	else:
+		var is_beam: bool = projectile is BeamProjectile
 		var spawn_pos: Vector2 = user.global_position + Vector2(dir_x * 8.0, 0.0)
 		var fire_dir: Vector2 = Vector2(dir_x, 0.0)
 		if locked_fire_direction != Vector2.ZERO:
 			fire_dir = locked_fire_direction
 		elif not requires_horizontal_alignment:
-			var diff: Vector2 = target.global_position - spawn_pos
+			var origin: Vector2 = user.global_position if is_beam else spawn_pos
+			var diff: Vector2 = target.global_position - origin
 			if diff.length_squared() > 0.001:
 				fire_dir = diff.normalized()
+		if is_beam:
+			spawn_pos = user.global_position + fire_dir * 6.0
 		projectile.global_position = spawn_pos
 		projectile.direction = fire_dir
 		projectile.damage = scaled_damage

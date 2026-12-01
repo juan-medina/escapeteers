@@ -30,7 +30,7 @@ The submodule is private: without access, the clone succeeds but `src/data` stay
 
 ### Graphics
 
-#### Tiny RPG Character Asset Pack (Heroes)
+#### Tiny RPG Character Asset Pack (Heroes & Enemies)
 * **Author:** [Zerie](https://zerie.itch.io/)
 * **Source:** [Itch.io](https://zerie.itch.io/tiny-rpg-character-asset-pack)
 * **License:** Paid. Used under a purchased license (personal and commercial use allowed; redistribution and resale prohibited).

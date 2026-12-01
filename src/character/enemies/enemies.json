@@ -113,5 +113,144 @@
 				"range": { "base": 180.0, "growth": 0.0 }
 			}
 		]
+	},
+	"armored_orc": {
+		"id": "armored_orc",
+		"name": "Armored Orc",
+		"role": "Frontline Bruiser",
+		"color": "#7fb069",
+		"description": "A heavy plate-clad brute armed with a spiked mace and iron shield. Holds the frontline against intense knockback.",
+		"behavior": "Advances steadily into the frontline, bracing behind its shield to resist knockback while chaining three mace attacks.",
+		"unlock_hint": "Undiscovered foe. Deeper wings harbor heavier bruisers.",
+		"scene_path": "res://character/enemies/armored_orc/armored_orc.tscn",
+		"health": { "base": 185.0, "growth": 0.11 },
+		"speed": { "base": 44.0, "growth": 0.03 },
+		"detection_range": { "base": 140.0, "growth": 0.0 },
+		"xp": { "base": 24.0, "growth": 0.25 },
+		"skills": [
+			{
+				"name": "Mace Swing",
+				"type": "MELEE",
+				"description": "Alternates heavy mace swings and shield thrusts against frontline heroes.",
+				"amount": { "base": 8.5, "growth": 0.10 },
+				"cooldown": { "base": 1.45, "growth": -0.03 },
+				"range": { "base": 24.0, "growth": 0.0 }
+			},
+			{
+				"name": "Crushing Slam",
+				"type": "MELEE",
+				"description": "Brutal overhead slam that smashes the ground for high burst damage.",
+				"amount": { "base": 15.0, "growth": 0.10 },
+				"cooldown": { "base": 4.2, "growth": -0.04 },
+				"range": { "base": 26.0, "growth": 0.0 },
+				"chance": 0.30
+			},
+			{
+				"name": "Iron Bulwark",
+				"type": "PASSIVE",
+				"description": "Resists 75% of knockback and braces with its shield to hold ground against pushback."
+			}
+		]
+	},
+	"hellhound": {
+		"id": "hellhound",
+		"name": "Hellhound",
+		"role": "Flank Hunter",
+		"color": "#ff595e",
+		"description": "A ferocious cinder-maned beast built for relentless pursuit. Circles wide around vanguards to maul exposed allies.",
+		"behavior": "Sprints wide around frontline melee rings to flank Healers and Ranged heroes from the sides, unless drawn by a Knight's Taunt.",
+		"unlock_hint": "Undiscovered foe. Faster packs prowl beyond the central halls.",
+		"scene_path": "res://character/enemies/hellhound/hellhound.tscn",
+		"health": { "base": 70.0, "growth": 0.11 },
+		"speed": { "base": 96.0, "growth": 0.03 },
+		"detection_range": { "base": 165.0, "growth": 0.0 },
+		"xp": { "base": 17.0, "growth": 0.25 },
+		"skills": [
+			{
+				"name": "Infernal Bite",
+				"type": "MELEE",
+				"description": "Rapid lunging bite targeting exposed backline allies.",
+				"amount": { "base": 8.5, "growth": 0.11 },
+				"cooldown": { "base": 0.95, "growth": -0.03 },
+				"range": { "base": 22.0, "growth": 0.0 }
+			},
+			{
+				"name": "Rending Pounce",
+				"type": "MELEE",
+				"description": "Ferocious claw pounce dealing heavy burst damage.",
+				"amount": { "base": 16.0, "growth": 0.11 },
+				"cooldown": { "base": 3.2, "growth": -0.05 },
+				"range": { "base": 24.0, "growth": 0.0 },
+				"chance": 0.35
+			}
+		]
+	},
+	"hellbat": {
+		"id": "hellbat",
+		"name": "Hellbat",
+		"role": "Flying Swarmer",
+		"color": "#e04f5f",
+		"description": "A fragile, swift-winged cavern fiend that hunts in erratic swarms above dungeon floor hazards.",
+		"behavior": "Weaves swiftly through the air in packs and glides right over floor spikes unharmed.",
+		"unlock_hint": "Undiscovered foe. Listen for leathery wings in dungeon chambers.",
+		"scene_path": "res://character/enemies/hellbat/hellbat.tscn",
+		"health": { "base": 45.0, "growth": 0.10 },
+		"speed": { "base": 92.0, "growth": 0.03 },
+		"detection_range": { "base": 155.0, "growth": 0.0 },
+		"xp": { "base": 12.0, "growth": 0.25 },
+		"skills": [
+			{
+				"name": "Fang Swoop",
+				"type": "MELEE",
+				"description": "Swift diving bite from a fragile airborne swarmer.",
+				"amount": { "base": 6.5, "growth": 0.11 },
+				"cooldown": { "base": 0.90, "growth": -0.03 },
+				"range": { "base": 20.0, "growth": 0.0 }
+			},
+			{
+				"name": "Wing Buffet",
+				"type": "MELEE",
+				"description": "Blazing double-wing strike dealing sharp burst damage.",
+				"amount": { "base": 12.0, "growth": 0.11 },
+				"cooldown": { "base": 3.0, "growth": -0.05 },
+				"range": { "base": 22.0, "growth": 0.0 },
+				"chance": 0.30
+			},
+			{
+				"name": "Flying",
+				"type": "PASSIVE",
+				"description": "Glides safely above active floor spikes to pressure moving squads."
+			}
+		]
+	},
+	"ghostfire": {
+		"id": "ghostfire",
+		"name": "Ghostfire",
+		"role": "Flying Ranged",
+		"color": "#ff9f43",
+		"description": "A floating ember skull that hovers above floor traps and sears corridors with piercing beams.",
+		"behavior": "Hovers over floor traps and kites away from heroes, locking a short warning line before unleashing a piercing beam.",
+		"unlock_hint": "Undiscovered foe. Haunted outer wings glow with floating embers.",
+		"scene_path": "res://character/enemies/ghostfire/ghostfire.tscn",
+		"health": { "base": 60.0, "growth": 0.11 },
+		"speed": { "base": 52.0, "growth": 0.03 },
+		"detection_range": { "base": 155.0, "growth": 0.0 },
+		"xp": { "base": 20.0, "growth": 0.25 },
+		"skills": [
+			{
+				"name": "Spectral Beam",
+				"type": "RANGED",
+				"description": "Short telegraphed energy beam that pierces up to 2 heroes along a narrow line.",
+				"amount": { "base": 4.5, "growth": 0.10 },
+				"cooldown": { "base": 2.4, "growth": -0.03 },
+				"range": { "base": 105.0, "growth": 0.0 },
+				"min_range": 30.0
+			},
+			{
+				"name": "Flying",
+				"type": "PASSIVE",
+				"description": "Floats over floor spikes while repositioning between beam volleys."
+			}
+		]
 	}
 }

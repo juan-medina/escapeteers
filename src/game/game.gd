@@ -53,9 +53,14 @@ const LAVA_SLIME_SCENE: PackedScene = preload("res://character/enemies/lava_slim
 const SKELETON_SCENE: PackedScene = preload("res://character/enemies/skeleton/skeleton.tscn")
 const SKELETON_ARCHER_SCENE: PackedScene = preload("res://character/enemies/skeleton_archer/skeleton_archer.tscn")
 const NECROMANCER_SCENE: PackedScene = preload("res://character/enemies/necromancer/necromancer.tscn")
+const ARMORED_ORC_SCENE: PackedScene = preload("res://character/enemies/armored_orc/armored_orc.tscn")
+const HELLHOUND_SCENE: PackedScene = preload("res://character/enemies/hellhound/hellhound.tscn")
+const HELLBAT_SCENE: PackedScene = preload("res://character/enemies/hellbat/hellbat.tscn")
+const GHOSTFIRE_SCENE: PackedScene = preload("res://character/enemies/ghostfire/ghostfire.tscn")
 const ARROW_SCENE: PackedScene = preload("res://projectile/arrow/arrow.tscn")
 const BONE_ARROW_SCENE: PackedScene = preload("res://projectile/bone_arrow/bone_arrow.tscn")
 const LAVA_SPIKE_SCENE: PackedScene = preload("res://projectile/lava_spike/lava_spike.tscn")
+const GHOSTFIRE_BEAM_SCENE: PackedScene = preload("res://projectile/ghostfire_beam/ghostfire_beam.tscn")
 const ICE_SCENE: PackedScene = preload("res://projectile/ice/ice.tscn")
 const HEAL_EFFECT_SCENE: PackedScene = preload("res://projectile/heal/heal_effect.tscn")
 const SMITE_EFFECT_SCENE: PackedScene = preload("res://projectile/smite/smite_effect.tscn")
@@ -153,12 +158,16 @@ func _ready() -> void:
 	_entity_pool.prewarm(SKELETON_SCENE, 30)
 	_entity_pool.prewarm(SKELETON_ARCHER_SCENE, 15)
 	_entity_pool.prewarm(NECROMANCER_SCENE, 10)
+	_entity_pool.prewarm(ARMORED_ORC_SCENE, 15)
+	_entity_pool.prewarm(HELLHOUND_SCENE, 20)
+	_entity_pool.prewarm(HELLBAT_SCENE, 25)
+	_entity_pool.prewarm(GHOSTFIRE_SCENE, 15)
 	_projectile_pool.setup(_projectiles)
 	Projectile.set_pool(_projectile_pool)
 	_projectile_pool.prewarm(ARROW_SCENE, 30)
 	_projectile_pool.prewarm(BONE_ARROW_SCENE, 30)
 	_projectile_pool.prewarm(LAVA_SPIKE_SCENE, 20)
-	for scene: PackedScene in [ICE_SCENE, HEAL_EFFECT_SCENE, SMITE_EFFECT_SCENE, SUMMON_PENTAGRAM_SCENE]:
+	for scene: PackedScene in [ICE_SCENE, HEAL_EFFECT_SCENE, SMITE_EFFECT_SCENE, SUMMON_PENTAGRAM_SCENE, GHOSTFIRE_BEAM_SCENE]:
 		_projectile_pool.prewarm(scene, 15)
 	_spawn_initial_characters()
 	_check_recruitment()
@@ -433,7 +442,7 @@ func _spawn_enemy_at(
 	var enemy_scene: PackedScene = forced_scene
 	if enemy_scene == null:
 		if is_patrol:
-			enemy_scene = PatrolManager.pick_enemy_scene(_map.plan.get_room_archetype(room), LAVA_SLIME_SCENE, SKELETON_SCENE, SKELETON_ARCHER_SCENE)
+			enemy_scene = get_enemy_scene(PatrolManager.pick_enemy_id(_map.plan.get_room_archetype(room)))
 		else:
 			enemy_scene = _pick_enemy_scene_for_room(room, depth)
 	var enemy: Enemy = _entity_pool.acquire(enemy_scene) as Enemy
@@ -533,10 +542,35 @@ static func _compare_evict_candidate_desc(a: EvictCandidate, b: EvictCandidate) 
 	return a.dist_sq > b.dist_sq
 
 
+static func get_enemy_scene(id: StringName) -> PackedScene:
+	match id:
+		&"lava_slime":
+			return LAVA_SLIME_SCENE
+		&"skeleton_archer":
+			return SKELETON_ARCHER_SCENE
+		&"necromancer":
+			return NECROMANCER_SCENE
+		&"armored_orc":
+			return ARMORED_ORC_SCENE
+		&"hellhound":
+			return HELLHOUND_SCENE
+		&"hellbat":
+			return HELLBAT_SCENE
+		&"ghostfire":
+			return GHOSTFIRE_SCENE
+		_:
+			return SKELETON_SCENE
+
+
 func _pick_enemy_scene_for_room(room: Rect2i, depth: int) -> PackedScene:
 	var archetype: WorldPlan.RoomArchetype = _map.plan.get_room_archetype(room)
 	var result: PackedScene = LAVA_SLIME_SCENE
 	match archetype:
+		WorldPlan.RoomArchetype.SLIME_PIT:
+			if depth >= 7 and randf() < 0.20:
+				result = HELLBAT_SCENE
+			else:
+				result = LAVA_SLIME_SCENE
 		WorldPlan.RoomArchetype.BONE_SWARM:
 			result = SKELETON_SCENE
 		WorldPlan.RoomArchetype.ARCHER_GARRISON:
@@ -549,6 +583,30 @@ func _pick_enemy_scene_for_room(room: Rect2i, depth: int) -> PackedScene:
 				result = NECROMANCER_SCENE
 			else:
 				result = SKELETON_ARCHER_SCENE if randf() < 0.35 else SKELETON_SCENE
+		WorldPlan.RoomArchetype.ORC_BARRACKS:
+			if randf() < 0.40:
+				result = ARMORED_ORC_SCENE
+			elif depth >= 7 and randf() < 0.25:
+				result = GHOSTFIRE_SCENE
+			else:
+				result = SKELETON_ARCHER_SCENE if randf() < 0.55 else SKELETON_SCENE
+		WorldPlan.RoomArchetype.HOUND_KENNEL:
+			if randf() < 0.70:
+				result = HELLHOUND_SCENE
+			else:
+				result = ARMORED_ORC_SCENE if randf() < 0.45 else SKELETON_SCENE
+		WorldPlan.RoomArchetype.BAT_ROOST:
+			if randf() < 0.75:
+				result = HELLBAT_SCENE
+			elif depth >= 4 and randf() < 0.50:
+				result = HELLHOUND_SCENE
+			else:
+				result = LAVA_SLIME_SCENE
+		WorldPlan.RoomArchetype.GHOSTFIRE_SANCTUM:
+			if randf() < 0.45:
+				result = GHOSTFIRE_SCENE
+			else:
+				result = HELLBAT_SCENE if randf() < 0.60 else SKELETON_SCENE
 	return result
 
 
@@ -903,6 +961,8 @@ func _update_spike_hazards(delta: float) -> void:
 
 func _check_character_spike(character: Character, is_enemy: bool = false) -> float:
 	if not is_enemy and Hero.god_mode:
+		return 0.0
+	if is_enemy and (character as Enemy).is_flying:
 		return 0.0
 	if _spike_hit_cooldowns.has(character):
 		return 0.0

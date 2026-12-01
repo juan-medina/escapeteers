@@ -38,6 +38,14 @@ static func get_archetype_title(archetype: WorldPlan.RoomArchetype) -> StringNam
 			title = &"Archer Garrison"
 		WorldPlan.RoomArchetype.NECRO_CRYPT:
 			title = &"Necro Crypt"
+		WorldPlan.RoomArchetype.ORC_BARRACKS:
+			title = &"Orc Barracks"
+		WorldPlan.RoomArchetype.HOUND_KENNEL:
+			title = &"Hound Kennel"
+		WorldPlan.RoomArchetype.BAT_ROOST:
+			title = &"Bat Roost"
+		WorldPlan.RoomArchetype.GHOSTFIRE_SANCTUM:
+			title = &"Ghostfire Sanctum"
 	return title
 
 

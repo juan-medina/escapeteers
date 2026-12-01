@@ -12,7 +12,7 @@ License: MIT License.
 
 [color=#ffffff][b]GRAPHICS[/b][/color]
 
-[color=#ffffff][b]Tiny RPG Character Asset Pack (Heroes)[/b][/color]
+[color=#ffffff][b]Tiny RPG Character Asset Pack (Heroes & Enemies)[/b][/color]
 Author: [url=https://zerie.itch.io/]Zerie[/url]
 Source: [url=https://zerie.itch.io/tiny-rpg-character-asset-pack]Itch.io[/url]
 License: Paid. Personal & commercial use allowed; redistribution and resale prohibited.

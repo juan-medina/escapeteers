@@ -9,6 +9,10 @@ const ARCHETYPE_NAMES: Dictionary[int, StringName] = {
 	WorldPlan.RoomArchetype.BONE_SWARM: &"BONE_SWARM",
 	WorldPlan.RoomArchetype.ARCHER_GARRISON: &"ARCHER_GARRISON",
 	WorldPlan.RoomArchetype.NECRO_CRYPT: &"NECRO_CRYPT",
+	WorldPlan.RoomArchetype.ORC_BARRACKS: &"ORC_BARRACKS",
+	WorldPlan.RoomArchetype.HOUND_KENNEL: &"HOUND_KENNEL",
+	WorldPlan.RoomArchetype.BAT_ROOST: &"BAT_ROOST",
+	WorldPlan.RoomArchetype.GHOSTFIRE_SANCTUM: &"GHOSTFIRE_SANCTUM",
 }
 const EVENT_TYPE_NAMES: Dictionary[int, StringName] = {
 	WorldPlan.RoomEventType.CLOSING_SPIKES: &"BLOOD_SPIKES",

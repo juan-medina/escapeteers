@@ -9,6 +9,7 @@ const DEFAULT_LOCKED_HINT: StringName = &"Undiscovered entry. Keep exploring the
 
 @onready var _name_label: Label = $Margin/VBox/HeaderRow/NameLabel
 @onready var _tag_label: Label = $Margin/VBox/HeaderRow/TagLabel
+@onready var _stats_label: Label = $Margin/VBox/HeaderRow/StatsLabel
 @onready var _overview_label: Label = $Margin/VBox/OverviewLabel
 @onready var _behavior_row: HBoxContainer = $Margin/VBox/BehaviorRow
 @onready var _behavior_name_label: Label = $Margin/VBox/BehaviorRow/BehaviorNameLabel
@@ -28,6 +29,7 @@ func show_hero(hero_data: HeroData) -> void:
 	_tag_label.text = "[%s]" % HeroSelectCard.ROLE_NAMES[hero_data.role]
 	_tag_label.add_theme_color_override(&"font_color", HeroSelectCard.ROLE_COLORS[hero_data.role])
 	_tag_label.visible = true
+	_stats_label.visible = false
 
 	var overview: String = hero_data.codex if not hero_data.codex.is_empty() else hero_data.description
 	_overview_label.text = overview
@@ -53,6 +55,10 @@ func show_enemy(enemy_data: EnemyData) -> void:
 	_tag_label.text = "[%s]" % enemy_data.role
 	_tag_label.add_theme_color_override(&"font_color", enemy_data.color)
 	_tag_label.visible = not enemy_data.role.is_empty()
+	_stats_label.text = (
+		"HP %d  |  SPD %d  |  XP %d" % [roundi(enemy_data.get_health(1)), roundi(enemy_data.get_speed(1)), roundi(enemy_data.get_xp(1))]
+	)
+	_stats_label.visible = true
 
 	_overview_label.text = enemy_data.description
 	_overview_label.visible = not enemy_data.description.is_empty()
@@ -75,6 +81,7 @@ func show_item(item: Dictionary) -> void:
 	_tag_label.text = "[%s]" % tag
 	_tag_label.add_theme_color_override(&"font_color", item_color)
 	_tag_label.visible = not tag.is_empty()
+	_stats_label.visible = false
 
 	var desc: String = CharacterData._str_val(item, &"description")
 	_overview_label.text = desc
@@ -109,6 +116,7 @@ func show_event(event_data: Dictionary) -> void:
 	_tag_label.text = "[%s]" % tag
 	_tag_label.add_theme_color_override(&"font_color", event_color)
 	_tag_label.visible = not tag.is_empty()
+	_stats_label.visible = false
 
 	var desc: String = CharacterData._str_val(event_data, &"description")
 	_overview_label.text = desc
@@ -135,6 +143,7 @@ func show_locked(hint: String) -> void:
 	_name_label.text = &"???"
 	_name_label.add_theme_color_override(&"font_color", LOCKED_TITLE_COLOR)
 	_tag_label.visible = false
+	_stats_label.visible = false
 	_overview_label.text = hint if not hint.is_empty() else String(DEFAULT_LOCKED_HINT)
 	_overview_label.visible = true
 	_behavior_row.visible = false

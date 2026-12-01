@@ -19,6 +19,7 @@ var heavy_burn_dps: float = 0.0
 var burn_duration: float = 0.0
 var heavy_burn_duration: float = 0.0
 var hit_effect_scene: PackedScene = null
+var has_three_melee_anims: bool = false
 
 var fast_attacks_done: int = 0
 var current_is_heavy: bool = false
@@ -61,10 +62,13 @@ func execute(user: Character, target: Character) -> void:
 	if current_is_heavy:
 		heavy_cooldown_timer = heavy_cooldown
 		fast_attacks_done = 0
-		user.play(Character.ANIM_ATTACK_MELEE2)
+		user.play(Character.ANIM_ATTACK_MELEE3 if has_three_melee_anims else Character.ANIM_ATTACK_MELEE2)
 	else:
+		var anim_name: StringName = (
+			Character.ANIM_ATTACK_MELEE2 if (has_three_melee_anims and (fast_attacks_done % 2) == 1) else Character.ANIM_ATTACK_MELEE1
+		)
 		fast_attacks_done += 1
-		user.play(Character.ANIM_ATTACK_MELEE1)
+		user.play(anim_name)
 
 
 func apply_hit(user: Character, target: Character) -> bool:

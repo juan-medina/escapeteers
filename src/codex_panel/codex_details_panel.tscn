@@ -39,6 +39,14 @@ layout_mode = 2
 mouse_filter = 2
 text = "[Melee]"
 
+[node name="StatsLabel" type="Label" parent="Margin/VBox/HeaderRow"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.92, 1)
+horizontal_alignment = 2
+
 [node name="OverviewLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
 mouse_filter = 2

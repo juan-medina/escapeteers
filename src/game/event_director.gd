@@ -672,15 +672,7 @@ static func get_codex_id(event_type: WorldPlan.RoomEventType) -> StringName:
 
 
 static func _scene_for_enemy_id(enemy_id: StringName) -> PackedScene:
-	match enemy_id:
-		&"lava_slime":
-			return Game.LAVA_SLIME_SCENE
-		&"skeleton_archer":
-			return Game.SKELETON_ARCHER_SCENE
-		&"necromancer":
-			return Game.NECROMANCER_SCENE
-		_:
-			return Game.SKELETON_SCENE
+	return Game.get_enemy_scene(enemy_id)
 
 
 func trigger_shake(strength: float, duration: float) -> void:

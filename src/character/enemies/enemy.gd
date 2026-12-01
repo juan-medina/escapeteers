@@ -60,6 +60,12 @@ var can_summon: bool = false
 var summon_range: float = 180.0
 var summon_count: int = 2
 var kite_distance: float = 0.0
+var is_flying: bool = false
+var knockback_resistance: float = 0.0
+var has_three_melee_anims: bool = false
+var telegraph_color: Color = TELEGRAPH_COLOR
+var telegraph_locked_color: Color = TELEGRAPH_LOCKED_COLOR
+var telegraph_lock_time: float = TELEGRAPH_LOCK_TIME
 var is_minion: bool = false
 var is_patrol_respawn: bool = false
 var stay_in_home_room: bool = false
@@ -120,6 +126,8 @@ func _ready() -> void:
 
 	hurtbox.setup(self, ENEMY_HURTBOX_RADIUS, Vector2.ZERO, 128)
 	_status_vfx.head_y = _health_bar.position.y + 3.0
+	if is_flying:
+		_status_vfx.feet_y = 2.0
 	_status_vfx.set_on_screen(is_on_screen)
 
 	set_process(false)
@@ -387,8 +395,9 @@ func apply_knockback(force: Vector2) -> void:
 	if is_dead or not visible:
 		return
 	_set_sleeping(false)
-	_knockback_velocity = force
-	_status_vfx.trigger_knockback(force)
+	var effective_force: Vector2 = force * clampf(1.0 - knockback_resistance, 0.0, 1.0)
+	_knockback_velocity = effective_force
+	_status_vfx.trigger_knockback(effective_force)
 
 
 func apply_slow(factor: float, duration: float) -> void:
@@ -610,15 +619,19 @@ func _process_chase(delta: float) -> void:
 			update_visuals(Vector2.ZERO)
 		return
 
-	var chase_goal: Vector2 = (
-		_clamp_to_home_room(target.global_position) if (stay_in_home_room and home_room != Rect2i() and map != null) else target.global_position
-	)
+	var chase_goal: Vector2 = _get_chase_goal(delta)
 	var waypoint: Vector2 = _navigator.get_next_waypoint(self, chase_goal, map, delta)
 	var move_vec: Vector2 = (waypoint - global_position).normalized()
 	velocity = (move_vec * speed * _slow_multiplier) + push_vel
 	move_and_slide()
 	_enforce_home_room_bounds()
 	update_visuals(velocity * delta)
+
+
+func _get_chase_goal(_delta: float) -> Vector2:
+	if stay_in_home_room and home_room != Rect2i() and map != null:
+		return _clamp_to_home_room(target.global_position)
+	return target.global_position
 
 
 func _clamp_to_home_room(pos: Vector2) -> Vector2:
@@ -786,6 +799,7 @@ func _refresh_actions() -> void:
 			melee.heavy_damage = melee2_damage
 			melee.heavy_cooldown = melee2_cooldown
 			melee.heavy_chance = melee2_chance
+			melee.has_three_melee_anims = has_three_melee_anims
 			melee.leash_distance = 0.0
 		elif action is RangedAction:
 			var ranged: RangedAction = action as RangedAction
@@ -799,9 +813,9 @@ func _refresh_actions() -> void:
 			ranged.check_line_of_sight = true
 			ranged.leash_distance = 0.0
 			ranged.show_telegraph = true
-			ranged.telegraph_color = TELEGRAPH_COLOR
-			ranged.telegraph_locked_color = TELEGRAPH_LOCKED_COLOR
-			ranged.telegraph_lock_time = TELEGRAPH_LOCK_TIME
+			ranged.telegraph_color = telegraph_color
+			ranged.telegraph_locked_color = telegraph_locked_color
+			ranged.telegraph_lock_time = telegraph_lock_time
 		elif action is SummonAction:
 			var summon: SummonAction = action as SummonAction
 			summon.range_distance = summon_range

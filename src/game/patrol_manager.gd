@@ -150,21 +150,24 @@ static func is_room_offscreen(map: Map, room: Rect2i, camera_pos: Vector2) -> bo
 	return not guard_rect.has_point(camera_pos)
 
 
-static func pick_enemy_scene(
-	archetype: WorldPlan.RoomArchetype,
-	slime_scene: PackedScene,
-	skeleton_scene: PackedScene,
-	archer_scene: PackedScene,
-) -> PackedScene:
-	var result: PackedScene = skeleton_scene
+static func pick_enemy_id(archetype: WorldPlan.RoomArchetype) -> StringName:
 	match archetype:
 		WorldPlan.RoomArchetype.SLIME_PIT:
-			result = skeleton_scene if randf() < 0.65 else slime_scene
+			return &"skeleton" if randf() < 0.65 else &"lava_slime"
 		WorldPlan.RoomArchetype.ARCHER_GARRISON:
-			result = archer_scene if randf() < 0.55 else skeleton_scene
+			return &"skeleton_archer" if randf() < 0.55 else &"skeleton"
 		WorldPlan.RoomArchetype.NECRO_CRYPT:
-			result = archer_scene if randf() < 0.30 else skeleton_scene
-	return result
+			return &"skeleton_archer" if randf() < 0.30 else &"skeleton"
+		WorldPlan.RoomArchetype.ORC_BARRACKS:
+			return &"armored_orc" if randf() < 0.45 else &"skeleton_archer"
+		WorldPlan.RoomArchetype.HOUND_KENNEL:
+			return &"hellhound" if randf() < 0.65 else &"skeleton"
+		WorldPlan.RoomArchetype.BAT_ROOST:
+			return &"hellbat" if randf() < 0.70 else &"hellhound"
+		WorldPlan.RoomArchetype.GHOSTFIRE_SANCTUM:
+			return &"ghostfire" if randf() < 0.50 else &"hellbat"
+		_:
+			return &"skeleton"
 
 
 static func _compare_room_candidate_asc(a: RoomCandidate, b: RoomCandidate) -> bool:

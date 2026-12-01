@@ -197,17 +197,63 @@ func build_wave_roster(wave_idx: int) -> Array[StringName]:
 	if wave_idx == 1:
 		var count: int = maxi(4, roundi(float(base_quota) * 0.55))
 		for i: int in range(count):
-			roster.append(&"lava_slime" if (i % 4 == 3) else &"skeleton")
+			if depth >= 7:
+				var mod7: int = i % 4
+				if mod7 == 0:
+					roster.append(&"hellbat")
+				elif mod7 == 1:
+					roster.append(&"hellhound")
+				elif mod7 == 2:
+					roster.append(&"armored_orc")
+				else:
+					roster.append(&"lava_slime")
+			elif depth >= 4:
+				var mod4: int = i % 4
+				if mod4 == 1:
+					roster.append(&"hellhound")
+				elif mod4 == 2:
+					roster.append(&"armored_orc")
+				elif mod4 == 3:
+					roster.append(&"lava_slime")
+				else:
+					roster.append(&"skeleton")
+			else:
+				roster.append(&"lava_slime" if (i % 4 == 3) else &"skeleton")
 	elif wave_idx == 2:
 		var count: int = maxi(7, roundi(float(base_quota) * 1.05))
 		for i: int in range(count):
 			var mod: int = i % 5
-			if mod == 1 or mod == 3:
-				roster.append(&"skeleton_archer")
-			elif mod == 4:
-				roster.append(&"lava_slime")
+			if depth >= 7:
+				match mod:
+					0:
+						roster.append(&"hellhound")
+					1:
+						roster.append(&"ghostfire")
+					2:
+						roster.append(&"armored_orc")
+					3:
+						roster.append(&"skeleton_archer")
+					_:
+						roster.append(&"hellbat")
+			elif depth >= 4:
+				match mod:
+					1:
+						roster.append(&"skeleton_archer")
+					2:
+						roster.append(&"hellhound")
+					3:
+						roster.append(&"armored_orc")
+					4:
+						roster.append(&"lava_slime")
+					_:
+						roster.append(&"skeleton")
 			else:
-				roster.append(&"skeleton")
+				if mod == 1 or mod == 3:
+					roster.append(&"skeleton_archer")
+				elif mod == 4:
+					roster.append(&"lava_slime")
+				else:
+					roster.append(&"skeleton")
 	else:
 		# Double the normal NECRO_CRYPT summoner count (1->2 at depth<=6, 2->4 at depth>=7).
 		var necro_count: int = 2 if depth <= 6 else 4
@@ -215,7 +261,24 @@ func build_wave_roster(wave_idx: int) -> Array[StringName]:
 			roster.append(&"necromancer")
 		var escort_count: int = maxi(4, roundi(float(base_quota) * 0.50))
 		for j: int in range(escort_count):
-			roster.append(&"skeleton_archer" if (j % 3 == 1) else &"skeleton")
+			if depth >= 7:
+				var mod_e: int = j % 3
+				if mod_e == 0:
+					roster.append(&"armored_orc")
+				elif mod_e == 1:
+					roster.append(&"ghostfire")
+				else:
+					roster.append(&"hellhound")
+			elif depth >= 4:
+				var mod_e4: int = j % 3
+				if mod_e4 == 1:
+					roster.append(&"skeleton_archer")
+				elif mod_e4 == 2:
+					roster.append(&"hellhound")
+				else:
+					roster.append(&"skeleton")
+			else:
+				roster.append(&"skeleton_archer" if (j % 3 == 1) else &"skeleton")
 	return roster
 
 

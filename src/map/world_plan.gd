@@ -9,6 +9,10 @@ enum RoomArchetype {
 	BONE_SWARM,
 	ARCHER_GARRISON,
 	NECRO_CRYPT,
+	ORC_BARRACKS,
+	HOUND_KENNEL,
+	BAT_ROOST,
+	GHOSTFIRE_SANCTUM,
 }
 
 enum KeyColor {
@@ -257,6 +261,10 @@ func get_room_archetype(room: Rect2i) -> RoomArchetype:
 	return RoomArchetype.SLIME_PIT
 
 
+func _get_room_sector(room: Rect2i) -> int:
+	return _room_sectors.get(room, 0)
+
+
 func is_event_room(room: Rect2i) -> bool:
 	return room_event_types.get(room, RoomEventType.NONE) != RoomEventType.NONE
 
@@ -303,24 +311,39 @@ func _color_room_graph() -> void:
 		RoomArchetype.BONE_SWARM,
 		RoomArchetype.ARCHER_GARRISON,
 		RoomArchetype.NECRO_CRYPT,
+		RoomArchetype.ORC_BARRACKS,
+		RoomArchetype.HOUND_KENNEL,
+		RoomArchetype.BAT_ROOST,
+		RoomArchetype.GHOSTFIRE_SANCTUM,
 	]
 	var necro_at_depth: Dictionary[int, int] = {}
 	for room: Rect2i in rooms:
 		if _room_archetypes.has(room):
 			continue
 		var depth: int = get_room_depth(room)
+		var sector: int = _get_room_sector(room)
 		var forbidden: Array[RoomArchetype] = _get_neighbor_archetypes(room)
 		var candidates: Array[RoomArchetype] = []
 		for color: RoomArchetype in all_colors:
+			if _get_archetype_weight_for_sector(color, sector) <= 0:
+				continue
 			if depth <= 1 and color == RoomArchetype.NECRO_CRYPT:
 				continue
 			if not forbidden.has(color):
 				candidates.append(color)
 		if candidates.is_empty():
+			for color: RoomArchetype in all_colors:
+				if _get_archetype_weight_for_sector(color, sector) <= 0:
+					continue
+				if depth <= 1 and color == RoomArchetype.NECRO_CRYPT:
+					continue
+				candidates.append(color)
+		if candidates.is_empty():
 			candidates.append_array(all_colors)
 		var needs_necro: bool = not necro_at_depth.has(depth)
-		var chosen: RoomArchetype = _pick_weighted_archetype(candidates, depth, needs_necro)
+		var chosen: RoomArchetype = _pick_weighted_archetype(candidates, depth, sector, needs_necro)
 		_room_archetypes[room] = chosen
+		_apply_archetype_quota_multiplier(room, chosen)
 		if chosen == RoomArchetype.NECRO_CRYPT:
 			necro_at_depth[depth] = (necro_at_depth[depth] + 1) if necro_at_depth.has(depth) else 1
 
@@ -340,30 +363,123 @@ func _get_neighbor_archetypes(room: Rect2i) -> Array[RoomArchetype]:
 	return used
 
 
-func _pick_weighted_archetype(candidates: Array[RoomArchetype], depth: int, needs_necro: bool) -> RoomArchetype:
+func _pick_weighted_archetype(candidates: Array[RoomArchetype], depth: int, sector: int, needs_necro: bool) -> RoomArchetype:
 	if depth >= 2 and needs_necro and candidates.has(RoomArchetype.NECRO_CRYPT):
 		return RoomArchetype.NECRO_CRYPT
 	var total_weight: int = 0
 	for c: RoomArchetype in candidates:
-		total_weight += _get_archetype_weight(c)
+		total_weight += _get_archetype_weight_for_sector(c, sector)
 	var roll: int = _rng.randi_range(1, maxi(1, total_weight))
 	var accum: int = 0
 	var chosen: RoomArchetype = candidates[0]
 	for c: RoomArchetype in candidates:
-		accum += _get_archetype_weight(c)
+		accum += _get_archetype_weight_for_sector(c, sector)
 		if roll <= accum:
 			chosen = c
 			break
 	return chosen
 
 
-static func _get_archetype_weight(archetype: RoomArchetype) -> int:
-	var weight: int = 25
-	if archetype == RoomArchetype.NECRO_CRYPT:
-		weight = 35
-	elif archetype == RoomArchetype.SLIME_PIT:
-		weight = 15
-	return weight
+func _apply_archetype_quota_multiplier(room: Rect2i, archetype: RoomArchetype) -> void:
+	var base_quota: int = get_room_enemy_quota(room)
+	var mult: float = 1.0
+	match archetype:
+		RoomArchetype.ORC_BARRACKS:
+			mult = 0.65
+		RoomArchetype.GHOSTFIRE_SANCTUM:
+			mult = 0.70
+		RoomArchetype.HOUND_KENNEL:
+			mult = 0.95
+		RoomArchetype.BAT_ROOST:
+			mult = 1.25
+	if not is_equal_approx(mult, 1.0):
+		_room_enemy_quotas[room] = clampi(roundi(float(base_quota) * mult), 4, 60)
+
+
+static func _get_archetype_weight_for_sector(archetype: RoomArchetype, sector: int) -> int:
+	match sector:
+		0:
+			match archetype:
+				RoomArchetype.SLIME_PIT:
+					return 20
+				RoomArchetype.BONE_SWARM:
+					return 25
+				RoomArchetype.ARCHER_GARRISON:
+					return 20
+				RoomArchetype.NECRO_CRYPT:
+					return 20
+				RoomArchetype.BAT_ROOST:
+					return 20
+				_:
+					return 0
+		1:
+			match archetype:
+				RoomArchetype.ORC_BARRACKS:
+					return 25
+				RoomArchetype.HOUND_KENNEL:
+					return 25
+				RoomArchetype.BONE_SWARM:
+					return 15
+				RoomArchetype.ARCHER_GARRISON:
+					return 15
+				RoomArchetype.NECRO_CRYPT:
+					return 25
+				RoomArchetype.SLIME_PIT:
+					return 10
+				RoomArchetype.BAT_ROOST:
+					return 15
+				_:
+					return 0
+		2:
+			match archetype:
+				RoomArchetype.GHOSTFIRE_SANCTUM:
+					return 25
+				RoomArchetype.HOUND_KENNEL:
+					return 20
+				RoomArchetype.BAT_ROOST:
+					return 20
+				RoomArchetype.NECRO_CRYPT:
+					return 25
+				RoomArchetype.ORC_BARRACKS:
+					return 15
+				RoomArchetype.ARCHER_GARRISON:
+					return 12
+				RoomArchetype.SLIME_PIT:
+					return 10
+				_:
+					return 8
+		3:
+			match archetype:
+				RoomArchetype.GHOSTFIRE_SANCTUM:
+					return 25
+				RoomArchetype.ORC_BARRACKS:
+					return 22
+				RoomArchetype.NECRO_CRYPT:
+					return 25
+				RoomArchetype.HOUND_KENNEL:
+					return 20
+				RoomArchetype.BAT_ROOST:
+					return 15
+				RoomArchetype.ARCHER_GARRISON:
+					return 12
+				_:
+					return 8
+		_:
+			match archetype:
+				RoomArchetype.GHOSTFIRE_SANCTUM:
+					return 24
+				RoomArchetype.ORC_BARRACKS:
+					return 24
+				RoomArchetype.HOUND_KENNEL:
+					return 20
+				RoomArchetype.BAT_ROOST:
+					return 18
+				RoomArchetype.NECRO_CRYPT:
+					return 24
+				RoomArchetype.ARCHER_GARRISON:
+					return 10
+				_:
+					return 8
 
 
 func _add_neighbor_edge(room_a: Rect2i, room_b: Rect2i) -> void:
