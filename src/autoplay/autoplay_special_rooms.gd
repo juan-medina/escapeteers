@@ -88,6 +88,10 @@ static func _decide_boss_lair_move(bot: AutoplayBot, game: Game, map: Map, leade
 		var mard_dodge: Vector2 = _decide_mardelock_dodge(map, room, game, leader, active_boss as Mardelock)
 		if mard_dodge != Vector2.ZERO and leader.global_position.distance_squared_to(mard_dodge) > 100.0:
 			return bot._steer_toward(map, leader, mard_dodge, delta)
+	elif active_boss is Sharnrisu:
+		var sharn_dodge: Vector2 = _decide_sharnrisu_dodge(map, room, game, leader, active_boss as Sharnrisu)
+		if sharn_dodge != Vector2.ZERO and leader.global_position.distance_squared_to(sharn_dodge) > 100.0:
+			return bot._steer_toward(map, leader, sharn_dodge, delta)
 
 	var dangers: Array[Dictionary] = _collect_boss_dangers(game, active_boss)
 	if not dangers.is_empty() and _is_squad_threatened_by_dangers(game, leader, dangers):
@@ -126,6 +130,55 @@ static func _decide_mardelock_dodge(map: Map, room: Rect2i, game: Game, leader: 
 	if mard._attack_state == Mardelock.AttackState.SLAM and not mard._slam_impacted:
 		return _pick_circle_dodge(map, room, game, leader, mard._slam_telegraph.global_position, Mardelock.SLAM_IMPACT_RADIUS)
 	return Vector2.ZERO
+
+
+static func _decide_sharnrisu_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, sharn: Sharnrisu) -> Vector2:
+	if sharn._attack_state == Sharnrisu.AttackState.SLAM and not sharn._slam_impacted:
+		return _pick_circle_dodge(map, room, game, leader, sharn._slam_telegraph.global_position, sharn._slam_telegraph.radius)
+	if sharn._attack_state == Sharnrisu.AttackState.RING and not sharn._ring_impacted:
+		return _pick_sharnrisu_ring_dodge(map, room, game, leader, sharn)
+	return Vector2.ZERO
+
+
+static func _pick_sharnrisu_ring_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, sharn: Sharnrisu) -> Vector2:
+	var ring: TelegraphRing = sharn._ring_telegraph
+	var center: Vector2 = ring.global_position
+	var threatened: bool = ring.is_point_in_ring(leader.global_position, 22.0)
+	if not threatened:
+		for member: Hero in game._squad:
+			if is_instance_valid(member) and not member.is_dead and ring.is_point_in_ring(member.global_position, 10.0):
+				threatened = true
+				break
+	if not threatened:
+		return Vector2.ZERO
+
+	var inner: Rect2i = room.grow(-2)
+	if inner.size.x <= 0 or inner.size.y <= 0:
+		return Vector2.ZERO
+	var min_w: Vector2 = map.map_to_local(inner.position)
+	var max_w: Vector2 = map.map_to_local(inner.end - Vector2i.ONE)
+	var safe_radius: float = ring.inner_radius * 0.45
+
+	var candidates: Array[Vector2] = [map.clamp_to_walkable(center.clamp(min_w, max_w))]
+	for step: int in range(8):
+		var angle: float = float(step) * (TAU / 8.0)
+		var raw_pt: Vector2 = (center + Vector2.from_angle(angle) * safe_radius).clamp(min_w, max_w)
+		candidates.append(map.clamp_to_walkable(raw_pt))
+
+	var best_pos: Vector2 = Vector2.ZERO
+	var best_score: float = -INF
+	for cand: Vector2 in candidates:
+		if not map.is_cell_walkable(map.local_to_map(cand)):
+			continue
+		var dist: float = cand.distance_to(center)
+		var in_ring: bool = ring.is_point_in_ring(cand, 6.0)
+		var mid_in_ring: bool = ring.is_point_in_ring((leader.global_position + cand) * 0.5, 0.0)
+		var score: float = (ring.inner_radius - dist) * 2.0 + (-240.0 if in_ring else 140.0) + (-80.0 if mid_in_ring else 0.0)
+		score -= leader.global_position.distance_to(cand) * 0.35
+		if score > best_score:
+			best_score = score
+			best_pos = cand
+	return best_pos
 
 
 static func _pick_mardelock_arc_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, mard: Mardelock) -> Vector2:

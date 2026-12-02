@@ -45,9 +45,9 @@ columns = 3
 [node name="Card1" parent="VBox/Grid" instance=ExtResource("2_card")]
 custom_minimum_size = Vector2(132, 44)
 layout_mode = 2
-focus_neighbor_left = NodePath("../Card3")
+focus_neighbor_left = NodePath("../Card4")
 focus_neighbor_right = NodePath("../Card2")
-focus_neighbor_bottom = NodePath("../../Buttons/Back")
+focus_neighbor_bottom = NodePath("../Card4")
 entry_id = &"elozeny"
 
 [node name="Card2" parent="VBox/Grid" instance=ExtResource("2_card")]
@@ -62,9 +62,18 @@ entry_id = &"esparraghorn"
 custom_minimum_size = Vector2(132, 44)
 layout_mode = 2
 focus_neighbor_left = NodePath("../Card2")
-focus_neighbor_right = NodePath("../Card1")
+focus_neighbor_right = NodePath("../Card4")
 focus_neighbor_bottom = NodePath("../../Buttons/Back")
 entry_id = &"mardelock"
+
+[node name="Card4" parent="VBox/Grid" instance=ExtResource("2_card")]
+custom_minimum_size = Vector2(132, 44)
+layout_mode = 2
+focus_neighbor_left = NodePath("../Card3")
+focus_neighbor_top = NodePath("../Card1")
+focus_neighbor_right = NodePath("../Card1")
+focus_neighbor_bottom = NodePath("../../Buttons/Back")
+entry_id = &"sharnrisu"
 
 [node name="CodexDetailsPanel" parent="VBox" instance=ExtResource("3_details")]
 layout_mode = 2
@@ -77,11 +86,12 @@ theme_override_constants/separation = 8
 [node name="Back" type="Button" parent="VBox/Buttons" groups=["ui_return"]]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
-focus_neighbor_top = NodePath("../../Grid/Card1")
+focus_neighbor_top = NodePath("../../Grid/Card4")
 shortcut = SubResource("Shortcut_back")
 text = "Back"
 
 [connection signal="inspected" from="VBox/Grid/Card1" to="." method="_on_card_inspected"]
 [connection signal="inspected" from="VBox/Grid/Card2" to="." method="_on_card_inspected"]
 [connection signal="inspected" from="VBox/Grid/Card3" to="." method="_on_card_inspected"]
+[connection signal="inspected" from="VBox/Grid/Card4" to="." method="_on_card_inspected"]
 [connection signal="pressed" from="VBox/Buttons/Back" to="." method="_on_back_pressed"]
