@@ -20,6 +20,7 @@ const CHEVRON_WING_WIDTH: float = 4.5
 const CHEVRON_WING_BACK: float = 1.5
 const CHEVRON_NOTCH_FORWARD: float = 0.5
 const POINT_COUNT: int = 24
+const UNSHADED_MATERIAL: CanvasItemMaterial = preload("res://character/unshaded_material.tres")
 
 @export var radius_x: float = DEFAULT_RADIUS_X:
 	set(value):
@@ -62,6 +63,7 @@ var _border_poly: PackedVector2Array = PackedVector2Array()
 
 func _ready() -> void:
 	z_index = -1
+	material = UNSHADED_MATERIAL
 	_chevron_poly.resize(4)
 	_border_poly.resize(5)
 	_rebuild_ellipse()

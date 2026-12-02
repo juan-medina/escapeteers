@@ -46,6 +46,10 @@ static func acquire(scene: PackedScene) -> Projectile:
 
 
 func _ready() -> void:
+	monitorable = false
+	if is_effect:
+		monitoring = false
+		_collision_shape.disabled = true
 	body_entered.connect(_on_body_entered)
 	area_entered.connect(_on_area_entered)
 	_animated_sprite.animation_finished.connect(_on_animation_finished)
@@ -80,6 +84,7 @@ func launch() -> void:
 		rotation = 0.0
 		_animated_sprite.flip_h = direction.x < 0.0
 	_collision_shape.set_deferred(&"disabled", false)
+	set_deferred(&"monitoring", true)
 	_animated_sprite.play(ANIM_FLY)
 
 
@@ -97,11 +102,11 @@ func reset_for_pool() -> void:
 	set_physics_process(false)
 
 
-func deactivate_for_pool() -> void:
+func deactivate_for_pool(immediate: bool = false) -> void:
 	_is_dying = true
 	source_hero = null
 	_hit_targets.clear()
-	_disable_collisions()
+	_disable_collisions(immediate)
 	_animated_sprite.stop()
 
 
@@ -111,8 +116,13 @@ func clear_character_references(character: Character) -> void:
 	_hit_targets.erase(character)
 
 
-func _disable_collisions() -> void:
-	_collision_shape.set_deferred(&"disabled", true)
+func _disable_collisions(immediate: bool = false) -> void:
+	if immediate:
+		_collision_shape.disabled = true
+		monitoring = false
+	else:
+		_collision_shape.set_deferred(&"disabled", true)
+		set_deferred(&"monitoring", false)
 
 
 func _destroy() -> void:

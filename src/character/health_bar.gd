@@ -25,6 +25,7 @@ const GLYPH_RECTS: Dictionary[String, Rect2] = {
 }
 const ROMAN_VALUES: Array[int] = [100, 90, 50, 40, 10, 9, 5, 4, 1]
 const ROMAN_SYMBOLS: Array[String] = ["C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"]
+const UNSHADED_MATERIAL: CanvasItemMaterial = preload("res://character/unshaded_material.tres")
 
 @export var bar_width: float = DEFAULT_WIDTH
 @export var fill_color: Color = DEFAULT_HERO_COLOR
@@ -50,6 +51,7 @@ var _is_initialized: bool = false
 
 func _ready() -> void:
 	z_index = 1
+	material = UNSHADED_MATERIAL
 	set_process(false)
 	queue_redraw()
 

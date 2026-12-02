@@ -86,6 +86,25 @@ func setup(
 	_last_player_subchunk = Vector2i(-999999, -999999)
 
 
+func clear() -> void:
+	_plan = null
+	_floor = null
+	_walls = null
+	_decorations = null
+	_light_manager = null
+	_nav_window = null
+	_walkable_cells.clear()
+	_loaded_spikes.clear()
+	_group_frames.clear()
+	_loaded_chunks.clear()
+	_load_queue.clear()
+	_queued_set.clear()
+	_evict_queue.clear()
+	_evict_queued_set.clear()
+	_active_load_job = null
+	_active_evict_job = null
+
+
 func update(player_world_pos: Vector2, player_velocity: Vector2) -> void:
 	var start_usec: int = Time.get_ticks_usec()
 	var player_cell: Vector2i = _floor.local_to_map(player_world_pos)

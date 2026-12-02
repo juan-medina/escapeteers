@@ -32,9 +32,13 @@ func setup(target_owner: Character, initial_radius: float, offset: Vector2, laye
 	collision_mask = 0
 
 
-func set_disabled(disabled: bool) -> void:
-	_collision_shape.set_deferred(&"disabled", disabled)
-	set_deferred(&"monitorable", not disabled)
+func set_disabled(disabled: bool, immediate: bool = false) -> void:
+	if immediate:
+		_collision_shape.disabled = disabled
+		monitorable = not disabled
+	else:
+		_collision_shape.set_deferred(&"disabled", disabled)
+		set_deferred(&"monitorable", not disabled)
 
 
 func get_center_global_position() -> Vector2:

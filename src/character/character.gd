@@ -130,9 +130,12 @@ func get_animation_duration(anim_name: StringName) -> float:
 	return float(frame_count) / anim_speed
 
 
-func disable_collisions() -> void:
-	_collision_shape.set_deferred(&"disabled", true)
-	hurtbox.set_disabled(true)
+func disable_collisions(immediate: bool = false) -> void:
+	if immediate:
+		_collision_shape.disabled = true
+	else:
+		_collision_shape.set_deferred(&"disabled", true)
+	hurtbox.set_disabled(true, immediate)
 
 
 func enable_collisions() -> void:

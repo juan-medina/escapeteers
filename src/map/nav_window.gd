@@ -28,6 +28,12 @@ func setup(walkable_cells: Dictionary[Vector2i, bool], floor_layer: TileMapLayer
 	_astar.jumping_enabled = true
 
 
+func clear() -> void:
+	_streamer = null
+	_floor = null
+	_walkable_cells.clear()
+
+
 func update_center(player_cell: Vector2i) -> void:
 	if _center_cell == Vector2i(-999999, -999999):
 		_recenter(player_cell)

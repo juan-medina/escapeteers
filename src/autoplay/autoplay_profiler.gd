@@ -235,7 +235,9 @@ func step_game_frame(game: Game, map: Map, bot: AutoplayBot, delta: float, sim_f
 
 func _step_streaming_and_spikes(game: Game, map: Map, delta: float) -> void:
 	game._camera.position = game._character.position
+	game._event_director.update(delta)
 	if not game._character.is_dead:
+		game._run_tracker.advance_time(delta, game._hud)
 		game._patrol_manager.advance_time(delta)
 		if game._character.is_moving:
 			game._hud.dismiss_movement_hint()
@@ -250,6 +252,8 @@ func _step_streaming_and_spikes(game: Game, map: Map, delta: float) -> void:
 	if not game._character.is_dead:
 		player_cell = map.local_to_map(game._character.global_position)
 	map.update_spikes(delta, player_cell)
+	if not game._character.is_dead:
+		game._event_director.update_events(game, delta)
 	var potion_xp: float = game._potion_manager.update_buffs(delta, game._squad, game._character)
 	if potion_xp > 0.0:
 		game._add_squad_xp(potion_xp)

@@ -24,8 +24,10 @@ func prewarm(scene: PackedScene, count: int) -> void:
 	for _i: int in range(count):
 		var inst: Node2D = scene.instantiate() as Node2D
 		_node_scenes[inst] = scene
+		inst.visible = false
+		inst.position = OFF_SCREEN_POS
 		_parent_node.add_child(inst)
-		_deactivate(inst)
+		_deactivate(inst, true)
 		pool.append(inst)
 
 
@@ -59,12 +61,15 @@ func _activate(node: Node2D) -> void:
 		(node as Projectile).reset_for_pool()
 
 
-func _deactivate(node: Node2D) -> void:
+func _deactivate(node: Node2D, immediate: bool = false) -> void:
 	node.visible = false
 	node.set_physics_process(false)
 	node.set_process(false)
 	node.position = OFF_SCREEN_POS
 	if node is Enemy:
-		(node as Enemy).deactivate_for_pool()
+		var enemy: Enemy = node as Enemy
+		enemy.deactivate_for_pool()
+		if immediate:
+			enemy.disable_collisions(true)
 	elif node is Projectile:
-		(node as Projectile).deactivate_for_pool()
+		(node as Projectile).deactivate_for_pool(immediate)

@@ -61,6 +61,8 @@ var _cached_event_safe_cells: Rect2i = Rect2i()
 
 func _exit_tree() -> void:
 	Hero.active_hazard_safe_rect = Rect2()
+	streamer.clear()
+	nav_window.clear()
 
 
 func get_hero_spawn_position() -> Vector2:

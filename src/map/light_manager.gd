@@ -4,8 +4,9 @@
 class_name LightManager
 extends Node2D
 
-const MAX_ENABLED_LIGHTS: int = 36
-const MAX_LIGHT_DISTANCE_SQ: float = 750.0 * 750.0
+const MAX_ENABLED_LIGHTS: int = 16
+const CULL_HALF_WIDTH: float = 500.0
+const CULL_HALF_HEIGHT: float = 360.0
 const FLICKER_SPEED: float = 8.0
 const JITTER_SPEED: float = 14.0
 
@@ -13,6 +14,8 @@ var _all_lights: Array[TorchLight] = []
 var _chunk_lights: Dictionary[Vector2i, Array] = {}
 var _cell_lights: Dictionary[Vector2i, TorchLight] = {}
 var _enabled_lights: Array[TorchLight] = []
+var _enabled_set: Dictionary[TorchLight, bool] = {}
+var _next_enabled_set: Dictionary[TorchLight, bool] = {}
 var _candidates: Array[TorchLight] = []
 var _light_pool: Array[TorchLight] = []
 
@@ -107,6 +110,8 @@ func clear() -> void:
 	_chunk_lights.clear()
 	_cell_lights.clear()
 	_enabled_lights.clear()
+	_enabled_set.clear()
+	_next_enabled_set.clear()
 	_candidates.clear()
 
 
@@ -123,6 +128,7 @@ func _process(delta: float) -> void:
 
 func _release_light(torch: TorchLight) -> void:
 	_cell_lights.erase(torch.cell_pos)
+	_enabled_set.erase(torch)
 	var enabled_idx: int = _enabled_lights.find(torch)
 	if enabled_idx != -1:
 		_enabled_lights.remove_at(enabled_idx)
@@ -134,30 +140,42 @@ func _release_light(torch: TorchLight) -> void:
 
 
 func _update_culling_and_flicker() -> void:
-	for old_torch: TorchLight in _enabled_lights:
-		if is_instance_valid(old_torch):
-			old_torch.enabled = false
-	_enabled_lights.clear()
-
 	_candidates.clear()
+	var focus_x: float = _focus_pos.x
+	var focus_y: float = _focus_pos.y
 	for torch: TorchLight in _all_lights:
-		if not is_instance_valid(torch):
+		var dx: float = torch.position.x - focus_x
+		if absf(dx) > CULL_HALF_WIDTH:
 			continue
-		var dist_sq: float = torch.global_position.distance_squared_to(_focus_pos)
-		if dist_sq <= MAX_LIGHT_DISTANCE_SQ:
-			torch.current_dist_sq = dist_sq
-			_candidates.append(torch)
+		var dy: float = torch.position.y - focus_y
+		if absf(dy) > CULL_HALF_HEIGHT:
+			continue
+		torch.current_dist_sq = dx * dx + dy * dy
+		_candidates.append(torch)
 
 	if _candidates.size() > MAX_ENABLED_LIGHTS:
 		_candidates.sort_custom(_compare_candidate_distance)
 
+	_next_enabled_set.clear()
 	var limit: int = mini(_candidates.size(), MAX_ENABLED_LIGHTS)
 	for i: int in range(limit):
 		var torch: TorchLight = _candidates[i]
-		_enabled_lights.append(torch)
-		torch.enabled = true
+		_next_enabled_set[torch] = true
+		if not _enabled_set.has(torch):
+			torch.enabled = true
 		var wave: float = sin(_time * FLICKER_SPEED + torch.phase_offset) * 0.04
 		torch.apply_flicker(wave, _jitter, _time)
+
+	for old_torch: TorchLight in _enabled_lights:
+		if not _next_enabled_set.has(old_torch):
+			old_torch.enabled = false
+
+	_enabled_lights.clear()
+	for torch: TorchLight in _next_enabled_set:
+		_enabled_lights.append(torch)
+	var prev_set: Dictionary[TorchLight, bool] = _enabled_set
+	_enabled_set = _next_enabled_set
+	_next_enabled_set = prev_set
 
 
 static func _compare_candidate_distance(a: TorchLight, b: TorchLight) -> bool:
