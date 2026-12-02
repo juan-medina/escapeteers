@@ -9,6 +9,8 @@
 [ext_resource type="PackedScene" path="res://level_up_panel/level_up_panel.tscn" id="8_level_up"]
 [ext_resource type="PackedScene" path="res://debug_overlay/debug_overlay.tscn" id="9_debug"]
 [ext_resource type="Script" uid="uid://iwtiai5t55qf" path="res://floating_combat_text/floating_combat_text.gd" id="10_combat_text"]
+[ext_resource type="Script" path="res://character/ground_indicator_overlay.gd" id="11_ground_overlay"]
+[ext_resource type="Script" path="res://character/health_bar_overlay.gd" id="12_hbar_overlay"]
 
 [node name="Game" type="Node2D" unique_id=676083646]
 script = ExtResource("1_game")
@@ -31,9 +33,16 @@ visible = false
 
 [node name="Map" parent="." unique_id=1648028115 instance=ExtResource("2_map")]
 
+[node name="GroundIndicatorOverlay" type="Node2D" parent="." unique_id=1892345611]
+script = ExtResource("11_ground_overlay")
+
 [node name="Characters" type="Node2D" parent="." unique_id=1481928371]
 z_index = 1
 y_sort_enabled = true
+
+[node name="HealthBarOverlay" type="Node2D" parent="." unique_id=1892345612]
+z_index = 2
+script = ExtResource("12_hbar_overlay")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=520830183]
 

@@ -27,6 +27,8 @@ const ROMAN_VALUES: Array[int] = [100, 90, 50, 40, 10, 9, 5, 4, 1]
 const ROMAN_SYMBOLS: Array[String] = ["C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"]
 const UNSHADED_MATERIAL: CanvasItemMaterial = preload("res://character/unshaded_material.tres")
 
+static var _overlay: HealthBarOverlay = null
+
 @export var bar_width: float = DEFAULT_WIDTH
 @export var fill_color: Color = DEFAULT_HERO_COLOR
 @export var level_color: Color = LEVEL_COLOR
@@ -39,8 +41,18 @@ var current_health: float = 100.0
 var max_health: float = 100.0
 var level: int = 0:
 	set(value):
+		if level == value:
+			return
 		level = value
-		queue_redraw()
+		roman_str = _to_roman(level) if level > 0 else ""
+		var width_sum: float = 0.0
+		for i: int in range(roman_str.length()):
+			width_sum += 2.0 if roman_str[i] == "I" else 4.0
+		roman_width = width_sum
+		_request_redraw()
+var roman_str: String = ""
+var roman_width: float = 0.0
+var overlay_index: int = -1
 
 var _lag_health: float = 100.0
 var _hold_timer: float = 0.0
@@ -49,11 +61,25 @@ var _heal_previous_health: float = 100.0
 var _is_initialized: bool = false
 
 
+static func set_overlay(overlay: HealthBarOverlay) -> void:
+	_overlay = overlay
+
+
+func _enter_tree() -> void:
+	if _overlay != null:
+		_overlay.register(self)
+
+
+func _exit_tree() -> void:
+	if _overlay != null:
+		_overlay.unregister(self)
+
+
 func _ready() -> void:
 	z_index = 1
 	material = UNSHADED_MATERIAL
 	set_process(false)
-	queue_redraw()
+	_request_redraw()
 
 
 func _process(delta: float) -> void:
@@ -78,10 +104,12 @@ func _process(delta: float) -> void:
 		needs_redraw = true
 
 	if needs_redraw:
-		queue_redraw()
+		_request_redraw()
 
 
 func _draw() -> void:
+	if _overlay != null:
+		return
 	if _lag_health <= 0.0 and current_health <= 0.0:
 		return
 
@@ -124,13 +152,7 @@ func _draw() -> void:
 
 
 func _draw_roman_level(half_width: float) -> void:
-	var roman_str: String = _to_roman(level)
-	var total_width: float = 0.0
-	for i: int in range(roman_str.length()):
-		var ch: String = roman_str[i]
-		total_width += 2.0 if ch == "I" else 4.0
-
-	var cursor_x: float = -half_width - 2.0 - total_width
+	var cursor_x: float = -half_width - 2.0 - roman_width
 	for i: int in range(roman_str.length()):
 		var ch: String = roman_str[i]
 		if GLYPH_RECTS.has(ch):
@@ -150,13 +172,25 @@ static func _to_roman(val: int) -> String:
 	return result
 
 
+func get_lag_health() -> float:
+	return _lag_health
+
+
+func get_heal_flash_timer() -> float:
+	return _heal_flash_timer
+
+
+func get_heal_previous_health() -> float:
+	return _heal_previous_health
+
+
 func set_level(new_level: int) -> void:
 	level = new_level
 
 
 func set_level_color(new_color: Color) -> void:
 	level_color = new_color
-	queue_redraw()
+	_request_redraw()
 
 
 func update_health(new_health: float, new_max_health: float) -> void:
@@ -168,7 +202,7 @@ func update_health(new_health: float, new_max_health: float) -> void:
 		_is_initialized = true
 		_lag_health = current_health
 		visible = current_health > 0.0
-		queue_redraw()
+		_request_redraw()
 		return
 
 	if current_health < prev_health:
@@ -177,7 +211,7 @@ func update_health(new_health: float, new_max_health: float) -> void:
 		_hold_timer = hold_delay
 		visible = true
 		set_process(true)
-		queue_redraw()
+		_request_redraw()
 	elif current_health > prev_health:
 		# Healing: flash gained portion, snap lag health up
 		_heal_previous_health = prev_health
@@ -186,9 +220,16 @@ func update_health(new_health: float, new_max_health: float) -> void:
 		_hold_timer = 0.0
 		visible = true
 		set_process(true)
-		queue_redraw()
+		_request_redraw()
 
 
 func set_fill_color(new_color: Color) -> void:
 	fill_color = new_color
-	queue_redraw()
+	_request_redraw()
+
+
+func _request_redraw() -> void:
+	if _overlay != null:
+		_overlay.queue_redraw()
+	else:
+		queue_redraw()
