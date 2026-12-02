@@ -4,7 +4,7 @@
 [ext_resource type="FontFile" uid="uid://bst61g6fxq6sj" path="res://data/assets/pixel_ui_theme/m6x11.ttf" id="2_m6x11"]
 
 [node name="CodexDetailsPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(552, 162)
+custom_minimum_size = Vector2(552, 180)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("1_details")

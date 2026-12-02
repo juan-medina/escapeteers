@@ -141,6 +141,15 @@ Before entering the dungeon, the player selects a starting hero class to act as 
 - **Role:** Heavy frontline disruptor or fast pack hunter.
 - **Behavior:** High-durability bruiser with knockback resistance or fast pack rusher that pressures outer melee rings.
 
+### Wing Boss Lairs & Target Pacing
+Each of the 4 wings places 1 optional **Boss Lair** off the main key route, drawing non-repeating named bosses from the boss pool. All wing bosses are balanced against the **Boss 1 (Elozeny) baseline** (12-seed balanced `knight` autoplay benchmark) so fights stay brisk and intense without turning into attrition slogfests:
+- **Target Fight Duration (Elozeny Baseline):**
+  - **Wing 1 (D5–D6):** ~`30s` (`AvgFight 30.4s`, `MedFight 30.0s`, range `20.8–44.0s`)
+  - **Wing 2 (D8–D9):** ~`27s` (`AvgFight 26.4s`, `MedFight 27.1s`, range `23.0–28.1s`)
+  - **Wing 3 (D11–D12):** ~`31s` (`AvgFight 30.7s`, `MedFight 32.1s`, range `28.0–32.5s`)
+  - **Wing 4 (D14–D15):** ~`35s` (`AvgFight 34.8s`, `MedFight 34.8s`)
+- **Design Target:** Keep wing boss fights in the **~25–40s** window across all 4 tiers (`<= ~45s` even in Wing 4).
+
 ### Environmental Hazards
 
 #### Localized Spike Trap Areas (Planned)

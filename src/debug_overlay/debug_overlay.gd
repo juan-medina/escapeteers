@@ -16,6 +16,8 @@ const SQUAD_PRESET_IDS: Array[StringName] = [
 	&"knight_templar",
 ]
 
+static var _selected_boss_id: StringName = &""
+
 var _game: Game = null
 var _warp_indices: Dictionary[int, int] = {}
 var _squad_preset_cursor: int = 0
@@ -27,6 +29,7 @@ var _squad_preset_cursor: int = 0
 @onready var _rune_plates_btn: Button = $Center/Panel/VBox/ColumnsRow/WarpCol/RunePlatesBtn
 @onready var _boss_lair_btn: Button = $Center/Panel/VBox/ColumnsRow/WarpCol/BossLairBtn
 @onready var _god_mode_btn: Button = $Center/Panel/VBox/ColumnsRow/ToolsCol/GodModeBtn
+@onready var _boss_pick_btn: Button = $Center/Panel/VBox/ColumnsRow/ToolsCol/BossPickBtn
 
 
 func is_debug_enabled() -> bool:
@@ -94,6 +97,12 @@ func _refresh_status() -> void:
 	_obelisk_btn.text = "Cursed Obelisks (%d)" % _collect_event_rooms(WorldPlan.RoomEventType.CURSED_OBELISKS).size()
 	_rune_plates_btn.text = "Rune Plates (%d)" % _collect_event_rooms(WorldPlan.RoomEventType.RUNE_PLATES).size()
 	_boss_lair_btn.text = "Boss Lair (%d)" % _collect_event_rooms(WorldPlan.RoomEventType.BOSS_LAIR).size()
+	if _selected_boss_id == &"":
+		_boss_pick_btn.text = "Boss: Any"
+	else:
+		var boss_data: BossData = BossData.get_boss(_selected_boss_id)
+		var boss_name: String = boss_data.name if boss_data != null else String(_selected_boss_id)
+		_boss_pick_btn.text = "Boss: %s" % boss_name
 
 
 func _collect_event_rooms(event_type: WorldPlan.RoomEventType) -> Array[Rect2i]:
@@ -152,8 +161,42 @@ func _on_warp_rune_plates_pressed() -> void:
 	_warp_to_event_type(WorldPlan.RoomEventType.RUNE_PLATES, &"Rune Plates")
 
 
+func _on_boss_pick_pressed() -> void:
+	var options: Array[StringName] = [&""]
+	options.append_array(BossData.get_pool_ids())
+	var idx: int = options.find(_selected_boss_id)
+	var next_idx: int = (idx + 1) % options.size() if idx >= 0 else 0
+	_selected_boss_id = options[next_idx]
+	_refresh_status()
+
+
 func _on_warp_boss_lair_pressed() -> void:
-	_warp_to_event_type(WorldPlan.RoomEventType.BOSS_LAIR, &"Boss Lair")
+	if _selected_boss_id == &"":
+		_warp_to_event_type(WorldPlan.RoomEventType.BOSS_LAIR, &"Boss Lair")
+		return
+	var candidates: Array[Rect2i] = _collect_event_rooms(WorldPlan.RoomEventType.BOSS_LAIR)
+	if candidates.is_empty():
+		_game._hud.show_event_toast(&"No Boss Lair rooms in this dungeon", Color(1.0, 0.45, 0.45, 1.0))
+		return
+	var plan: WorldPlan = _game._map.plan
+	var chosen_room: Rect2i = Rect2i()
+	for room: Rect2i in candidates:
+		var enc: BossEncounter = plan.boss_encounters.get(room, null)
+		if enc != null and not enc.is_cleared and not enc.is_triggered and enc.boss_id == _selected_boss_id:
+			chosen_room = room
+			break
+	if chosen_room == Rect2i():
+		for room: Rect2i in candidates:
+			var enc: BossEncounter = plan.boss_encounters.get(room, null)
+			if enc != null and not enc.is_cleared and not enc.is_triggered:
+				if _game._event_director.replace_boss_in_room(_game, room, _selected_boss_id):
+					chosen_room = room
+					break
+	if chosen_room == Rect2i():
+		_game._hud.show_event_toast(&"No available Boss Lair to swap", Color(1.0, 0.45, 0.45, 1.0))
+		return
+	_warp_squad_to_room(chosen_room)
+	_close()
 
 
 func _warp_to_event_type(event_type: WorldPlan.RoomEventType, label_name: StringName) -> void:

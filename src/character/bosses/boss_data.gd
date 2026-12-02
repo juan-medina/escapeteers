@@ -6,7 +6,7 @@ class_name BossData
 extends EnemyData
 
 const BOSSES_JSON_PATH: StringName = &"res://character/bosses/bosses.json"
-const IMPLEMENTED_BOSS_IDS: Array[StringName] = [&"elozeny"]
+const IMPLEMENTED_BOSS_IDS: Array[StringName] = [&"elozeny", &"esparraghorn"]
 
 static var _cached_bosses: Dictionary[StringName, BossData] = {}
 

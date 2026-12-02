@@ -136,6 +136,10 @@ text = "Reveal Map"
 layout_mode = 2
 text = "Clear Room Enemies"
 
+[node name="BossPickBtn" type="Button" parent="Center/Panel/VBox/ColumnsRow/ToolsCol"]
+layout_mode = 2
+text = "Boss: Any"
+
 [node name="HSeparator4" type="HSeparator" parent="Center/Panel/VBox" unique_id=1402761994]
 layout_mode = 2
 
@@ -158,4 +162,5 @@ text = "Close (F9)"
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/ToolsCol/GodModeBtn" to="." method="_on_god_mode_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/ToolsCol/RevealMapBtn" to="." method="_on_reveal_map_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/ToolsCol/ClearRoomBtn" to="." method="_on_clear_room_pressed"]
+[connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/ToolsCol/BossPickBtn" to="." method="_on_boss_pick_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/CloseBtn" to="." method="_on_close_pressed"]

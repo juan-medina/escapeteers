@@ -217,7 +217,7 @@ layout_mode = 2
 visible = false
 layout_mode = 2
 
-[node name="CodexBossesPanel" parent="Center" instance=ExtResource("17_codex_bosses")]
+[node name="CodexBossesPanel" parent="Center" unique_id=1040179633 instance=ExtResource("17_codex_bosses")]
 visible = false
 layout_mode = 2
 

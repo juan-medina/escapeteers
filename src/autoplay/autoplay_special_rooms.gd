@@ -80,6 +80,11 @@ static func _decide_boss_lair_move(bot: AutoplayBot, game: Game, map: Map, leade
 			active_boss = enemy as Boss
 			break
 
+	if active_boss is Esparraghorn:
+		var esp_dodge: Vector2 = _decide_esparraghorn_dodge(map, room, game, leader, active_boss as Esparraghorn)
+		if esp_dodge != Vector2.ZERO and leader.global_position.distance_squared_to(esp_dodge) > 100.0:
+			return bot._steer_toward(map, leader, esp_dodge, delta)
+
 	var dangers: Array[Dictionary] = _collect_boss_dangers(game, active_boss)
 	if not dangers.is_empty() and _is_squad_threatened_by_dangers(game, leader, dangers):
 		var dodge_target: Vector2 = _pick_boss_dodge_point(map, room, leader.global_position, dangers)
@@ -101,6 +106,106 @@ static func _decide_boss_lair_move(bot: AutoplayBot, game: Game, map: Map, leade
 	if leader.global_position.distance_squared_to(spawn_pos) > 24.0 * 24.0:
 		return bot._steer_toward(map, leader, spawn_pos, delta)
 	return Vector2.ZERO
+
+
+static func _decide_esparraghorn_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, esp: Esparraghorn) -> Vector2:
+	if esp._attack_state == Esparraghorn.AttackState.CHARGE_WINDUP or esp._attack_state == Esparraghorn.AttackState.CHARGE_DASH:
+		return _pick_esparraghorn_lane_sidestep(map, room, game, leader, esp)
+	if esp._attack_state == Esparraghorn.AttackState.CLEAVE and not esp._cleave_impacted:
+		return _pick_esparraghorn_cleave_dodge(map, room, game, leader, esp)
+	return Vector2.ZERO
+
+
+static func _pick_esparraghorn_lane_sidestep(map: Map, room: Rect2i, game: Game, leader: Hero, esp: Esparraghorn) -> Vector2:
+	var is_windup: bool = esp._attack_state == Esparraghorn.AttackState.CHARGE_WINDUP
+	var seg_start: Vector2 = esp._charge_telegraph.global_position if is_windup else esp.global_position
+	var rem_dist: float = esp._charge_distance if is_windup else maxf(24.0, esp._charge_distance - esp._charge_traveled)
+	var dir: Vector2 = esp._charge_dir.normalized() if esp._charge_dir.length_squared() > 0.01 else Vector2.RIGHT
+	var seg_end: Vector2 = seg_start + dir * rem_dist
+	var perp: Vector2 = Vector2(-dir.y, dir.x)
+	var half_w: float = Esparraghorn.CHARGE_LANE_WIDTH * 0.5
+
+	var threatened: bool = _dist_to_segment(leader.global_position, seg_start, seg_end) <= half_w + 58.0
+	if not threatened:
+		var squad_thresh: float = half_w + 26.0
+		for member: Hero in game._squad:
+			if is_instance_valid(member) and not member.is_dead:
+				if _dist_to_segment(member.global_position, seg_start, seg_end) <= squad_thresh:
+					threatened = true
+					break
+	if not threatened:
+		return Vector2.ZERO
+
+	var inner: Rect2i = room.grow(-2)
+	if inner.size.x <= 0 or inner.size.y <= 0:
+		return Vector2.ZERO
+	var min_w: Vector2 = map.map_to_local(inner.position)
+	var max_w: Vector2 = map.map_to_local(inner.end - Vector2i.ONE)
+	var proj: Vector2 = Geometry2D.get_closest_point_to_segment(leader.global_position, seg_start, seg_end)
+	var offsets: Array[float] = [76.0, 96.0, 118.0]
+	var axial_shifts: Array[float] = [0.0, 32.0, -32.0]
+
+	var best_pos: Vector2 = Vector2.ZERO
+	var best_score: float = -INF
+	for side: float in [-1.0, 1.0]:
+		for off: float in offsets:
+			for axial: float in axial_shifts:
+				var raw_pt: Vector2 = (proj + perp * (side * off) + dir * axial).clamp(min_w, max_w)
+				var cand: Vector2 = map.clamp_to_walkable(raw_pt)
+				if not map.is_cell_walkable(map.local_to_map(cand)):
+					continue
+				var clearance: float = _dist_to_segment(cand, seg_start, seg_end) - half_w
+				var mid_clearance: float = _dist_to_segment((leader.global_position + cand) * 0.5, seg_start, seg_end) - half_w
+				var cross_penalty: float = -180.0 if mid_clearance < 8.0 else 0.0
+				var score: float = minf(clearance, 84.0) * 3.0 + cross_penalty
+				score -= leader.global_position.distance_to(cand) * 0.45
+				score -= cand.distance_to(seg_end) * 0.20
+				if score > best_score:
+					best_score = score
+					best_pos = cand
+	return best_pos
+
+
+static func _pick_esparraghorn_cleave_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, esp: Esparraghorn) -> Vector2:
+	var center: Vector2 = esp._cleave_telegraph.global_position
+	var cleave_rad: float = Esparraghorn.CLEAVE_IMPACT_RADIUS
+	var threatened: bool = leader.global_position.distance_to(center) <= cleave_rad + 42.0
+	if not threatened:
+		var squad_thresh_sq: float = (cleave_rad + 18.0) * (cleave_rad + 18.0)
+		for member: Hero in game._squad:
+			if is_instance_valid(member) and not member.is_dead and member.global_position.distance_squared_to(center) <= squad_thresh_sq:
+				threatened = true
+				break
+	if not threatened:
+		return Vector2.ZERO
+
+	var inner: Rect2i = room.grow(-2)
+	if inner.size.x <= 0 or inner.size.y <= 0:
+		return Vector2.ZERO
+	var min_w: Vector2 = map.map_to_local(inner.position)
+	var max_w: Vector2 = map.map_to_local(inner.end - Vector2i.ONE)
+	var ring_dist: float = cleave_rad + 56.0
+
+	var best_pos: Vector2 = Vector2.ZERO
+	var best_score: float = -INF
+	for step: int in range(8):
+		var angle: float = float(step) * (TAU / 8.0)
+		var raw_pt: Vector2 = (center + Vector2.from_angle(angle) * ring_dist).clamp(min_w, max_w)
+		var cand: Vector2 = map.clamp_to_walkable(raw_pt)
+		if not map.is_cell_walkable(map.local_to_map(cand)):
+			continue
+		var clearance: float = cand.distance_to(center) - cleave_rad
+		var mid_dist: float = ((leader.global_position + cand) * 0.5).distance_to(center)
+		var cross_penalty: float = -140.0 if mid_dist < cleave_rad else 0.0
+		var score: float = minf(clearance, 64.0) * 3.0 + cross_penalty - leader.global_position.distance_to(cand) * 0.45
+		if score > best_score:
+			best_score = score
+			best_pos = cand
+	return best_pos
+
+
+static func _dist_to_segment(pt: Vector2, seg_start: Vector2, seg_end: Vector2) -> float:
+	return pt.distance_to(Geometry2D.get_closest_point_to_segment(pt, seg_start, seg_end))
 
 
 static func _collect_boss_dangers(game: Game, boss: Boss) -> Array[Dictionary]:

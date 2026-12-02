@@ -298,6 +298,68 @@ def aggregate_depths(runs: list[dict]) -> list[dict]:
     return finalize_room_buckets(buckets, True)
 
 
+def _summarize_boss_bucket(lst: list[dict], wing: int, boss_id: str = "") -> dict:
+    entered = len(lst)
+    cleared = 0
+    min_depth = 999999
+    max_depth = 0
+    sum_fight = 0.0
+    sum_clear = 0.0
+    sum_hp_lost = 0.0
+    sum_squad = 0.0
+    sum_lv = 0.0
+    deaths = 0
+    wipes = 0
+    fight_times: list[float] = []
+
+    for rec in lst:
+        d = int(rec.get("depth", 0))
+        min_depth = min(min_depth, d)
+        max_depth = max(max_depth, d)
+        if rec.get("cleared"):
+            cleared += 1
+            ctime = float(rec.get("clear_time", 0.0))
+            ftime = float(rec.get("fight_time", ctime))
+            sum_fight += ftime
+            sum_clear += ctime
+            fight_times.append(ftime)
+        sum_hp_lost += float(rec.get("hp_lost_pct", 0.0))
+        sum_squad += float(rec.get("squad_size", 0))
+        sum_lv += float(rec.get("squad_level", 1))
+        deaths += int(rec.get("deaths", 0))
+        wipes += int(rec.get("wipes", 0))
+
+    fight_times.sort()
+    ft_count = len(fight_times)
+    min_fight = fight_times[0] if ft_count > 0 else 0.0
+    max_fight = fight_times[-1] if ft_count > 0 else 0.0
+    med_fight = 0.0
+    if ft_count > 0:
+        mid = ft_count // 2
+        med_fight = fight_times[mid] if ft_count % 2 == 1 else (fight_times[mid - 1] + fight_times[mid]) * 0.5
+
+    entry = {
+        "wing": wing,
+        "min_depth": min_depth if entered > 0 else 0,
+        "max_depth": max_depth,
+        "entered": entered,
+        "cleared": cleared,
+        "avg_fight_sec": sum_fight / float(max(1, cleared)),
+        "med_fight_sec": med_fight,
+        "min_fight_sec": min_fight,
+        "max_fight_sec": max_fight,
+        "avg_clear_sec": sum_clear / float(max(1, cleared)),
+        "avg_hp_lost_pct": sum_hp_lost / float(max(1, entered)),
+        "avg_squad": sum_squad / float(max(1, entered)),
+        "avg_squad_lv": sum_lv / float(max(1, entered)),
+        "deaths": deaths,
+        "wipes": wipes,
+    }
+    if boss_id:
+        entry["boss_id"] = boss_id
+    return entry
+
+
 def aggregate_bosses(runs: list[dict]) -> list[dict]:
     buckets: dict[int, list[dict]] = {}
     for r in runs:
@@ -307,68 +369,20 @@ def aggregate_bosses(runs: list[dict]) -> list[dict]:
             wing = int(rec.get("wing", 0))
             buckets.setdefault(wing, []).append(rec)
 
-    out: list[dict] = []
-    for wing in sorted(buckets.keys()):
-        lst = buckets[wing]
-        entered = len(lst)
-        cleared = 0
-        min_depth = 999999
-        max_depth = 0
-        sum_fight = 0.0
-        sum_clear = 0.0
-        sum_hp_lost = 0.0
-        sum_squad = 0.0
-        sum_lv = 0.0
-        deaths = 0
-        wipes = 0
-        fight_times: list[float] = []
+    return [_summarize_boss_bucket(buckets[wing], wing) for wing in sorted(buckets.keys())]
 
-        for rec in lst:
-            d = int(rec.get("depth", 0))
-            min_depth = min(min_depth, d)
-            max_depth = max(max_depth, d)
-            if rec.get("cleared"):
-                cleared += 1
-                ctime = float(rec.get("clear_time", 0.0))
-                ftime = float(rec.get("fight_time", ctime))
-                sum_fight += ftime
-                sum_clear += ctime
-                fight_times.append(ftime)
-            sum_hp_lost += float(rec.get("hp_lost_pct", 0.0))
-            sum_squad += float(rec.get("squad_size", 0))
-            sum_lv += float(rec.get("squad_level", 1))
-            deaths += int(rec.get("deaths", 0))
-            wipes += int(rec.get("wipes", 0))
 
-        fight_times.sort()
-        ft_count = len(fight_times)
-        min_fight = fight_times[0] if ft_count > 0 else 0.0
-        max_fight = fight_times[-1] if ft_count > 0 else 0.0
-        med_fight = 0.0
-        if ft_count > 0:
-            mid = ft_count // 2
-            med_fight = fight_times[mid] if ft_count % 2 == 1 else (fight_times[mid - 1] + fight_times[mid]) * 0.5
+def aggregate_bosses_by_id(runs: list[dict]) -> list[dict]:
+    buckets: dict[tuple[str, int], list[dict]] = {}
+    for r in runs:
+        for rec in r.get("rooms", []):
+            if str(rec.get("archetype", "")) != "BOSS_LAIR":
+                continue
+            boss_id = str(rec.get("boss_id", "unknown"))
+            wing = int(rec.get("wing", 0))
+            buckets.setdefault((boss_id, wing), []).append(rec)
 
-        out.append(
-            {
-                "wing": wing,
-                "min_depth": min_depth if entered > 0 else 0,
-                "max_depth": max_depth,
-                "entered": entered,
-                "cleared": cleared,
-                "avg_fight_sec": sum_fight / float(max(1, cleared)),
-                "med_fight_sec": med_fight,
-                "min_fight_sec": min_fight,
-                "max_fight_sec": max_fight,
-                "avg_clear_sec": sum_clear / float(max(1, cleared)),
-                "avg_hp_lost_pct": sum_hp_lost / float(max(1, entered)),
-                "avg_squad": sum_squad / float(max(1, entered)),
-                "avg_squad_lv": sum_lv / float(max(1, entered)),
-                "deaths": deaths,
-                "wipes": wipes,
-            }
-        )
-    return out
+    return [_summarize_boss_bucket(buckets[key], key[1], key[0]) for key in sorted(buckets.keys())]
 
 
 def aggregate_reasons(runs: list[dict]) -> dict[str, int]:
@@ -504,6 +518,19 @@ def print_report(report: dict, title: str) -> None:
                 f"  {b['deaths']:6d}  {b['wipes']:5d}"
             )
 
+    if report.get("bosses_by_id"):
+        print("\nBOSS KILL TIMES BY BOSS & WING:")
+        print(f"  {'Boss':<14s}  Wing  Depths  Entered  Cleared  AvgFight  MedFight   Min..Max   AvgClear  AvgHPLost  AvgSq  AvgLv  Deaths  Wipes")
+        for b in report["bosses_by_id"]:
+            depth_range = f"D{b['min_depth']}" if b["min_depth"] == b["max_depth"] else f"D{b['min_depth']}-{b['max_depth']}"
+            min_max = f"{b['min_fight_sec']:.1f}-{b['max_fight_sec']:.1f}s"
+            print(
+                f"  {b['boss_id']:<14s}  W{b['wing']:<3d}  {depth_range:<6s}  {b['entered']:7d}  {b['cleared']:7d}    {b['avg_fight_sec']:5.1f}s"
+                f"    {b['med_fight_sec']:5.1f}s  {min_max:<10s}   {b['avg_clear_sec']:5.1f}s"
+                f"     {b['avg_hp_lost_pct']:5.1f}%   {b['avg_squad']:4.1f}   {b['avg_squad_lv']:4.1f}"
+                f"  {b['deaths']:6d}  {b['wipes']:5d}"
+            )
+
     if report["depths"]:
         print("\nDEPTH PROGRESSION CURVE:")
         print("  Depth  Entered  Cleared  AvgClear  AvgHPLost  Deaths  Wipes")
@@ -612,6 +639,7 @@ def main() -> int:
         "depths": aggregate_depths(all_runs),
         "archetypes": aggregate_archetypes(all_runs),
         "bosses": aggregate_bosses(all_runs),
+        "bosses_by_id": aggregate_bosses_by_id(all_runs),
     }
     print_report(balance_report, f"AUTOPLAY {args.mode.upper()} REPORT")
     print(f"[Autoplay Parallel] Completed {len(all_runs)} runs in {time.monotonic() - t_all:.1f}s.")

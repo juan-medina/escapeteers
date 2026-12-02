@@ -53,7 +53,7 @@ func on_event_armed(
 	_hud.show_event_banner(&"! WARNING !", title, subtitle, EVENT_WARNING_COLOR)
 
 
-func on_event_wave(wave_num: int, total_waves: int) -> void:
+func _on_event_wave(wave_num: int, total_waves: int) -> void:
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
 	trigger_shake(2.5, 0.18)
 	if wave_num >= total_waves:
@@ -211,28 +211,52 @@ func spawn_boss_lairs(game: Game) -> void:
 	_bosses_by_room.clear()
 	_active_boss_room = Rect2i()
 	for enc: BossEncounter in game._map.plan.boss_encounters.values():
-		var data: BossData = BossData.get_boss(enc.boss_id)
-		if data == null or data.scene == null:
-			continue
-		var boss: Boss = data.scene.instantiate() as Boss
-		game._characters.add_child(boss)
-		boss.home_room = enc.room
-		boss.position = game._map.map_to_local(enc.spawn_cell)
-		boss.map = game._map
-		boss.projectiles_container = game._projectiles
-		boss.y_sort_enabled = true
-		var boss_level: int = clampi(enc.depth, 1, WorldPlan.MAX_DEPTH)
-		boss.set_level(boss_level)
-		boss.projectile_spawn_requested.connect(game._on_projectile_spawn_requested)
-		boss.attacked.connect(game._on_enemy_attacked)
-		boss.died.connect(game._on_enemy_died.bind(boss))
-		boss.death_completed.connect(game._on_enemy_death_completed.bind(boss))
-		boss.boss_awakened.connect(_on_boss_awakened.bind(game))
-		boss.boss_health_changed.connect(_on_boss_health_changed.bind(boss))
-		boss.boss_action_announced.connect(_on_boss_action_announced.bind(boss))
-		boss.boss_shake_requested.connect(_on_boss_shake_requested)
-		game._enemies.append(boss)
-		_bosses_by_room[enc.room] = boss
+		_spawn_boss_for_encounter(game, enc)
+
+
+func replace_boss_in_room(game: Game, room: Rect2i, boss_id: StringName) -> bool:
+	var enc: BossEncounter = game._map.plan.boss_encounters.get(room, null)
+	if enc == null or enc.is_cleared or enc.is_triggered:
+		return false
+	if enc.boss_id == boss_id and _bosses_by_room.has(room) and is_instance_valid(_bosses_by_room[room]):
+		return true
+	var data: BossData = BossData.get_boss(boss_id)
+	if data == null or data.scene == null:
+		return false
+	var existing: Boss = _bosses_by_room.get(room, null)
+	if existing != null:
+		game._enemies.erase(existing)
+		_bosses_by_room.erase(room)
+		if is_instance_valid(existing):
+			existing.queue_free()
+	enc.boss_id = boss_id
+	_spawn_boss_for_encounter(game, enc)
+	return true
+
+
+func _spawn_boss_for_encounter(game: Game, enc: BossEncounter) -> void:
+	var data: BossData = BossData.get_boss(enc.boss_id)
+	if data == null or data.scene == null:
+		return
+	var boss: Boss = data.scene.instantiate() as Boss
+	game._characters.add_child(boss)
+	boss.home_room = enc.room
+	boss.position = game._map.map_to_local(enc.spawn_cell)
+	boss.map = game._map
+	boss.projectiles_container = game._projectiles
+	boss.y_sort_enabled = true
+	var boss_level: int = clampi(enc.depth, 1, WorldPlan.MAX_DEPTH)
+	boss.set_level(boss_level)
+	boss.projectile_spawn_requested.connect(game._on_projectile_spawn_requested)
+	boss.attacked.connect(game._on_enemy_attacked)
+	boss.died.connect(game._on_enemy_died.bind(boss))
+	boss.death_completed.connect(game._on_enemy_death_completed.bind(boss))
+	boss.boss_awakened.connect(_on_boss_awakened.bind(game))
+	boss.boss_health_changed.connect(_on_boss_health_changed.bind(boss))
+	boss.boss_action_announced.connect(_on_boss_action_announced.bind(boss))
+	boss.boss_shake_requested.connect(_on_boss_shake_requested)
+	game._enemies.append(boss)
+	_bosses_by_room[enc.room] = boss
 
 
 func handle_boss_died(game: Game, boss: Boss) -> bool:
@@ -406,7 +430,7 @@ func update_events(game: Game, delta: float) -> void:
 			game._on_projectile_spawn_requested(pentagram)
 		Audio.play_sfx(Audio.Sfx.NECRO_SUMMON)
 		if _active_ambush.current_wave >= 2:
-			on_event_wave(_active_ambush.current_wave, WaveAmbush.TOTAL_WAVES)
+			_on_event_wave(_active_ambush.current_wave, WaveAmbush.TOTAL_WAVES)
 		_active_ambush.begin_pentagrams(spawns)
 	elif ev[&"ready_to_materialize"]:
 		_materialize_ambush_wave(game, _active_ambush)

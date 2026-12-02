@@ -45,8 +45,18 @@ columns = 3
 [node name="Card1" parent="VBox/Grid" instance=ExtResource("2_card")]
 custom_minimum_size = Vector2(132, 44)
 layout_mode = 2
+focus_neighbor_left = NodePath("../Card2")
+focus_neighbor_right = NodePath("../Card2")
 focus_neighbor_bottom = NodePath("../../Buttons/Back")
 entry_id = &"elozeny"
+
+[node name="Card2" parent="VBox/Grid" instance=ExtResource("2_card")]
+custom_minimum_size = Vector2(132, 44)
+layout_mode = 2
+focus_neighbor_left = NodePath("../Card1")
+focus_neighbor_right = NodePath("../Card1")
+focus_neighbor_bottom = NodePath("../../Buttons/Back")
+entry_id = &"esparraghorn"
 
 [node name="CodexDetailsPanel" parent="VBox" instance=ExtResource("3_details")]
 layout_mode = 2
@@ -64,4 +74,5 @@ shortcut = SubResource("Shortcut_back")
 text = "Back"
 
 [connection signal="inspected" from="VBox/Grid/Card1" to="." method="_on_card_inspected"]
+[connection signal="inspected" from="VBox/Grid/Card2" to="." method="_on_card_inspected"]
 [connection signal="pressed" from="VBox/Buttons/Back" to="." method="_on_back_pressed"]
