@@ -248,6 +248,7 @@ func _spawn_boss_for_encounter(game: Game, enc: BossEncounter) -> void:
 	var boss_level: int = clampi(enc.depth, 1, WorldPlan.MAX_DEPTH)
 	boss.set_level(boss_level)
 	boss.projectile_spawn_requested.connect(game._on_projectile_spawn_requested)
+	boss.minion_summon_requested.connect(game._on_enemy_minion_summon_requested)
 	boss.attacked.connect(game._on_enemy_attacked)
 	boss.died.connect(game._on_enemy_died.bind(boss))
 	boss.death_completed.connect(game._on_enemy_death_completed.bind(boss))
@@ -266,6 +267,9 @@ func handle_boss_died(game: Game, boss: Boss) -> bool:
 		return false
 	enc.clear()
 	_bosses_by_room.erase(room)
+	for enemy: Enemy in game._enemies.duplicate():
+		if is_instance_valid(enemy) and not enemy.is_dead and enemy.is_minion and enemy.home_room == room:
+			enemy.take_damage(999999.0, false)
 	game._map.barriers.unlock_room(room, game._map._walkable_cells, game._map.nav_window)
 	if game._map.active_event_room == room:
 		game._map.active_event_room = Rect2i()

@@ -440,14 +440,14 @@ func _spawn_enemy_at(
 	forced_level: int = -1,
 	is_summoned: bool = false,
 	is_patrol: bool = false,
+	summon_hp_mult: float = 0.4,
 ) -> void:
 	var depth: int = _map.get_room_depth(room)
 	var enemy_scene: PackedScene = forced_scene
 	if enemy_scene == null:
-		if is_patrol:
-			enemy_scene = get_enemy_scene(PatrolManager.pick_enemy_id(_map.plan.get_room_archetype(room)))
-		else:
-			enemy_scene = _pick_enemy_scene_for_room(room, depth)
+		enemy_scene = (
+			get_enemy_scene(PatrolManager.pick_enemy_id(_map.plan.get_room_archetype(room))) if is_patrol else _pick_enemy_scene_for_room(room, depth)
+		)
 	var enemy: Enemy = _entity_pool.acquire(enemy_scene) as Enemy
 	enemy.home_room = room
 	enemy.position = pos
@@ -465,7 +465,7 @@ func _spawn_enemy_at(
 	if room != Rect2i() and room == _map.active_event_room and CombatAction.is_valid_target(_character):
 		enemy.set_target_candidate(_character, true)
 	if is_summoned:
-		enemy.play_summon_intro()
+		enemy.play_summon_intro(summon_hp_mult)
 	_enemies.append(enemy)
 
 
@@ -616,17 +616,19 @@ func _pick_enemy_scene_for_room(room: Rect2i, depth: int) -> PackedScene:
 func _on_enemy_minion_summon_requested(pos: Vector2, room: Rect2i, enemy_level: int) -> void:
 	var summoned: int = _room_summoned_enemies.get(room, 0)
 	var spawned: int = _room_spawned_enemies.get(room, 0)
-	if _enemies.size() >= MAX_ENEMIES or summoned >= MAX_SUMMONS_PER_ROOM or (spawned + summoned) >= MAX_ALIVE_FOR_SUMMON:
+	var enc: BossEncounter = _map.plan.boss_encounters.get(room, null)
+	var room_cap: int = (MAX_SUMMONS_PER_ROOM + enc.wing_index * 2) if enc != null else MAX_SUMMONS_PER_ROOM
+	var hp_mult: float = (0.55 + float(maxi(0, enc.wing_index - 1)) * 0.45) if enc != null else 0.4
+	if _enemies.size() >= MAX_ENEMIES or summoned >= room_cap or (spawned + summoned) >= MAX_ALIVE_FOR_SUMMON:
 		return
-	var cell: Vector2i = _map.local_to_map(pos)
-	if not _map.is_cell_walkable(cell):
+	if not _map.is_cell_walkable(_map.local_to_map(pos)):
 		return
 	var pentagram: Projectile = Projectile.acquire(SUMMON_PENTAGRAM_SCENE)
 	pentagram.global_position = pos
 	pentagram.launch()
 	_room_summoned_enemies[room] = summoned + 1
 	var minion_scene: PackedScene = SKELETON_ARCHER_SCENE if randf() < 0.30 else SKELETON_SCENE
-	_spawn_enemy_at(pos, room, minion_scene, enemy_level, true)
+	_spawn_enemy_at(pos, room, minion_scene, enemy_level, true, false, hp_mult)
 
 
 func _on_enemy_died(enemy: Enemy) -> void:

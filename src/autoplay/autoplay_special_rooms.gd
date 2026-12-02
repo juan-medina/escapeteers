@@ -84,6 +84,10 @@ static func _decide_boss_lair_move(bot: AutoplayBot, game: Game, map: Map, leade
 		var esp_dodge: Vector2 = _decide_esparraghorn_dodge(map, room, game, leader, active_boss as Esparraghorn)
 		if esp_dodge != Vector2.ZERO and leader.global_position.distance_squared_to(esp_dodge) > 100.0:
 			return bot._steer_toward(map, leader, esp_dodge, delta)
+	elif active_boss is Mardelock:
+		var mard_dodge: Vector2 = _decide_mardelock_dodge(map, room, game, leader, active_boss as Mardelock)
+		if mard_dodge != Vector2.ZERO and leader.global_position.distance_squared_to(mard_dodge) > 100.0:
+			return bot._steer_toward(map, leader, mard_dodge, delta)
 
 	var dangers: Array[Dictionary] = _collect_boss_dangers(game, active_boss)
 	if not dangers.is_empty() and _is_squad_threatened_by_dangers(game, leader, dangers):
@@ -112,8 +116,62 @@ static func _decide_esparraghorn_dodge(map: Map, room: Rect2i, game: Game, leade
 	if esp._attack_state == Esparraghorn.AttackState.CHARGE_WINDUP or esp._attack_state == Esparraghorn.AttackState.CHARGE_DASH:
 		return _pick_esparraghorn_lane_sidestep(map, room, game, leader, esp)
 	if esp._attack_state == Esparraghorn.AttackState.CLEAVE and not esp._cleave_impacted:
-		return _pick_esparraghorn_cleave_dodge(map, room, game, leader, esp)
+		return _pick_circle_dodge(map, room, game, leader, esp._cleave_telegraph.global_position, Esparraghorn.CLEAVE_IMPACT_RADIUS)
 	return Vector2.ZERO
+
+
+static func _decide_mardelock_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, mard: Mardelock) -> Vector2:
+	if mard._attack_state == Mardelock.AttackState.SWEEP and not mard._sweep_impacted:
+		return _pick_mardelock_arc_dodge(map, room, game, leader, mard)
+	if mard._attack_state == Mardelock.AttackState.SLAM and not mard._slam_impacted:
+		return _pick_circle_dodge(map, room, game, leader, mard._slam_telegraph.global_position, Mardelock.SLAM_IMPACT_RADIUS)
+	return Vector2.ZERO
+
+
+static func _pick_mardelock_arc_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, mard: Mardelock) -> Vector2:
+	var arc: TelegraphArc = mard._sweep_telegraph
+	var origin: Vector2 = arc.global_position
+	var threatened: bool = arc.is_point_in_arc(leader.global_position, 32.0)
+	if not threatened:
+		for member: Hero in game._squad:
+			if is_instance_valid(member) and not member.is_dead and arc.is_point_in_arc(member.global_position, 26.0):
+				threatened = true
+				break
+	if not threatened:
+		return Vector2.ZERO
+
+	var inner: Rect2i = room.grow(-2)
+	if inner.size.x <= 0 or inner.size.y <= 0:
+		return Vector2.ZERO
+	var min_w: Vector2 = map.map_to_local(inner.position)
+	var max_w: Vector2 = map.map_to_local(inner.end - Vector2i.ONE)
+	var ring_dist: float = arc.radius + 32.0
+	var sweep_dir: Vector2 = mard._sweep_dir.normalized() if mard._sweep_dir.length_squared() > 0.01 else Vector2.RIGHT
+
+	var candidates: Array[Vector2] = []
+	for step: int in range(8):
+		var angle: float = float(step) * (TAU / 8.0)
+		var raw_pt: Vector2 = (origin + Vector2.from_angle(angle) * ring_dist).clamp(min_w, max_w)
+		candidates.append(map.clamp_to_walkable(raw_pt))
+	var flank_perp: Vector2 = Vector2(-sweep_dir.y, sweep_dir.x)
+	for side: float in [-1.0, 1.0]:
+		var flank_raw: Vector2 = (origin - sweep_dir * 52.0 + flank_perp * (side * 36.0)).clamp(min_w, max_w)
+		candidates.append(map.clamp_to_walkable(flank_raw))
+
+	var best_pos: Vector2 = Vector2.ZERO
+	var best_score: float = -INF
+	for cand: Vector2 in candidates:
+		if not map.is_cell_walkable(map.local_to_map(cand)):
+			continue
+		var in_arc: bool = arc.is_point_in_arc(cand, 10.0)
+		var mid_in_arc: bool = arc.is_point_in_arc((leader.global_position + cand) * 0.5, 4.0)
+		var score: float = (-240.0 if in_arc else 140.0) + (-120.0 if mid_in_arc else 0.0)
+		score -= leader.global_position.distance_to(cand) * 0.45
+		score -= cand.distance_to(origin) * 0.20
+		if score > best_score:
+			best_score = score
+			best_pos = cand
+	return best_pos
 
 
 static func _pick_esparraghorn_lane_sidestep(map: Map, room: Rect2i, game: Game, leader: Hero, esp: Esparraghorn) -> Vector2:
@@ -166,12 +224,10 @@ static func _pick_esparraghorn_lane_sidestep(map: Map, room: Rect2i, game: Game,
 	return best_pos
 
 
-static func _pick_esparraghorn_cleave_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, esp: Esparraghorn) -> Vector2:
-	var center: Vector2 = esp._cleave_telegraph.global_position
-	var cleave_rad: float = Esparraghorn.CLEAVE_IMPACT_RADIUS
-	var threatened: bool = leader.global_position.distance_to(center) <= cleave_rad + 42.0
+static func _pick_circle_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, center: Vector2, impact_rad: float) -> Vector2:
+	var threatened: bool = leader.global_position.distance_to(center) <= impact_rad + 42.0
 	if not threatened:
-		var squad_thresh_sq: float = (cleave_rad + 18.0) * (cleave_rad + 18.0)
+		var squad_thresh_sq: float = (impact_rad + 18.0) * (impact_rad + 18.0)
 		for member: Hero in game._squad:
 			if is_instance_valid(member) and not member.is_dead and member.global_position.distance_squared_to(center) <= squad_thresh_sq:
 				threatened = true
@@ -184,7 +240,7 @@ static func _pick_esparraghorn_cleave_dodge(map: Map, room: Rect2i, game: Game, 
 		return Vector2.ZERO
 	var min_w: Vector2 = map.map_to_local(inner.position)
 	var max_w: Vector2 = map.map_to_local(inner.end - Vector2i.ONE)
-	var ring_dist: float = cleave_rad + 56.0
+	var ring_dist: float = impact_rad + 56.0
 
 	var best_pos: Vector2 = Vector2.ZERO
 	var best_score: float = -INF
@@ -194,9 +250,9 @@ static func _pick_esparraghorn_cleave_dodge(map: Map, room: Rect2i, game: Game, 
 		var cand: Vector2 = map.clamp_to_walkable(raw_pt)
 		if not map.is_cell_walkable(map.local_to_map(cand)):
 			continue
-		var clearance: float = cand.distance_to(center) - cleave_rad
+		var clearance: float = cand.distance_to(center) - impact_rad
 		var mid_dist: float = ((leader.global_position + cand) * 0.5).distance_to(center)
-		var cross_penalty: float = -140.0 if mid_dist < cleave_rad else 0.0
+		var cross_penalty: float = -140.0 if mid_dist < impact_rad else 0.0
 		var score: float = minf(clearance, 64.0) * 3.0 + cross_penalty - leader.global_position.distance_to(cand) * 0.45
 		if score > best_score:
 			best_score = score

@@ -295,7 +295,7 @@ func _update_statuses(delta: float) -> bool:
 	return false
 
 
-func play_summon_intro() -> void:
+func play_summon_intro(hp_mult: float = 0.4) -> void:
 	if is_dead:
 		return
 	is_minion = true
@@ -305,7 +305,7 @@ func play_summon_intro() -> void:
 	_base_modulate = MINION_MODULATE
 	_animated_sprite.modulate = _base_modulate
 	# Minions are fragile fodder: lower health and damage, disable heavy attacks
-	max_health = maxf(15.0, roundf(max_health * 0.4))
+	max_health = maxf(15.0, roundf(max_health * hp_mult))
 	health = max_health
 	damage = maxf(2.0, roundf(damage * 0.5))
 	melee_damage = maxf(2.0, roundf(melee_damage * 0.5))
