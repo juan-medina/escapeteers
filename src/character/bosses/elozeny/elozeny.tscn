@@ -424,7 +424,7 @@ position = Vector2(0, 6)
 script = ExtResource("6_telegraph")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
-scale = Vector2(2.5, 2.5)
+scale = Vector2(2, 2)
 sprite_frames = SubResource("SpriteFrames_elozeny")
 animation = &"idle"
 
