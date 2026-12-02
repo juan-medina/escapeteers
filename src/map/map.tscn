@@ -22,12 +22,12 @@ rendering_quadrant_size = 16
 [node name="Walls" type="TileMapLayer" parent="." unique_id=1888945113]
 y_sort_enabled = true
 tile_set = ExtResource("2_a0dt8")
-rendering_quadrant_size = 4
+rendering_quadrant_size = 16
 
 [node name="Decorations" type="TileMapLayer" parent="." unique_id=2081948215]
 y_sort_enabled = true
 tile_set = ExtResource("2_a0dt8")
-rendering_quadrant_size = 4
+rendering_quadrant_size = 16
 
 [node name="ShortcutWalls" type="Node2D" parent="." unique_id=1319287143]
 y_sort_enabled = true

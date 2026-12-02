@@ -4,12 +4,9 @@
 class_name GroundIndicator
 extends Node2D
 
-const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.4)
 const PLAYER_RING_COLOR: Color = Color(0.15, 0.85, 1.0, 0.95)
 const PLAYER_ARROW_COLOR: Color = Color(0.25, 0.95, 1.0, 1.0)
 const ARROW_BORDER_COLOR: Color = Color(0.02, 0.08, 0.18, 0.95)
-const COMPANION_RING_COLOR: Color = Color(0.2, 0.5, 0.8, 0.5)
-const UNRECRUITED_RING_COLOR: Color = Color(1.0, 0.8, 0.3, 0.45)
 
 const DEFAULT_RADIUS_X: float = 7.0
 const DEFAULT_RADIUS_Y: float = 3.5
@@ -40,26 +37,21 @@ static var _overlay: GroundIndicatorOverlay = null
 	set(value):
 		if is_player != value:
 			is_player = value
-			_request_redraw()
-@export var is_recruited: bool = false:
-	set(value):
-		if is_recruited != value:
-			is_recruited = value
-			_request_redraw()
-@export var custom_ring_color: Color = Color(0.0, 0.0, 0.0, 0.0):
-	set(value):
-		if custom_ring_color != value:
-			custom_ring_color = value
-			_request_redraw()
+			if _overlay != null and is_inside_tree():
+				if is_player:
+					_overlay.set_player_indicator(self)
+				else:
+					_overlay.clear_player_indicator(self)
+			elif _overlay == null:
+				queue_redraw()
+@export var is_recruited: bool = false
+@export var custom_ring_color: Color = Color(0.0, 0.0, 0.0, 0.0)
 @export var facing_direction: Vector2 = Vector2.RIGHT:
 	set(value):
 		if value != Vector2.ZERO and facing_direction != value:
 			facing_direction = value.normalized()
 			_request_redraw()
 
-var overlay_index: int = -1
-
-var _shadow_points: PackedVector2Array = PackedVector2Array()
 var _ring_points: PackedVector2Array = PackedVector2Array()
 var _chevron_poly: PackedVector2Array = PackedVector2Array()
 var _border_poly: PackedVector2Array = PackedVector2Array()
@@ -70,13 +62,13 @@ static func set_overlay(overlay: GroundIndicatorOverlay) -> void:
 
 
 func _enter_tree() -> void:
-	if _overlay != null:
-		_overlay.register(self)
+	if _overlay != null and is_player:
+		_overlay.set_player_indicator(self)
 
 
 func _exit_tree() -> void:
 	if _overlay != null:
-		_overlay.unregister(self)
+		_overlay.clear_player_indicator(self)
 
 
 func _ready() -> void:
@@ -88,21 +80,19 @@ func _ready() -> void:
 	_request_redraw()
 
 
-func get_shadow_points() -> PackedVector2Array:
-	return _shadow_points
+func get_ring_points() -> PackedVector2Array:
+	return _ring_points
 
 
 func get_ring_color() -> Color:
 	if custom_ring_color.a > 0.0:
 		return custom_ring_color
-	if is_player:
-		return PLAYER_RING_COLOR
-	if is_recruited:
-		return COMPANION_RING_COLOR
-	return UNRECRUITED_RING_COLOR
+	return PLAYER_RING_COLOR
 
 
 func _request_redraw() -> void:
+	if not is_player:
+		return
 	if _overlay != null:
 		_overlay.queue_redraw()
 	else:
@@ -110,27 +100,19 @@ func _request_redraw() -> void:
 
 
 func _rebuild_ellipse() -> void:
-	_shadow_points.resize(POINT_COUNT)
 	_ring_points.resize(POINT_COUNT + 1)
 	for i: int in range(POINT_COUNT):
 		var theta: float = (TAU * float(i)) / float(POINT_COUNT)
-		var pt: Vector2 = Vector2(cos(theta) * radius_x, sin(theta) * radius_y)
-		_shadow_points[i] = pt
-		_ring_points[i] = pt
+		_ring_points[i] = Vector2(cos(theta) * radius_x, sin(theta) * radius_y)
 	_ring_points[POINT_COUNT] = _ring_points[0]
 
 
 func _draw() -> void:
-	if _overlay != null:
+	if _overlay != null or not is_player:
 		return
-	_draw_shadow()
 	_draw_ring()
-	if is_player and facing_direction != Vector2.ZERO:
+	if facing_direction != Vector2.ZERO:
 		_draw_facing_arrow()
-
-
-func _draw_shadow() -> void:
-	draw_colored_polygon(_shadow_points, SHADOW_COLOR)
 
 
 func _draw_ring() -> void:
