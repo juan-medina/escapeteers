@@ -14,10 +14,10 @@ enum AttackState {
 
 const CANNONBALL_STRIKE_SCENE: PackedScene = preload("res://projectile/cannonball/cannonball_strike.tscn")
 const BARRAGE_SHELL_COUNT: int = 5
-const PHASE2_BARRAGE_SHELL_COUNT: int = 7
+const ENRAGED_BARRAGE_SHELL_COUNT: int = 7
 const BARRAGE_IMPACT_RADIUS: float = 28.0
 const BARRAGE_FLIGHT_DURATION: float = 1.65
-const PHASE2_BARRAGE_FLIGHT_DURATION: float = 1.40
+const ENRAGED_BARRAGE_FLIGHT_DURATION: float = 1.40
 const BARRAGE_KNOCKBACK: float = 140.0
 const BARRAGE_MIN_SPACING: float = 40.0
 const BARRAGE_FIRE_FRAME: int = 6
@@ -26,7 +26,7 @@ const BARRAGE_MAX_DURATION: float = 1.35
 const STOMP_TRIGGER_RADIUS: float = 72.0
 const STOMP_IMPACT_RADIUS: float = 66.0
 const STOMP_WINDUP_TIME: float = 1.25
-const PHASE2_STOMP_WINDUP_TIME: float = 1.05
+const ENRAGED_STOMP_WINDUP_TIME: float = 1.05
 const STOMP_KNOCKBACK: float = 240.0
 const STOMP_MAX_DURATION: float = 1.85
 const BLAST_TRIGGER_RADIUS: float = 56.0
@@ -35,9 +35,7 @@ const BLAST_KNOCKBACK: float = 175.0
 const BLAST_HIT_FRAME: int = 5
 const BLAST_FALLBACK_HIT_TIME: float = 0.55
 const BLAST_MAX_DURATION: float = 1.15
-const PHASE2_COOLDOWN_MULT: float = 0.76
 const ANNOUNCE_COLOR: Color = Color(1.0, 0.55, 0.25, 1.0)
-const OVERHEAT_COLOR: Color = Color(1.0, 0.42, 0.20, 1.0)
 
 var _attack_state: AttackState = AttackState.NONE
 var _action_triggered: bool = false
@@ -97,12 +95,7 @@ func _on_boss_awakened() -> void:
 	_blast_timer = 1.0
 
 
-func _enter_phase_two() -> void:
-	_animated_sprite.modulate = Color(1.85, 0.85, 0.55, 1.0)
-	var tween: Tween = create_tween()
-	tween.tween_property(_animated_sprite, ^"modulate", _base_modulate, 0.28)
-	boss_shake_requested.emit(4.5, 0.28)
-	boss_action_announced.emit(&"Elozeny overheats! Barrage intensifies!", OVERHEAT_COLOR)
+func _on_boss_enraged() -> void:
 	_barrage_timer = minf(_barrage_timer, 0.6)
 
 
@@ -120,7 +113,7 @@ func _on_boss_stunned() -> void:
 
 
 func _process_boss_ai(delta: float) -> void:
-	var cd_scale: float = (PHASE2_COOLDOWN_MULT if is_phase_two else 1.0) * enrage_cooldown_mult
+	var cd_scale: float = enrage_cooldown_mult
 	_barrage_timer = maxf(0.0, _barrage_timer - delta)
 	_stomp_timer = maxf(0.0, _stomp_timer - delta)
 	_blast_timer = maxf(0.0, _blast_timer - delta)
@@ -242,7 +235,7 @@ func _start_stomp(cd_scale: float) -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_stomp_impacted = false
-	var windup: float = PHASE2_STOMP_WINDUP_TIME if is_phase_two else STOMP_WINDUP_TIME
+	var windup: float = ENRAGED_STOMP_WINDUP_TIME if is_enraged else STOMP_WINDUP_TIME
 	_stomp_windup_remaining = windup
 	_stomp_timer = _stomp_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
@@ -297,8 +290,8 @@ func _launch_barrage_shells() -> void:
 	if living.is_empty():
 		return
 
-	var shell_count: int = PHASE2_BARRAGE_SHELL_COUNT if is_phase_two else BARRAGE_SHELL_COUNT
-	var flight_time: float = PHASE2_BARRAGE_FLIGHT_DURATION if is_phase_two else BARRAGE_FLIGHT_DURATION
+	var shell_count: int = ENRAGED_BARRAGE_SHELL_COUNT if is_enraged else BARRAGE_SHELL_COUNT
+	var flight_time: float = ENRAGED_BARRAGE_FLIGHT_DURATION if is_enraged else BARRAGE_FLIGHT_DURATION
 	var targets: Array[Vector2] = []
 	var origin: Vector2 = get_spawn_position() + Vector2(-18.0 if flip_h else 18.0, -6.0)
 	var min_spacing_sq: float = BARRAGE_MIN_SPACING * BARRAGE_MIN_SPACING

@@ -356,9 +356,9 @@ func _on_boss_shake_requested(strength: float, duration: float) -> void:
 	trigger_shake(strength, duration)
 
 
-func _on_boss_enraged(stage: int, boss: Boss) -> void:
+func _on_boss_enraged(stacks: int, boss: Boss) -> void:
 	if _active_boss_room == boss.home_room:
-		_hud.set_boss_bar(true, "", "", boss.health, boss.max_health, Color.WHITE, 0, stage)
+		_hud.set_boss_bar(true, "", "", boss.health, boss.max_health, Color.WHITE, 0, stacks)
 
 
 func _spawn_runes_for_encounter(map: Map, parent: Node2D, encounter: RunePlateEncounter) -> void:

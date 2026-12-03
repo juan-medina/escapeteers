@@ -160,7 +160,7 @@
 				"type": "HEAL",
 				"description": "Restores health to the most wounded ally.",
 				"amount": { "base": 24.0, "growth": 0.11 },
-				"cooldown": { "base": 3.0, "growth": -0.05 },
+				"cooldown": { "base": 3.2, "growth": -0.035 },
 				"range": { "base": 140.0, "growth": 0.0 }
 			},
 			{

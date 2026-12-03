@@ -8,167 +8,194 @@
 ---
 
 ## 1. High Concept
-Lead an auto-battling fellowship of survivors through a room-based dungeon. Choose your starting leader, steer your growing party through corridors and themed encounter chambers, draft new heroes and level up hero classes to expand your squad's firepower, navigate past localized spike hazards, eliminate diverse enemy threats including persistent summoners, and hunt down color-coded keys in distant rooms to unlock matching doors and advance.
+Lead an auto-battling fellowship of survivors through a procedurally generated dungeon divided into four color-gated wings. Choose your starting leader, steer your growing party through themed encounter chambers and optional special event rooms, draft new heroes (including secret allies), collect dungeon potions and Reroll Coins, upgrade hero classes with battle XP, log discoveries in the Dungeon Codex, survive wandering patrols and localized spike hazards, hunt down color-coded keys to unlock wing doors, and confront optional Wing Boss Lairs.
 
 ---
 
 ## 2. Core Design Pillars
-- **The Fellowship Formation:** Your squad surrounds you in layered rings. Standing still forms a protective circle around you; walking parts the allies ahead and causes the group to flow around your flanks and rear in a trailing crescent.
-- **Stick-Only Spatial Control:** No manual combat or stance buttons. All shooting, melee strikes, and healing trigger automatically based on proximity and cooldowns. When out of combat, the squad automatically sprints at elevated speed to keep exploration brisk. Gameplay focuses on spatial navigation: closing distance for melee units, keeping ranged units in line of sight, and steering trailing companions away from hazards.
-- **Squad Drafting & Class Progression:** Rescue mystery survivors waiting in dungeon rooms to draft a new hero from a choice of candidates (weighted to favor under-represented classes in your squad). Defeating enemies awards squad experience; leveling up lets you upgrade an active hero class (weighted toward lower-level classes when holding four or more classes), boosting the stats of all current and future squad members of that class with compound stat growth and diminishing-return cooldown reduction.
-- **Color-Coded Key, Door & Shortcut Progression:** Advancement requires exploring lateral branches to find color-coded keys that unlock matching doors blocking deeper dungeon sections, opening Zelda-style shortcut loops back toward the gated main path.
-- **Mindful Hazard Navigation & Special Event Rooms:** Localized spike trap patches punish careless steering—especially while sprinting out of combat—requiring wide turns so trailing followers do not drag across hazard zones. Special event chambers up the ante with closing spike perimeters or lock-in wave ambushes.
+- **The Fellowship Formation:** Your squad surrounds you in layered rings. Standing still forms a protective circle around you; walking parts the vanguard ahead and causes the group to flow around your flanks and rear in a trailing crescent.
+- **Stick-Only Spatial Control:** No manual combat or stance buttons. All shooting, melee strikes, and healing trigger automatically based on proximity, targeting priority, and cooldowns. When out of combat, the squad automatically builds sprint speed to keep exploration brisk. Gameplay focuses on spatial navigation: closing distance for melee units, keeping ranged units in line of sight, dodging telegraphed mechanics, and steering trailing companions away from hazards.
+- **Squad Drafting & Class Progression:** Rescue mystery survivors waiting in dungeon rooms to draft a new hero from a set of candidates (favoring underrepresented classes, with early healer availability). Defeating enemies awards squad experience; leveling up lets you upgrade an active hero class (weighted toward lower-level classes when four or more classes are active), boosting stats of all current and future squad members of that class while healing existing members of that class to full. Reroll Coins let you refresh Recruit or Level-Up offers.
+- **Color-Coded Key, Door & Shortcut Progression:** Four colored sectors (**Green**, **Yellow**, **Blue**, **Red**) gate deeper dungeon wings. Matching keys sit in lateral branches; key chambers conceal wall levers that open Zelda-style shortcut loops back toward the locked sector door.
+- **Mindful Hazard Navigation & Special Event Rooms:** Cycling floor spike traps punish careless steering—especially while sprinting out of combat—requiring wide turns so trailing allies stay safe. Optional **Special Event Chambers** triggered via Cursed Chests raise spatial pressure through **Blood Spike Arenas**, **Cursed Ambush** lock-ins, **Cursed Obelisks**, and **Rune Plates**.
+- **Wing Boss Lairs & Unified Enrage:** Each of the four wings hides an optional Wing Boss Lair against one of four non-repeating named bosses (**Elozeny**, **Esparraghorn**, **Mardelock**, **Sharnrisu**). Instead of separate disconnected phases, all bosses trigger a unified **Enrage** below **50% HP** with enhanced attack patterns and time-stacking escalation, rewarding decisive ~25/75 balanced squads and punishing pure stall compositions.
 
 ---
 
 ## 3. World & Level Design
 The dungeon is procedurally generated as an ascending labyrinth of interconnected rooms and corridors structured around directional progression, exploration, and lock-and-key advancement:
 
-- **Ascending Northward Progression:** The party begins at the southern base of the dungeon in a compact starting chamber scaled to an initial small squad. Pushing northward ascends deeper into the labyrinth where enemy level, encounter quotas, and chamber scale grow to accommodate larger horde battles, while lateral east and west branches offer side routes for recruitment and exploration.
-- **Themed Room Encounters & Special Event Chambers:** Each room is assigned an encounter archetype (such as slime pits, undead swarms, archer garrisons, or necromancer crypts) so chambers present distinct tactical challenges upon entry, while preventing adjacent rooms from repeating the same theme. Special event chambers introduce dynamic spatial pressure, including **Closing-Spike Rooms** (where outer spike rings close inward until the enemy quota is cleared) and **Lock-In Wave Ambush Rooms** (where doors seal and Necromancers materialize via pentagrams to summon waves of undead).
-- **Rooms, Corridors & Out-of-Combat Sprint:** Corridors funnel the party into tight formations, while chambers provide space for tactical repositioning, companion recruitment, and skirmishes. When no enemies are engaged, the squad automatically sprints to keep traversal fast while turning localized floor traps into high-speed navigation hazards.
-- **Atmospheric Dungeon Lighting:** Wall-mounted torches along corridors and free-standing candle posts distributed across room interiors carve warm pools of visibility out of the surrounding darkness, balancing moody shadow contrast with clear combat readability.
-- **Color-Coded Doors, Keys & Zelda-Style Shortcuts:** Locked doors (e.g. Red, Blue, Yellow) block passage to subsequent dungeon sectors. Matching keys are hidden in lateral branches; reaching a key room opens a shortcut path or gate leading back toward the locked door room so exploration flows into forward loops rather than empty dead-end walkbacks.
-- **Localized Spike Trap Areas:** Floor spikes placed in select areas (corridor chokepoints, room corners, or guarding key locations). Passing over active spikes deals damage to any squad member who steps on them. Spikes are placed sparingly rather than everywhere.
+- **Ascending Northward Progression (4 Color-Gated Wings):** The party begins at the southern base in a compact starting chamber scaled to an initial small squad. Pushing northward ascends deeper across four wing tiers—gated by **Green**, **Yellow**, **Blue**, and **Red** keys and doors—where enemy stats, encounter quotas, and room threats scale up while east/west branches offer recruitment, potions, Reroll Coins, and optional bosses.
+- **Themed Room Encounters & Wandering Patrols:** Each encounter room draws from eight chamber themes (**Slime Pit**, **Bone Swarm**, **Archer Garrison**, **Necro Crypt**, **Armored Orc Barracks**, **Hellhound Kennel**, **Hellbat Roost**, **Ghostfire Sanctum**) without repeating adjacent themes. Cleared rooms remain dynamic over time via **Wandering Patrols** that can reclaim explored territory.
+- **Four Optional Special Event Chambers:** Marked by a central Cursed Chest (skippable if untouched):
+  - **Blood Spike Arena (Trap Arena):** Outer blood spike rings erupt inward toward the center (dealing heavy HP damage to heroes while leaving monsters unharmed) until all spawned enemies are defeated to disarm the spikes and unlock the chest.
+  - **Cursed Ambush (Lock-In Waves):** Sliding stone barriers seal every doorway while three escalating pentagram waves materialize—culminating in double Necromancers and escorts—until all waves fall.
+  - **Cursed Obelisks (Shield Pylons):** Exits remain open while four corner orbs project purple immunity tethers onto guards (knockback, slow, and stun still apply); shattering all four obelisks exposes and clears the room.
+  - **Rune Plates (Hold-the-Zone):** Exits remain open while three arcane circles form around the chest under a steady enemy trickle. Standing in a circle charges it (leaving decays progress slowly; stepping onto a different circle resets the prior one). Each completed rune emits a knockback shockwave; finishing the third purges remaining foes.
+- **Dungeon Pickups:**
+  - **Reroll Coin:** Spinning gold coin found sparingly in chambers (with one guaranteed near the entrance) spent to refresh Recruit or Level-Up draft choices.
+  - **Health Potion:** Ruby flask that restores 40% max HP to all living squad members across 4 rapid waves.
+  - **Speed Potion:** Azure elixir (scattered in rooms and inside opened shortcut tunnels) boosting movement speed by 40% and attack speed by 30% for 12 seconds.
+  - **Fury Potion:** Golden draught increasing all squad attack damage by 35% for 12 seconds.
+  - **XP Elixir:** Violet flask pouring 35% of a level's XP into the squad bar across 5 rapid pulses.
+- **Atmospheric Dungeon Lighting:** Wall-mounted torches along corridors and candle posts across chambers carve warm pools of visibility out of dungeon darkness, complemented by Torchero's mobile flame aura.
+- **Color-Coded Doors, Keys & Shortcut Levers:** Sealed sector doors block passage north. Claiming each wing key unlocks the matching door, and a hidden wall lever inside the key chamber opens a direct shortcut tunnel (stocked with a Speed Potion) back toward the locked gate.
+- **Localized Spike Trap Areas:** Cycling floor spikes placed sparingly at corridor chokepoints, room corners, and key approaches harm heroes and ground monsters alike while flying enemies and bosses pass over them unharmed.
 
 ---
 
 ## 4. The Squad (The Escapeteers)
-Before entering the dungeon, the player selects a starting hero class to act as the lead character and focal point of the fellowship. Companions are discovered as unrecruited mystery survivors waiting in the starting chamber and throughout dungeon rooms; making physical contact opens a recruitment choice where the player drafts one hero from a set of random candidates (with early protection to ensure a healer is offered near the start of a run, and diminishing roll weights for heavily stacked classes so unowned or lower-count classes appear more frequently).
+Before entering the dungeon, the player selects a starting hero class to act as the lead character and focal point of the fellowship. Mystery survivors waiting in dungeon chambers trigger recruitment drafts upon contact, while fallen companions leave behind **Tombstones** in the dungeon.
 
-### Progression & HUD Readability
-- **Squad Experience, Weighted Rolls & Stat Scaling:** Defeating enemies grants experience toward the overall squad level. Each level-up presents a choice of classes currently represented in the squad (weighted toward lower-level classes when four or more classes are active). Upgrading a class advances its level, restoring existing members of that class to full health, scaling health and damage via a compound growth curve, and reducing ability cooldowns via an attack-speed divisor formula (`base / (1.0 + (level - 1) * rate)`) so attack speed scales smoothly without ever reaching zero cooldown.
-- **Tactical HUD, Telegraphs & Throttled Horde Audio:** The interface provides a live squad health grid, an encounter damage-per-second meter broken down by hero class, an experience tracker, and a toggleable dungeon map overlay that distinguishes explored rooms from revealed frontier chambers. To maintain *Gauntlet*-style clarity in large horde battles, combat feedback is split into clear visual telegraphs (enemy volleys, summoner circles, traps), impactful combat/death VFX, and a 3-tier throttled SFX hierarchy where critical alerts (companion deaths, telegraphs, trap triggers) always cut through while repetitive auto-attacks are rate-limited.
+### Progression, HUD & Meta Tracking
+- **Squad Experience, Weighted Rolls & Stat Scaling:** Defeating enemies fills the squad XP bar. Leveling up presents active squad classes (weighted toward lower-level classes when four or more classes are held). Upgrading a class restores existing members of that class to full HP, compounds health and damage, and reduces cooldowns via an attack-speed divisor formula (`base / (1.0 + (level - 1) * rate)`) so attack cadence scales smoothly without reaching zero cooldown.
+- **Tactical HUD, Telegraphs & Throttled Audio:** Features a live squad health grid, live per-class DPS breakdown, XP tracker, Escapee tracker, boss health bar with live `[ENRAGED]` stack tags, toggleable dungeon map (explored rooms, danger levels, keys, sealed doors), Game Over Score Card, and a **Dungeon Codex** logging **Heroes**, **Enemies**, **Bosses**, **Events**, **Items**, and **Mechanics**. Combat audio uses a 3-tier throttled SFX hierarchy so critical alerts (deaths, telegraphs, trap triggers) always cut through dense horde skirmishes.
 
 ### Formation & Engagement Behaviors
-- **Multi-Ring Inner Support & Auto-Rotate Frontline:** Companions distribute across concentric formation rings based on role and squad size. Fragile healers and ranged heroes prioritize the innermost rings closest to the leader and anchor in the rear arc. Melee brawlers take outer rings and the forward arc, forming an outward-facing perimeter shield that rotates with the leader's facing and movement direction. During movement, frontline units maintain their forward screen while backline companions flow into a trailing crescent.
-- **Melee Leashing & Arc Strikes:** Melee fighters watch a leash range around their formation slot. When enemies are detected, they step forward to strike targets within their forward attack range, returning to formation when targets die or the leader pulls away.
-- **Formation Anchors:** Pure ranged attackers and healers stay strictly locked to their formation positions, never breaking ranks to chase.
-- **Navmesh Steering:** Companions steer along navmesh paths around walls and obstacles, maintaining line of sight to targets.
+- **Multi-Ring Inner Support & Auto-Rotate Frontline:** Healers and ranged units shelter in inner rear rings; melee fighters form the outward-facing perimeter shield that parts ahead on movement and trails backline allies in a crescent.
+- **Melee Leashing vs. Anchors:** Melee heroes step out within a formation leash to strike nearby threats and regroup when moving; pure ranged attackers and healers hold their formation posts.
+- **Navmesh Steering:** Companions path around walls and obstacles while maintaining line of sight.
 
 ### Hero Archetypes & Skills
 
 #### 1. Archer (Ranged Physical)
 - **Role:** Long-range single-target sniper.
-- **Abilities:**
-  - *Snipe Arrow:* Fires high-damage arrows at distant targets across long range, inflicting heavy knockback on hit to push advancing enemies away from the squad.
-- **Positioning:** Stays strictly anchored in formation; requires clear line of sight.
+- **Abilities:** *Snipe Arrow* — high-damage long-range shots with heavy knockback to push advancing enemies back.
+- **Positioning:** Formation anchor; requires clear line of sight.
 
 #### 2. Armored Axeman (Melee Brawler)
 - **Role:** Frontline AoE cleaver.
-- **Abilities:**
-  - *Axe Chop:* Heavy melee cleaves with light stagger knockback to keep enemy packs in swing range.
-  - *Whirlwind Cleave (Heavy Strike):* Has a chance on attack to unleash a sweeping heavy chop on a longer cooldown, delivering high burst damage and strong knockback.
-- **Positioning:** Steps out on a melee leash to cleave nearby threats.
+- **Abilities:** *Axe Chop* (light stagger cleave) and *Whirlwind Cleave* (chance on attack for high-burst, high-knockback heavy cleave).
+- **Positioning:** Melee leash brawler.
 
 #### 3. Knight (Melee Tank)
 - **Role:** High-health frontline tank and threat anchor.
-- **Abilities:**
-  - *Passive Taunt:* Naturally draws enemy aggro ahead of fragile backline allies and forces struck targets to focus on the Knight.
-  - *Sword Strike:* Steady melee slashes with no knockback, holding enemies in place for squad focus fire.
-  - *Heavy Swing (Heavy Strike):* Has a chance on attack to deliver a shield-bashing strike on a longer cooldown that stuns nearby enemies instead of knocking them away.
-- **Positioning:** Anchors the frontline arc on a melee leash to absorb incoming pressure.
+- **Abilities:** *Passive Taunt* (draws aggro ahead of backliners and forces struck foes onto the Knight), *Sword Strike* (no-knockback slash holding enemies in place), and *Heavy Swing* (shield-bash cleave that stuns nearby targets).
+- **Positioning:** Anchors the frontline arc on a melee leash.
 
 #### 4. Knight Templar (Melee Shock Infantry)
-- **Role:** Defensive frontline defender specializing in knockback control.
-- **Abilities:**
-  - *Pike Thrust:* Long-reach melee thrusts with strong standard knockback, consistently shoving enemy waves away from the squad.
-  - *Heavy Smite (Heavy Strike):* Has a chance on attack to unleash an empowered strike on a longer cooldown with solid damage and heavy knockback.
-- **Positioning:** Steps out on a melee leash to create space for backline allies.
+- **Role:** Defensive frontline polearm defender specializing in knockback spacing.
+- **Abilities:** *Pike Thrust* (long-reach thrust with strong standard knockback) and *Heavy Smite* (empowered burst strike with heavy knockback).
+- **Positioning:** Melee leash space-creator.
 
 #### 5. Priest (Support Healer & Crowd Control)
 - **Role:** Dedicated squad triage, sustain, and disruption.
 - **Abilities:**
-  - *Divine Heal:* Prioritizes critically injured allies during combat (and tops off injured allies out of combat), channeling healing magic at range on a moderate cooldown.
-  - *Holy Smite:* When no urgent triage healing is needed, calls down holy magic on an enemy at range to deal light damage and stun the target.
-- **Positioning:** Stays protected within the core of the formation.
+  - *Divine Heal:* Urgent-triage heal (`<= 75%` HP) first, top-off healing (`< 100%` HP) when idle, using strong single-cast healing on a conservative cooldown (`3.2s` base, `-0.035` growth) so early squads thrive with one Priest while larger late squads are rewarded for stacking additional Priests.
+  - *Holy Smite:* When no ally needs urgent triage healing, damages and stuns a distant enemy.
+- **Positioning:** Sheltered in the inner formation core.
 
 #### 6. Soldier (Hybrid Spotter / Bodyguard)
-- **Role:** Tactical hybrid spotter and close-range defender.
-- **Abilities:**
-  - *Arrow Shot:* Fires ranged arrows on a short cooldown, prioritizing unmarked enemies and applying a *Hunter's Mark* debuff that increases all squad damage taken by that target.
-  - *Sword Slash:* Draws a blade when enemies close in, delivering fast melee slashes with no knockback.
-- **Positioning:** Stays close to formation on a short defensive melee leash while keeping distant targets marked.
+- **Role:** Tactical spotter and close-range defender.
+- **Abilities:** *Arrow Shot* (prioritizes unmarked foes, applying *Hunter's Mark* so the entire squad deals bonus damage) and *Sword Slash* (fast no-knockback blade strikes when enemies close in).
+- **Positioning:** Short defensive melee leash near formation.
 
 #### 7. Swordsman (Melee Duelist)
-- **Role:** High-tempo rapid-strike melee damage dealer.
-- **Abilities:**
-  - *Quick Slash:* Fast sword slices on a very short cooldown with no knockback to maintain relentless single-target pressure.
-  - *Blade Flurry (Heavy Strike):* Has a chance on attack to trigger a rapid 3-hit flurry for high burst damage without pushing the target away.
-- **Positioning:** Steps out on a melee leash to shred priority and marked targets.
+- **Role:** High-tempo single-target melee DPS.
+- **Abilities:** *Quick Slash* (rapid no-knockback strikes) and *Blade Flurry* (chance on attack for a rapid 3-hit burst combo).
+- **Positioning:** Melee leash duelist shredding frontline and marked targets.
 
 #### 8. Wizard (Ranged Crowd Control)
-- **Role:** Spellcaster and multi-target crowd decelerator.
+- **Role:** Multi-target frost decelerator.
+- **Abilities:** *Frost Bolt* — launches piercing ice bolts through up to **3 enemies** with no knockback, prioritizing unchilled targets and inflicting *Slow* (`Chill`).
+- **Positioning:** Formation anchor.
+
+#### 9. Torchero (Secret — Flame-Bearing Melee Brawler)
+- **Role:** Secret illumination & burn damage-over-time brawler (unlocked via hidden dormant torches in the dungeon).
 - **Abilities:**
-  - *Frost Bolt:* Launches piercing ice missiles that pass through up to two enemies with no knockback, smartly prioritizing targets that are not yet slowed.
-  - *Chill Status Effect:* Afflicts struck targets with a chilling movement slow for a sustained duration.
-- **Positioning:** Stays strictly in formation slot.
+  - *Torch Strike:* Fiery melee strikes inflicting *Burn* damage over time.
+  - *Torchlight (Passive):* Illuminates surrounding darkness and smartly prioritizes unburned foes.
+- **Positioning:** Melee leash brawler spreading fire across packs.
 
 ---
 
-## 5. Enemies & Hazards
+## 5. Enemies, Wing Bosses & Hazards
 
 ### Enemies
 
-#### 1. Lava Slime (Implemented — Hybrid Skirmisher)
-- **Role:** Slow, durable area denial skirmisher.
-- **Behavior:** Patrols room bounds with idle pauses; hibernates when distant; chases the closest squad member upon detection.
-- **Attacks:**
-  - *Slime Melee:* Close-range strike on a moderate cooldown.
-  - *Lava Spike:* Spits a ranged lava projectile on a moderate cooldown when horizontally aligned with a target in line of sight.
-- **Vulnerabilities:** Susceptible to knockback displacement, stun, and frost slow effects.
+#### 1. Lava Slime (Hybrid Skirmisher)
+- **Role:** Slow, durable area-denial skirmisher.
+- **Attacks:** *Slime Melee* (close strike) and *Lava Spike* (ranged spit when aligned horizontally in line of sight).
 
-#### 2. Skeleton (Implemented — Melee Rusher)
-- **Role:** Fast close-combat swarm unit and backline diver.
-- **Behavior:** Charges aggressively toward the fellowship, weighting its targeting toward healers and ranged backline heroes to exploit gaps in the formation. Can also be raised mid-battle by summoners.
-- **Attacks:**
-  - *Bone Slash:* Fast close-range melee strike.
-  - *Bone Cleave (Heavy Strike):* Occasional heavy melee swing dealing elevated burst damage.
+#### 2. Skeleton (Melee Rusher)
+- **Role:** Fast close-combat swarmer and backline diver.
+- **Behavior:** Charges aggressively toward the squad, weighting targeting toward fragile healers and ranged backliners; can also be raised by summoners.
+- **Attacks:** *Bone Slash* and occasional burst *Bone Cleave*.
 
-#### 3. Skeleton Archer (Implemented — Ranged Artillery)
+#### 3. Skeleton Archer (Ranged Artillery)
 - **Role:** Mobile distance harasser.
-- **Behavior:** Maintains distance and kites backward away from advancing heroes between shots. Can also be raised mid-battle by summoners.
-- **Attacks:**
-  - *Bone Arrow:* Fires arrows across long range in any direction with clear line of sight.
+- **Behavior:** Maintains distance and kites backward between shots; can also be raised by summoners.
+- **Attacks:** *Bone Arrow* across long range with line of sight.
 
-#### 4. Necromancer (Implemented — Summoner)
+#### 4. Necromancer (Summoner)
 - **Role:** High-priority backline spawner.
-- **Behavior:** Kites away from approaching heroes while periodically channeling dark magic to summon undead reinforcements around itself.
-- **Attacks:**
-  - *Raise Undead:* Places summoning circles nearby that raise `Skeleton` and `Skeleton Archer` minions directly into the room encounter until the summoner is eliminated.
+- **Behavior:** Kites away from approaching heroes while conjuring pentagram summoning circles.
+- **Attacks:** *Raise Undead* — summons `Skeleton` and `Skeleton Archer` reinforcements until eliminated.
 
-#### 5. Tier 2 Bruiser / Pack Threat (Planned)
-- **Role:** Heavy frontline disruptor or fast pack hunter.
-- **Behavior:** High-durability bruiser with knockback resistance or fast pack rusher that pressures outer melee rings.
+#### 5. Armored Orc (Frontline Bruiser)
+- **Role:** Heavy shield-bearing disruptor in deeper wings.
+- **Abilities:** *Mace Swing* (alternating mace and shield thrusts), *Crushing Slam* (heavy overhead burst), and *Iron Bulwark* (passive **75% knockback resistance** to hold ground against pushback comps).
 
-### Wing Boss Lairs & Target Pacing
-Each of the 4 wings places 1 optional **Boss Lair** off the main key route, drawing non-repeating named bosses from the boss pool. All wing bosses are balanced against the **Boss 1 (Elozeny) baseline** (12-seed balanced `knight` autoplay benchmark) so fights stay brisk and intense without turning into attrition slogfests:
-- **Target Fight Duration (Elozeny Baseline):**
-  - **Wing 1 (D5–D6):** ~`30s` (`AvgFight 30.4s`, `MedFight 30.0s`, range `20.8–44.0s`)
-  - **Wing 2 (D8–D9):** ~`27s` (`AvgFight 26.4s`, `MedFight 27.1s`, range `23.0–28.1s`)
-  - **Wing 3 (D11–D12):** ~`31s` (`AvgFight 30.7s`, `MedFight 32.1s`, range `28.0–32.5s`)
-  - **Wing 4 (D14–D15):** ~`35s` (`AvgFight 34.8s`, `MedFight 34.8s`)
-- **Design Target:** Keep wing boss fights in the **~25–40s** window across all 4 tiers (`<= ~45s` even in Wing 4).
+#### 6. Hellhound (Flank Hunter)
+- **Role:** High-speed backline flanker.
+- **Behavior:** Sprints wide around outer melee rings to maul Healers and Ranged heroes from the sides unless intercepted by a Knight's *Taunt*.
+- **Attacks:** *Infernal Bite* and *Rending Pounce*.
+
+#### 7. Hellbat (Flying Swarmer)
+- **Role:** Agile airborne pack rusher.
+- **Abilities:** *Fang Swoop*, *Wing Buffet*, and *Flying* (glides above floor spikes unharmed to pressure moving squads).
+
+#### 8. Ghostfire (Flying Ranged)
+- **Role:** Floating ember caster.
+- **Behavior & Abilities:** Kites heroes while hovering safely above floor traps (*Flying*), locking a short warning line before firing *Spectral Beam* (pierces up to 2 heroes).
+
+---
+
+### Wing Boss Lairs & Unified Boss Enrage
+Each of the **4 dungeon wings** spawns 1 optional **Boss Lair** off the main path, drawing a non-repeating named boss from the four-boss pool. Upon engagement, stone barriers seal the arena until the boss falls. All bosses carry strong crowd-control resistance (`92%` knockback resist, floor-spike immunity, capped stun/chill durations).
+
+#### Unified Enrage Design (No Multi-Phase Splits)
+Bosses do **not** split into separate health-bar phases. Instead, every boss activates a unified **Enrage** at **50% HP**:
+- **Enhanced Signature Patterns:** Each boss gains heightened mechanics immediately below half health (extra barrage shells, double charges, wider/heavier waves, chained ring pulses).
+- **Stacking Escalation Over Time:** While enraged, bosses gain periodic Enrage stacks every **8.0s**, escalating damage (`+38%` per stack), reducing ability cooldowns (`-12%` per stack down to a `0.45x` floor, excluding summon cadence where noted), and increasing move speed (`+8%` per stack up to `1.50x`), visualized by a deepening crimson tint and `[ENRAGED]` / `[ENRAGED xN]` BossBar tags.
+- **Design Purpose:** Even if a heavily defensive or over-healed stall squad survives early enrage cycles, stacking escalation guarantees that slow low-DPS compositions will eventually be overwhelmed, whereas well-built balanced squads finish the fight cleanly before stacks spiral out of control.
+
+#### The Four Wing Bosses
+1. **Elozeny (Artillery Juggernaut):** Lobs *Cannon Barrage* (5 shells, 7 when enraged; lead shell targets the player leader to force active dodging), *Seismic Stomp* (wide knockback slam), and *Shield Blast* (close-range repel).
+2. **Esparraghorn (Lane Charger):** Telegraphs wide red *Bull Charge* lanes that blast heroes sideways (chains **double charges** when enraged), paired with *Heavy Cleave* and *Axe Sweep*.
+3. **Mardelock (Undead Warlord):** Carves wide *Sweeping Cleave* arcs (wider sweep when enraged), *Grave Slam*, and *Raise Legion* (summons `Skeleton` and `Skeleton Archer` waves from arena edges—larger waves when enraged, with summon cooldown kept unscaled by enrage CDR and moderated per-wing minion HP scaling so adds apply tactical pressure without turning into infinite meat-shields).
+4. **Sharnrisu (Ring Crusher):** Alternates inner *Core Slam* and outer *Pyre Ring* zone attacks to force rapid in-and-out movement (chains follow-up pulses when enraged), backed by close-range *Magma Fist* punches.
+
+---
 
 ### Environmental Hazards
-
-#### Localized Spike Trap Areas (Planned)
-- **Behavior:** Floor spike patches placed in select rooms and corridor sections.
-- **Threat:** Dealing damage to any party member walking over them.
-- **Gameplay Impact:** Demands cautious steering from the player, as trailing followers swinging around corners can drag across spikes if the leader turns too tightly.
+- **Localized Spike Trap Areas (Implemented):** Cycling floor spikes in corridors, room corners, and key approaches deal percentage-based HP damage to heroes and ground enemies alike; flying enemies and bosses ignore them. Demands wide turns while sprinting so trailing companions do not drag through active spikes.
+- **Blood Spike Rings (Implemented):** Closing perimeter spike rings exclusive to the *Blood Spike Arena* event room that damage heroes only while active.
 
 ---
 
-## 6. Core Game Loop
-1. **Choose Leader & Explore:** Select a starting hero leader and guide the fellowship through procedurally generated corridors and themed rooms.
-2. **Draft & Upgrade the Squad:** Touch stranded mystery survivors to draft new heroes into your formation, and collect experience from fallen foes to level up your active hero classes.
-3. **Engage Diverse Foes:** Auto-battle fast melee rushers, close the gap on kiting archers, and push deep into crypts to eliminate summoners before their undead waves overwhelm the party.
-4. **Mind Hazard Zones:** Steer carefully around localized floor spike traps so trailing squad members stay out of harm's way.
-5. **Collect Color-Coded Keys:** Search rooms to locate keys (e.g. Red, Blue, Yellow) needed for locked doors.
-6. **Unlock Doors & Advance:** Bring the matching key to locked color-coded doors to open access to deeper dungeon sectors.
+## 6. Balance & Combat Philosophy (Design Contract)
+Future tuning, hero/enemy additions, and simulator sweeps must preserve these core balance principles:
+
+- **Target ~25% Healer / ~75% DPS Ratio:** Late-game difficulty is calibrated assuming players draft toward roughly **1 healer per 4 heroes (~25% Priests / ~75% frontline + ranged)** as squad size grows into deeper wings. Never add artificial anti-stacking penalties or hard caps on Priests; instead let incoming damage and heal cadence naturally incentivize healers.
+- **Cooldown-Led Healer Tuning (Early Accessible, Late Scaled):** Keep Priest *Divine Heal* potent per cast so a single Priest comfortably sustains small early-game squads (D1–D4). Use base cooldown and conservative cooldown growth (`3.2s` base, `-0.035` growth) as the primary pacing lever so a solo Priest falls behind once large late-game squads take multi-source focus fire.
+- **Difficulty Curve & Attrition:**
+  - **Early Dungeon (D1–D4):** Welcoming onboarding; all reasonable compositions should clear rooms cleanly with **0 wipes**.
+  - **Mid-to-Late Wings (D5–D15):** Non-boss rooms should exert real attrition (companion losses, flanking threats, kiting pressure) rather than zero-danger steamrolls, rewarding Knights (Taunt), Wizards (Slow), Soldiers (Mark), and multi-Priest triage.
+  - **Wing Boss Benchmarks:** Keep **Wing 1–2** fights brisk (**~30–50s**), and **Wing 3–4** fights intense climaxes (**~40–90s**) with no multi-minute outliers. Balanced `~25/75` and `1:6` melee/ranged compositions should win cleanly with real tension, while `1:8` low-healer or unfocused `random` builds should face heavy wipe pressure and stall compositions should die to Enrage escalation.
+- **Multi-Comp Verification:** Always evaluate combat and boss changes across multiple squad archetypes (e.g., `healer_heavy` ~25% healers, `melee_stack` / `ranged_kite` ~1:6, `healer_lean` ~1:8, and `random`) rather than balancing around a single idealized party.
 
 ---
 
-## 7. Win & Lose Conditions
-- **Advancement Goal:** Locate color-coded keys, open matching doors, clear deeper dungeon sectors, and defeat the final boss.
-- **Lose Condition:** The run ends immediately if the player's lead character loses all health. Fallen companions are permanently lost for the run, though new survivors can be recruited in unexplored rooms.
+## 7. Core Game Loop
+1. **Choose Leader & Explore:** Pick a starting hero and lead the fellowship north from the southern chamber through corridors and themed rooms.
+2. **Draft, Loot & Upgrade:** Rescue stranded survivors to draft new allies (spending Reroll Coins to refresh poor rolls), scoop up Potions for instant tempo or recovery, and spend battle XP to level active hero classes.
+3. **Engage Specialized Threats & Optional Events:** Out-position kiting Skeleton Archers, Ghostfires, and Necromancers, blunt flanking Hellhounds and Iron-Bulwark Orcs, and decide whether to trigger optional Cursed Chest event rooms.
+4. **Navigate Hazards & Secrets:** Take wide corners around floor spikes, find hidden wall levers inside key rooms for shortcuts, and uncover secrets like dormant torches.
+5. **Unlock Sectors & Challenge Boss Lairs:** Collect Green, Yellow, Blue, and Red keys to advance deeper north and optionally raid each wing's Boss Lair before Enrage overwhelms the squad.
+
+---
+
+## 8. Win & Lose Conditions
+- **Victory Goal:** Collect all color-coded wing keys, unlock every sector gate deeper north, and clear the dungeon / rescue all escapees and defeat wing threats.
+- **Lose Condition:** The run ends immediately if the player's lead character falls in battle. Fallen companions leave tombstones and are permanently lost for the run, though surviving chambers still harbor unrecruited survivors to rebuild numbers.

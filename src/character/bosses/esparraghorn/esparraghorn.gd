@@ -21,13 +21,13 @@ const CHARGE_MAX_DISTANCE: float = 256.0
 const CHARGE_WALL_MARGIN: float = 14.0
 const CHARGE_RAY_STEP: float = 8.0
 const CHARGE_WINDUP_TIME: float = 1.25
-const PHASE2_CHARGE_WINDUP_TIME: float = 1.05
+const ENRAGED_CHARGE_WINDUP_TIME: float = 1.05
 const CHAIN_CHARGE_WINDUP_TIME: float = 0.95
 const CHARGE_SPEED: float = 240.0
-const PHASE2_CHARGE_SPEED: float = 275.0
+const ENRAGED_CHARGE_SPEED: float = 275.0
 const CHARGE_MAX_DASH_TIME: float = 1.45
 const CHARGE_RECOVER_TIME: float = 0.45
-const PHASE2_CHARGE_RECOVER_TIME: float = 0.34
+const ENRAGED_CHARGE_RECOVER_TIME: float = 0.34
 const CHARGE_KNOCKBACK: float = 240.0
 const CHARGE_RUN_ANIM_SPEED: float = 2.2
 const CHARGE_BRACE_FRAME: int = 3
@@ -37,7 +37,7 @@ const CLEAVE_TRIGGER_RADIUS: float = 68.0
 const CLEAVE_IMPACT_RADIUS: float = 56.0
 const CLEAVE_FORWARD_OFFSET: float = 24.0
 const CLEAVE_WINDUP_TIME: float = 1.05
-const PHASE2_CLEAVE_WINDUP_TIME: float = 0.90
+const ENRAGED_CLEAVE_WINDUP_TIME: float = 0.90
 const CLEAVE_KNOCKBACK: float = 200.0
 const CLEAVE_MAX_DURATION: float = 1.65
 
@@ -48,7 +48,6 @@ const SWEEP_HIT_FRAME: int = 4
 const SWEEP_FALLBACK_HIT_TIME: float = 0.48
 const SWEEP_MAX_DURATION: float = 1.05
 
-const PHASE2_COOLDOWN_MULT: float = 0.78
 const NORMAL_COLLISION_MASK: int = 1 | 2 | 4
 const CHARGE_COLLISION_MASK: int = 1
 const ANNOUNCE_COLOR: Color = Color(0.95, 0.30, 0.30, 1.0)
@@ -121,12 +120,7 @@ func _on_boss_awakened() -> void:
 	_sweep_timer = 1.6
 
 
-func _enter_phase_two() -> void:
-	_animated_sprite.modulate = Color(1.9, 0.55, 0.55, 1.0)
-	var tween: Tween = create_tween()
-	tween.tween_property(_animated_sprite, ^"modulate", _base_modulate, 0.28)
-	boss_shake_requested.emit(4.5, 0.28)
-	boss_action_announced.emit(&"Esparraghorn enters a rampage! Double charge!", RAMPAGE_COLOR)
+func _on_boss_enraged() -> void:
 	_charge_timer = minf(_charge_timer, 0.7)
 
 
@@ -150,7 +144,7 @@ func _on_boss_stunned() -> void:
 
 
 func _process_boss_ai(delta: float) -> void:
-	var cd_scale: float = (PHASE2_COOLDOWN_MULT if is_phase_two else 1.0) * enrage_cooldown_mult
+	var cd_scale: float = enrage_cooldown_mult
 	_charge_timer = maxf(0.0, _charge_timer - delta)
 	_cleave_timer = maxf(0.0, _cleave_timer - delta)
 	_sweep_timer = maxf(0.0, _sweep_timer - delta)
@@ -218,7 +212,7 @@ func _process_charge_windup(delta: float) -> void:
 
 
 func _process_charge_dash(delta: float) -> void:
-	var base_speed: float = PHASE2_CHARGE_SPEED if is_phase_two else CHARGE_SPEED
+	var base_speed: float = ENRAGED_CHARGE_SPEED if is_enraged else CHARGE_SPEED
 	var charge_speed: float = base_speed * lerpf(1.0, _slow_multiplier, 0.35) * enrage_speed_mult
 	var prev_pos: Vector2 = global_position
 	velocity = _charge_dir * charge_speed
@@ -284,9 +278,9 @@ func _try_start_charge(cd_scale: float) -> bool:
 	if dist < CHARGE_MIN_DISTANCE:
 		return false
 
-	_charges_remaining = 2 if is_phase_two else 1
+	_charges_remaining = 2 if is_enraged else 1
 	_charge_timer = _charge_cooldown * cd_scale
-	var windup: float = PHASE2_CHARGE_WINDUP_TIME if is_phase_two else CHARGE_WINDUP_TIME
+	var windup: float = ENRAGED_CHARGE_WINDUP_TIME if is_enraged else CHARGE_WINDUP_TIME
 	_begin_charge_windup(dir, dist, windup, &"Esparraghorn charges!")
 	return true
 
@@ -321,7 +315,7 @@ func _begin_charge_windup(dir: Vector2, dist: float, windup: float, announce_msg
 	_charge_telegraph.configure(dir, dist, CHARGE_LANE_WIDTH)
 	_charge_telegraph.start(windup, minf(0.32, windup * 0.30))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
-	boss_action_announced.emit(announce_msg, RAMPAGE_COLOR if is_phase_two else ANNOUNCE_COLOR)
+	boss_action_announced.emit(announce_msg, RAMPAGE_COLOR if is_enraged else ANNOUNCE_COLOR)
 	_animated_sprite.speed_scale = 1.0
 	play(ANIM_ATTACK_MELEE3)
 
@@ -344,7 +338,7 @@ func _begin_charge_recover() -> void:
 	_animated_sprite.speed_scale = 1.0
 	_attack_state = AttackState.CHARGE_RECOVER
 	_attack_elapsed = 0.0
-	_charge_recover_remaining = PHASE2_CHARGE_RECOVER_TIME if is_phase_two else CHARGE_RECOVER_TIME
+	_charge_recover_remaining = ENRAGED_CHARGE_RECOVER_TIME if is_enraged else CHARGE_RECOVER_TIME
 	play(ANIM_ATTACK_MELEE3)
 	frame = CHARGE_RECOVER_FRAME
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
@@ -413,7 +407,7 @@ func _start_cleave(cd_scale: float) -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_cleave_impacted = false
-	var windup: float = PHASE2_CLEAVE_WINDUP_TIME if is_phase_two else CLEAVE_WINDUP_TIME
+	var windup: float = ENRAGED_CLEAVE_WINDUP_TIME if is_enraged else CLEAVE_WINDUP_TIME
 	_cleave_windup_remaining = windup
 	_cleave_timer = _cleave_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING

@@ -17,7 +17,7 @@
 				"name": "Slime Melee",
 				"type": "MELEE",
 				"description": "Heavy close-range slam against adjacent heroes.",
-				"amount": { "base": 10.0, "growth": 0.07 },
+				"amount": { "base": 11.5, "growth": 0.07 },
 				"cooldown": { "base": 1.5, "growth": -0.02 },
 				"range": { "base": 20.0, "growth": 0.0 }
 			},
@@ -25,7 +25,7 @@
 				"name": "Lava Spike",
 				"type": "RANGED",
 				"description": "Telegraphed molten projectile fired along horizontal line of sight.",
-				"amount": { "base": 7.0, "growth": 0.07 },
+				"amount": { "base": 8.0, "growth": 0.07 },
 				"cooldown": { "base": 1.5, "growth": -0.02 },
 				"range": { "base": 135.0, "growth": 0.0 },
 				"min_range": 65.0
@@ -83,7 +83,7 @@
 				"name": "Bone Arrow",
 				"type": "RANGED",
 				"description": "Telegraphed long-range shot fired along clear line of sight.",
-				"amount": { "base": 5.5, "growth": 0.07 },
+				"amount": { "base": 6.5, "growth": 0.07 },
 				"cooldown": { "base": 1.8, "growth": -0.02 },
 				"range": { "base": 130.0, "growth": 0.0 },
 				"min_range": 45.0
@@ -132,7 +132,7 @@
 				"name": "Mace Swing",
 				"type": "MELEE",
 				"description": "Alternates heavy mace swings and shield thrusts against frontline heroes.",
-				"amount": { "base": 8.5, "growth": 0.065 },
+				"amount": { "base": 9.8, "growth": 0.065 },
 				"cooldown": { "base": 1.45, "growth": -0.02 },
 				"range": { "base": 24.0, "growth": 0.0 }
 			},
@@ -140,7 +140,7 @@
 				"name": "Crushing Slam",
 				"type": "MELEE",
 				"description": "Brutal overhead slam that smashes the ground for high burst damage.",
-				"amount": { "base": 15.0, "growth": 0.065 },
+				"amount": { "base": 17.5, "growth": 0.065 },
 				"cooldown": { "base": 4.2, "growth": -0.025 },
 				"range": { "base": 26.0, "growth": 0.0 },
 				"chance": 0.30
@@ -170,7 +170,7 @@
 				"name": "Infernal Bite",
 				"type": "MELEE",
 				"description": "Rapid lunging bite targeting exposed backline allies.",
-				"amount": { "base": 8.5, "growth": 0.07 },
+				"amount": { "base": 9.8, "growth": 0.07 },
 				"cooldown": { "base": 0.95, "growth": -0.02 },
 				"range": { "base": 22.0, "growth": 0.0 }
 			},
@@ -178,7 +178,7 @@
 				"name": "Rending Pounce",
 				"type": "MELEE",
 				"description": "Ferocious claw pounce dealing heavy burst damage.",
-				"amount": { "base": 16.0, "growth": 0.07 },
+				"amount": { "base": 18.5, "growth": 0.07 },
 				"cooldown": { "base": 3.2, "growth": -0.03 },
 				"range": { "base": 24.0, "growth": 0.0 },
 				"chance": 0.35
@@ -203,7 +203,7 @@
 				"name": "Fang Swoop",
 				"type": "MELEE",
 				"description": "Swift diving bite from a fragile airborne swarmer.",
-				"amount": { "base": 6.5, "growth": 0.07 },
+				"amount": { "base": 7.5, "growth": 0.07 },
 				"cooldown": { "base": 0.90, "growth": -0.02 },
 				"range": { "base": 20.0, "growth": 0.0 }
 			},
@@ -211,7 +211,7 @@
 				"name": "Wing Buffet",
 				"type": "MELEE",
 				"description": "Blazing double-wing strike dealing sharp burst damage.",
-				"amount": { "base": 12.0, "growth": 0.07 },
+				"amount": { "base": 14.0, "growth": 0.07 },
 				"cooldown": { "base": 3.0, "growth": -0.03 },
 				"range": { "base": 22.0, "growth": 0.0 },
 				"chance": 0.30
@@ -241,7 +241,7 @@
 				"name": "Spectral Beam",
 				"type": "RANGED",
 				"description": "Short telegraphed energy beam that pierces up to 2 heroes along a narrow line.",
-				"amount": { "base": 4.5, "growth": 0.065 },
+				"amount": { "base": 5.2, "growth": 0.065 },
 				"cooldown": { "base": 2.4, "growth": -0.02 },
 				"range": { "base": 105.0, "growth": 0.0 },
 				"min_range": 30.0

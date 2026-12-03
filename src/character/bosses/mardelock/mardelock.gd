@@ -15,11 +15,11 @@ enum AttackState {
 
 const SWEEP_TRIGGER_RADIUS: float = 92.0
 const SWEEP_RADIUS: float = 86.0
-const PHASE2_SWEEP_RADIUS: float = 94.0
+const ENRAGED_SWEEP_RADIUS: float = 94.0
 const SWEEP_ARC_ANGLE: float = 2.53
-const PHASE2_SWEEP_ARC_ANGLE: float = 3.05
+const ENRAGED_SWEEP_ARC_ANGLE: float = 3.05
 const SWEEP_WINDUP_TIME: float = 1.15
-const PHASE2_SWEEP_WINDUP_TIME: float = 0.95
+const ENRAGED_SWEEP_WINDUP_TIME: float = 0.95
 const SWEEP_BRACE_FRAME: int = 4
 const SWEEP_RELEASE_FRAME: int = 5
 const SWEEP_KNOCKBACK: float = 210.0
@@ -29,7 +29,7 @@ const SLAM_TRIGGER_RADIUS: float = 76.0
 const SLAM_IMPACT_RADIUS: float = 62.0
 const SLAM_FORWARD_OFFSET: float = 28.0
 const SLAM_WINDUP_TIME: float = 1.20
-const PHASE2_SLAM_WINDUP_TIME: float = 1.00
+const ENRAGED_SLAM_WINDUP_TIME: float = 1.00
 const SLAM_BRACE_FRAME: int = 5
 const SLAM_RELEASE_FRAME: int = 6
 const SLAM_KNOCKBACK: float = 240.0
@@ -37,7 +37,7 @@ const SLAM_MAX_DURATION: float = 1.85
 
 const SUMMON_WINDUP_TIME: float = 0.85
 const SUMMON_WAVE_COUNT: int = 3
-const PHASE2_SUMMON_WAVE_COUNT: int = 4
+const ENRAGED_SUMMON_WAVE_COUNT: int = 4
 const SUMMON_MIN_LEADER_DIST: float = 56.0
 const SUMMON_MIN_SPACING: float = 34.0
 const SUMMON_MAX_DURATION: float = 1.25
@@ -51,7 +51,6 @@ const THRUST_HIT_FRAME: int = 4
 const THRUST_FALLBACK_HIT_TIME: float = 0.46
 const THRUST_MAX_DURATION: float = 1.05
 
-const PHASE2_COOLDOWN_MULT: float = 0.78
 const ANNOUNCE_COLOR: Color = Color(0.42, 0.92, 0.58, 1.0)
 const WRATH_COLOR: Color = Color(0.32, 1.0, 0.52, 1.0)
 
@@ -119,12 +118,7 @@ func _on_boss_awakened() -> void:
 	_thrust_timer = 1.2
 
 
-func _enter_phase_two() -> void:
-	_animated_sprite.modulate = Color(0.75, 1.9, 1.0, 1.0)
-	var tween: Tween = create_tween()
-	tween.tween_property(_animated_sprite, ^"modulate", _base_modulate, 0.28)
-	boss_shake_requested.emit(4.5, 0.28)
-	boss_action_announced.emit(&"Mardelock awakens his legion! Cleaves intensify!", WRATH_COLOR)
+func _on_boss_enraged() -> void:
 	_summon_timer = minf(_summon_timer, 0.8)
 
 
@@ -146,7 +140,7 @@ func _on_boss_stunned() -> void:
 
 
 func _process_boss_ai(delta: float) -> void:
-	var cd_scale: float = (PHASE2_COOLDOWN_MULT if is_phase_two else 1.0) * enrage_cooldown_mult
+	var cd_scale: float = enrage_cooldown_mult
 	_summon_timer = maxf(0.0, _summon_timer - delta)
 	_sweep_timer = maxf(0.0, _sweep_timer - delta)
 	_slam_timer = maxf(0.0, _slam_timer - delta)
@@ -159,7 +153,7 @@ func _process_boss_ai(delta: float) -> void:
 		return
 
 	if _summon_timer <= 0.0 and _has_living_hero():
-		_start_summon(cd_scale)
+		_start_summon()
 		return
 
 	if _slam_timer <= 0.0 and _has_hero_within(SLAM_TRIGGER_RADIUS):
@@ -269,17 +263,17 @@ func _start_sweep(cd_scale: float) -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_sweep_impacted = false
-	var windup: float = PHASE2_SWEEP_WINDUP_TIME if is_phase_two else SWEEP_WINDUP_TIME
+	var windup: float = ENRAGED_SWEEP_WINDUP_TIME if is_enraged else SWEEP_WINDUP_TIME
 	_sweep_windup_remaining = windup
 	_sweep_timer = _sweep_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
 
-	var arc_radius: float = PHASE2_SWEEP_RADIUS if is_phase_two else SWEEP_RADIUS
-	var arc_angle: float = PHASE2_SWEEP_ARC_ANGLE if is_phase_two else SWEEP_ARC_ANGLE
+	var arc_radius: float = ENRAGED_SWEEP_RADIUS if is_enraged else SWEEP_RADIUS
+	var arc_angle: float = ENRAGED_SWEEP_ARC_ANGLE if is_enraged else SWEEP_ARC_ANGLE
 	_sweep_telegraph.configure(_sweep_dir, arc_radius, arc_angle)
 	_sweep_telegraph.start(windup, minf(0.26, windup * 0.28))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
-	boss_action_announced.emit(&"Mardelock winds up a sweeping cleave!", WRATH_COLOR if is_phase_two else ANNOUNCE_COLOR)
+	boss_action_announced.emit(&"Mardelock winds up a sweeping cleave!", WRATH_COLOR if is_enraged else ANNOUNCE_COLOR)
 	play(ANIM_ATTACK_MELEE1)
 
 
@@ -313,7 +307,7 @@ func _start_slam(cd_scale: float) -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_slam_impacted = false
-	var windup: float = PHASE2_SLAM_WINDUP_TIME if is_phase_two else SLAM_WINDUP_TIME
+	var windup: float = ENRAGED_SLAM_WINDUP_TIME if is_enraged else SLAM_WINDUP_TIME
 	_slam_windup_remaining = windup
 	_slam_timer = _slam_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
@@ -347,18 +341,18 @@ func _execute_slam_impact() -> void:
 			attacked.emit(hero, dmg)
 
 
-func _start_summon(cd_scale: float) -> void:
+func _start_summon() -> void:
 	_attack_state = AttackState.SUMMON
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_summon_triggered = false
 	_summon_windup_remaining = SUMMON_WINDUP_TIME
-	_summon_timer = _summon_cooldown * cd_scale
+	_summon_timer = _summon_cooldown
 	combat_state = CombatState.ATTACKING
 	if CombatAction.is_valid_target(target):
 		CombatAction.face_target(self, target, 2.0)
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
-	boss_action_announced.emit(&"Mardelock raises skeletons from the edges!", WRATH_COLOR if is_phase_two else ANNOUNCE_COLOR)
+	boss_action_announced.emit(&"Mardelock raises skeletons from the edges!", WRATH_COLOR if is_enraged else ANNOUNCE_COLOR)
 	play(ANIM_SUMMON)
 
 
@@ -394,7 +388,7 @@ func _execute_summon_wave() -> void:
 
 	var enc: BossEncounter = map.plan.boss_encounters.get(home_room, null)
 	var wing: int = enc.wing_index if enc != null else 1
-	var base_wave: int = PHASE2_SUMMON_WAVE_COUNT if is_phase_two else SUMMON_WAVE_COUNT
+	var base_wave: int = ENRAGED_SUMMON_WAVE_COUNT if is_enraged else SUMMON_WAVE_COUNT
 	var wave_count: int = base_wave + maxi(0, wing - 1)
 	var chosen: Array[Vector2] = _pick_edge_spawn_points(edge_positions, wave_count, leader_pos, has_leader, true)
 	if chosen.size() < wave_count:

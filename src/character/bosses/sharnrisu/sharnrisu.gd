@@ -15,9 +15,9 @@ enum AttackState {
 
 const SLAM_TRIGGER_RADIUS: float = 115.0
 const SLAM_IMPACT_RADIUS: float = 82.0
-const PHASE2_SLAM_IMPACT_RADIUS: float = 88.0
+const ENRAGED_SLAM_IMPACT_RADIUS: float = 88.0
 const SLAM_WINDUP_TIME: float = 1.25
-const PHASE2_SLAM_WINDUP_TIME: float = 1.05
+const ENRAGED_SLAM_WINDUP_TIME: float = 1.05
 const SLAM_BRACE_FRAME: int = 4
 const SLAM_RELEASE_FRAME: int = 5
 const SLAM_KNOCKBACK: float = 240.0
@@ -25,9 +25,9 @@ const SLAM_MAX_DURATION: float = 1.85
 
 const RING_INNER_RADIUS: float = 74.0
 const RING_OUTER_RADIUS: float = 196.0
-const PHASE2_RING_OUTER_RADIUS: float = 212.0
+const ENRAGED_RING_OUTER_RADIUS: float = 212.0
 const RING_WINDUP_TIME: float = 1.35
-const PHASE2_RING_WINDUP_TIME: float = 1.15
+const ENRAGED_RING_WINDUP_TIME: float = 1.15
 const RING_BRACE_FRAME: int = 4
 const RING_RELEASE_FRAME: int = 5
 const RING_PULL_KNOCKBACK: float = 135.0
@@ -42,7 +42,6 @@ const FIST_HIT_FRAME: int = 6
 const FIST_FALLBACK_HIT_TIME: float = 0.58
 const FIST_MAX_DURATION: float = 1.15
 
-const PHASE2_COOLDOWN_MULT: float = 0.80
 const ANNOUNCE_COLOR: Color = Color(1.0, 0.56, 0.22, 1.0)
 const IGNITE_COLOR: Color = Color(1.0, 0.78, 0.24, 1.0)
 
@@ -110,12 +109,7 @@ func _on_boss_awakened() -> void:
 	_combo_remaining = 0
 
 
-func _enter_phase_two() -> void:
-	_animated_sprite.modulate = Color(2.0, 1.15, 0.55, 1.0)
-	var tween: Tween = create_tween()
-	tween.tween_property(_animated_sprite, ^"modulate", _base_modulate, 0.28)
-	boss_shake_requested.emit(4.5, 0.28)
-	boss_action_announced.emit(&"Sharnrisu ignites! Crushing rings chain faster!", IGNITE_COLOR)
+func _on_boss_enraged() -> void:
 	_crusher_timer = minf(_crusher_timer, 0.7)
 
 
@@ -136,7 +130,7 @@ func _on_boss_stunned() -> void:
 
 
 func _process_boss_ai(delta: float) -> void:
-	var cd_scale: float = (PHASE2_COOLDOWN_MULT if is_phase_two else 1.0) * enrage_cooldown_mult
+	var cd_scale: float = enrage_cooldown_mult
 	_crusher_timer = maxf(0.0, _crusher_timer - delta)
 	_fist_timer = maxf(0.0, _fist_timer - delta)
 
@@ -148,7 +142,7 @@ func _process_boss_ai(delta: float) -> void:
 
 	if _crusher_timer <= 0.0 and _has_living_hero():
 		var use_ring: bool = _next_is_ring or not _has_hero_within(SLAM_TRIGGER_RADIUS)
-		_combo_remaining = 1 if is_phase_two else 0
+		_combo_remaining = 1 if is_enraged else 0
 		_next_is_ring = not use_ring
 		if use_ring:
 			_start_ring(cd_scale)
@@ -228,7 +222,7 @@ func _process_combo_pause(delta: float) -> void:
 	if not _has_living_hero():
 		_finish_attack_state()
 		return
-	var cd_scale: float = (PHASE2_COOLDOWN_MULT if is_phase_two else 1.0) * enrage_cooldown_mult
+	var cd_scale: float = enrage_cooldown_mult
 	var use_ring: bool = _next_is_ring
 	_next_is_ring = not use_ring
 	if use_ring:
@@ -269,14 +263,14 @@ func _start_slam(cd_scale: float) -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_slam_impacted = false
-	var windup: float = PHASE2_SLAM_WINDUP_TIME if is_phase_two else SLAM_WINDUP_TIME
+	var windup: float = ENRAGED_SLAM_WINDUP_TIME if is_enraged else SLAM_WINDUP_TIME
 	_slam_windup_remaining = windup
 	_crusher_timer = _slam_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
-	_slam_telegraph.radius = PHASE2_SLAM_IMPACT_RADIUS if is_phase_two else SLAM_IMPACT_RADIUS
+	_slam_telegraph.radius = ENRAGED_SLAM_IMPACT_RADIUS if is_enraged else SLAM_IMPACT_RADIUS
 	_slam_telegraph.start(windup, minf(0.28, windup * 0.28))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
-	boss_action_announced.emit(&"Sharnrisu charges a molten core slam!", IGNITE_COLOR if is_phase_two else ANNOUNCE_COLOR)
+	boss_action_announced.emit(&"Sharnrisu charges a molten core slam!", IGNITE_COLOR if is_enraged else ANNOUNCE_COLOR)
 	play(ANIM_ATTACK_MELEE2)
 
 
@@ -309,15 +303,15 @@ func _start_ring(cd_scale: float) -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_ring_impacted = false
-	var windup: float = PHASE2_RING_WINDUP_TIME if is_phase_two else RING_WINDUP_TIME
+	var windup: float = ENRAGED_RING_WINDUP_TIME if is_enraged else RING_WINDUP_TIME
 	_ring_windup_remaining = windup
 	_crusher_timer = _ring_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
-	var outer_rad: float = PHASE2_RING_OUTER_RADIUS if is_phase_two else RING_OUTER_RADIUS
+	var outer_rad: float = ENRAGED_RING_OUTER_RADIUS if is_enraged else RING_OUTER_RADIUS
 	_ring_telegraph.configure(RING_INNER_RADIUS, outer_rad)
 	_ring_telegraph.start(windup, minf(0.28, windup * 0.28))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
-	boss_action_announced.emit(&"Sharnrisu ignites an outer pyre ring!", IGNITE_COLOR if is_phase_two else ANNOUNCE_COLOR)
+	boss_action_announced.emit(&"Sharnrisu ignites an outer pyre ring!", IGNITE_COLOR if is_enraged else ANNOUNCE_COLOR)
 	play(ANIM_ATTACK_MELEE3)
 
 

@@ -11,26 +11,24 @@ signal boss_health_changed(current_hp: float, max_hp: float)
 signal boss_action_announced(message: String, color: Color)
 @warning_ignore("unused_signal")
 signal boss_shake_requested(strength: float, duration: float)
-signal boss_enraged(stage: int)
+signal boss_enraged(stacks: int)
 
 const WAKE_TRIGGER_RADIUS: float = 112.0
 const BOSS_KNOCKBACK_RESISTANCE: float = 0.92
 const STUN_DURATION_MULT: float = 0.35
 const STUN_IMMUNITY_COOLDOWN: float = 4.5
 const MIN_SLOW_MULTIPLIER: float = 0.72
-const PHASE_TWO_THRESHOLD: float = 0.50
-const ENRAGE_TIME_STAGE1: float = 60.0
-const ENRAGE_TIME_STAGE2: float = 90.0
-const ENRAGE_DAMAGE_MULT_STAGE1: float = 1.40
-const ENRAGE_DAMAGE_MULT_STAGE2: float = 2.20
-const ENRAGE_COOLDOWN_MULT_STAGE1: float = 0.75
-const ENRAGE_COOLDOWN_MULT_STAGE2: float = 0.55
-const ENRAGE_SPEED_MULT_STAGE1: float = 1.20
-const ENRAGE_SPEED_MULT_STAGE2: float = 1.35
+const ENRAGE_HP_THRESHOLD: float = 0.50
+const ENRAGE_STACK_INTERVAL: float = 8.0
+const ENRAGE_DAMAGE_PER_STACK: float = 0.38
+const ENRAGE_COOLDOWN_REDUCTION_PER_STACK: float = 0.12
+const ENRAGE_MIN_COOLDOWN_MULT: float = 0.45
+const ENRAGE_SPEED_PER_STACK: float = 0.08
+const ENRAGE_MAX_SPEED_MULT: float = 1.50
 const ENRAGED_MODULATE: Color = Color(1.25, 0.78, 0.72, 1.0)
-const BERSERK_MODULATE: Color = Color(1.45, 0.52, 0.45, 1.0)
-const ENRAGED_COLOR: Color = Color(1.0, 0.32, 0.22, 1.0)
-const BERSERK_COLOR: Color = Color(1.0, 0.14, 0.14, 1.0)
+const MAX_ENRAGED_MODULATE: Color = Color(1.60, 0.42, 0.38, 1.0)
+const ENRAGED_COLOR: Color = Color(1.0, 0.42, 0.22, 1.0)
+const HIGH_ENRAGED_COLOR: Color = Color(1.0, 0.14, 0.14, 1.0)
 
 var boss_id: StringName = &""
 var boss_data: BossData = null
@@ -38,15 +36,15 @@ var boss_scale: float = 2.5
 var boss_hurtbox_radius: float = 22.0
 var boss_hurtbox_offset: Vector2 = Vector2(0.0, 2.0)
 var is_awakened: bool = false
-var is_phase_two: bool = false
+var is_enraged: bool = false
 var projectiles_container: Node2D = null
-var enrage_stage: int = 0
+var enrage_stacks: int = 0
 var enrage_damage_mult: float = 1.0
 var enrage_cooldown_mult: float = 1.0
 var enrage_speed_mult: float = 1.0
 
 var _stun_immunity_timer: float = 0.0
-var _enrage_elapsed: float = 0.0
+var _enrage_stack_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -118,11 +116,12 @@ func awaken(initial_target: Hero) -> void:
 	if is_awakened or is_dead:
 		return
 	is_awakened = true
-	enrage_stage = 0
+	is_enraged = false
+	enrage_stacks = 0
 	enrage_damage_mult = 1.0
 	enrage_cooldown_mult = 1.0
 	enrage_speed_mult = 1.0
-	_enrage_elapsed = 0.0
+	_enrage_stack_timer = 0.0
 	Codex.discover(Codex.Category.BOSSES, boss_id)
 	_set_sleeping(false)
 	target = initial_target if CombatAction.is_valid_target(initial_target) else _find_nearest_active_hero()
@@ -140,9 +139,8 @@ func take_damage(amount: float, flash_hurt: bool = true) -> void:
 	super.take_damage(amount, flash_hurt)
 	_health_bar.visible = false
 	boss_health_changed.emit(health, max_health)
-	if not is_dead and not is_phase_two and health <= max_health * PHASE_TWO_THRESHOLD:
-		is_phase_two = true
-		_enter_phase_two()
+	if not is_dead and not is_enraged and health <= max_health * ENRAGE_HP_THRESHOLD:
+		_trigger_enrage()
 
 
 func apply_stun(duration: float) -> void:
@@ -195,42 +193,45 @@ func get_enraged_speed() -> float:
 
 
 func _update_enrage(delta: float) -> void:
-	if enrage_stage >= 2:
+	if not is_enraged:
 		return
-	_enrage_elapsed += delta
-	if enrage_stage < 1 and _enrage_elapsed >= ENRAGE_TIME_STAGE1:
-		_enter_enrage_stage(1)
-	elif enrage_stage < 2 and _enrage_elapsed >= ENRAGE_TIME_STAGE2:
-		_enter_enrage_stage(2)
+	_enrage_stack_timer += delta
+	while _enrage_stack_timer >= ENRAGE_STACK_INTERVAL:
+		_enrage_stack_timer -= ENRAGE_STACK_INTERVAL
+		_add_enrage_stack()
 
 
-func _enter_enrage_stage(stage: int) -> void:
-	enrage_stage = stage
-	if stage >= 2:
-		enrage_damage_mult = ENRAGE_DAMAGE_MULT_STAGE2
-		enrage_cooldown_mult = ENRAGE_COOLDOWN_MULT_STAGE2
-		enrage_speed_mult = ENRAGE_SPEED_MULT_STAGE2
-	else:
-		enrage_damage_mult = ENRAGE_DAMAGE_MULT_STAGE1
-		enrage_cooldown_mult = ENRAGE_COOLDOWN_MULT_STAGE1
-		enrage_speed_mult = ENRAGE_SPEED_MULT_STAGE1
+func _trigger_enrage() -> void:
+	is_enraged = true
+	_enrage_stack_timer = 0.0
+	_add_enrage_stack()
+	_on_boss_enraged()
+
+
+func _add_enrage_stack() -> void:
+	enrage_stacks += 1
+	enrage_damage_mult = 1.0 + float(enrage_stacks) * ENRAGE_DAMAGE_PER_STACK
+	enrage_cooldown_mult = maxf(ENRAGE_MIN_COOLDOWN_MULT, 1.0 - float(enrage_stacks) * ENRAGE_COOLDOWN_REDUCTION_PER_STACK)
+	enrage_speed_mult = minf(ENRAGE_MAX_SPEED_MULT, 1.0 + float(enrage_stacks) * ENRAGE_SPEED_PER_STACK)
 	_update_status_visuals()
 	_animated_sprite.modulate = Color(2.0, 0.65, 0.55, 1.0)
 	var tween: Tween = create_tween()
-	tween.tween_property(_animated_sprite, ^"modulate", _base_modulate, 0.30)
+	tween.tween_property(_animated_sprite, ^"modulate", _base_modulate, 0.28)
 	var bname: String = boss_data.name if boss_data != null else String(boss_id)
-	boss_shake_requested.emit(4.5 if stage == 1 else 6.0, 0.30)
-	if stage >= 2:
-		boss_action_announced.emit("%s goes BERSERK! Kill it fast!" % bname, BERSERK_COLOR)
+	boss_shake_requested.emit(4.5 if enrage_stacks == 1 else 5.5, 0.28)
+	if enrage_stacks == 1:
+		boss_action_announced.emit("%s ENRAGES! Damage escalates over time!" % bname, ENRAGED_COLOR)
 	else:
-		boss_action_announced.emit("%s is ENRAGED! Attacks speed up!" % bname, ENRAGED_COLOR)
-	boss_enraged.emit(stage)
+		var msg: String = "%s grows fiercer! (ENRAGED x%d)" % [bname, enrage_stacks]
+		boss_action_announced.emit(msg, HIGH_ENRAGED_COLOR if enrage_stacks >= 3 else ENRAGED_COLOR)
+	boss_enraged.emit(enrage_stacks)
 
 
 func _update_status_visuals() -> void:
 	super._update_status_visuals()
-	if enrage_stage > 0 and not is_damage_immune and not is_slowed():
-		var enrage_mod: Color = BERSERK_MODULATE if enrage_stage >= 2 else ENRAGED_MODULATE
+	if is_enraged and not is_damage_immune and not is_slowed():
+		var t: float = clampf(float(enrage_stacks - 1) / 3.0, 0.0, 1.0)
+		var enrage_mod: Color = ENRAGED_MODULATE.lerp(MAX_ENRAGED_MODULATE, t)
 		_base_modulate = enrage_mod
 		_animated_sprite.modulate = enrage_mod
 
@@ -248,7 +249,7 @@ func _on_boss_awakened() -> void:
 	pass
 
 
-func _enter_phase_two() -> void:
+func _on_boss_enraged() -> void:
 	pass
 
 

@@ -5,22 +5,17 @@
 class_name DebugOverlay
 extends CanvasLayer
 
-const SQUAD_PRESET_IDS: Array[StringName] = [
-	&"knight",
-	&"swordsman",
-	&"archer",
-	&"priest",
-	&"wizard",
-	&"armored_axeman",
-	&"soldier",
-	&"knight_templar",
-]
+const TANK_IDS: Array[StringName] = [&"knight"]
+const MELEE_IDS: Array[StringName] = [&"swordsman", &"armored_axeman", &"knight_templar"]
+const RANGED_IDS: Array[StringName] = [&"archer", &"wizard", &"soldier"]
+const HEALER_IDS: Array[StringName] = [&"priest"]
 
 static var _selected_boss_id: StringName = &""
 
 var _game: Game = null
 var _warp_indices: Dictionary[int, int] = {}
-var _squad_preset_cursor: int = 0
+var _melee_cursor: int = 0
+var _ranged_cursor: int = 0
 
 @onready var _status_label: Label = $Center/Panel/VBox/StatusLabel
 @onready var _blood_spikes_btn: Button = $Center/Panel/VBox/ColumnsRow/WarpCol/BloodSpikesBtn
@@ -82,11 +77,33 @@ func _close() -> void:
 func _refresh_status() -> void:
 	var room_depth: int = _game._map.get_room_depth(_game._current_room) if _game._current_room != Rect2i() else 0
 	var god_str: String = "ON" if Hero.god_mode else "OFF"
+	var tanks: int = 0
+	var melees: int = 0
+	var rangeds: int = 0
+	var healers: int = 0
+	var alive: int = 0
+	for member: Hero in _game._squad:
+		if member.is_dead or member.hero_data == null:
+			continue
+		alive += 1
+		var cid: StringName = member.hero_data.id
+		if TANK_IDS.has(cid):
+			tanks += 1
+		elif MELEE_IDS.has(cid):
+			melees += 1
+		elif RANGED_IDS.has(cid):
+			rangeds += 1
+		elif HEALER_IDS.has(cid):
+			healers += 1
 	_status_label.text = (
-		"Depth: %d | Squad: %d | Lv: %d | God: %s"
+		"Depth: %d | Squad: %d (T:%d M:%d R:%d H:%d) | Lv: %d | God: %s"
 		% [
 			room_depth,
-			_game._squad.size(),
+			alive,
+			tanks,
+			melees,
+			rangeds,
+			healers,
 			_game._squad_level,
 			god_str,
 		]
@@ -298,44 +315,71 @@ func _pick_landing_cell(room: Rect2i) -> Vector2i:
 	return best
 
 
-func _on_add_squad_pressed() -> void:
-	var added: int = 0
-	for _i: int in range(4):
-		if _game._squad.size() >= Game.MAX_CHARACTERS:
-			break
-		var hero_id: StringName = SQUAD_PRESET_IDS[_squad_preset_cursor % SQUAD_PRESET_IDS.size()]
-		_squad_preset_cursor += 1
-		var data: HeroData = HeroData.get_hero(hero_id)
-		if data == null:
-			continue
-		if not _game._class_levels.has(hero_id):
-			_game._class_levels[hero_id] = 1
-		_game._spawn_hero(data, _game._character.position, false)
-		added += 1
-	if added > 0:
-		_game._rebalance_escort_slots()
-		_game._hud.update_squad(_game._squad)
-		_refresh_status()
+func _add_unit_by_id(hero_id: StringName) -> void:
+	if _game._squad.size() >= Game.MAX_CHARACTERS:
+		_game._hud.show_event_toast(&"Squad at max size", Color(1.0, 0.45, 0.45, 1.0))
+		return
+	var data: HeroData = HeroData.get_hero(hero_id)
+	if data == null:
+		return
+	if not _game._class_levels.has(hero_id):
+		_game._class_levels[hero_id] = 1
+	_game._spawn_hero(data, _game._character.position, false)
+	_game._rebalance_escort_slots()
+	_game._hud.update_squad(_game._squad)
+	_refresh_status()
 
 
-func _on_level_up_all_pressed() -> void:
-	var seen: Dictionary[StringName, bool] = {}
-	for member: Hero in _game._squad:
-		if member.is_dead or member.hero_data == null:
-			continue
-		var cid: StringName = member.hero_data.id
-		if not seen.has(cid):
-			seen[cid] = true
-			_game._class_levels[cid] = _game._class_levels.get(cid, 1) + 1
-	for member: Hero in _game._squad:
-		if member.is_dead or member.hero_data == null:
-			continue
-		var data: HeroData = member.hero_data
-		var new_lv: int = _game._class_levels.get(data.id, 1)
-		data.apply_to_hero(member, new_lv)
-		member.health = member.max_health
-		member.play_level_up_vfx()
+func _on_add_tank_pressed() -> void:
+	_add_unit_by_id(TANK_IDS[0])
+
+
+func _on_add_melee_pressed() -> void:
+	var hero_id: StringName = MELEE_IDS[_melee_cursor % MELEE_IDS.size()]
+	_melee_cursor += 1
+	_add_unit_by_id(hero_id)
+
+
+func _on_add_ranged_pressed() -> void:
+	var hero_id: StringName = RANGED_IDS[_ranged_cursor % RANGED_IDS.size()]
+	_ranged_cursor += 1
+	_add_unit_by_id(hero_id)
+
+
+func _on_add_healer_pressed() -> void:
+	_add_unit_by_id(HEALER_IDS[0])
+
+
+func _on_level_draft_pressed() -> void:
 	_game._squad_level += 1
+	_game._xp_required = Game._get_xp_required_for_level(_game._squad_level)
+	_game._pending_level_ups += 1
+	_game._hud.update_xp(_game._current_xp, _game._xp_required, _game._squad_level)
+	_close()
+	_game._open_next_level_up()
+
+
+func _on_level_auto_pressed() -> void:
+	var counts: Dictionary[StringName, int] = _game._get_squad_unit_counts()
+	var choices: Array[StringName] = []
+	for cid: StringName in counts:
+		if counts[cid] > 0:
+			choices.append(cid)
+	if choices.is_empty():
+		return
+	var chosen_id: StringName = choices[randi_range(0, choices.size() - 1)]
+	var data: HeroData = HeroData.get_hero(chosen_id)
+	if data == null:
+		return
+	var new_lv: int = _game._class_levels.get(chosen_id, 1) + 1
+	_game._class_levels[chosen_id] = new_lv
+	for member: Hero in _game._squad:
+		if not member.is_dead and member.hero_data != null and member.hero_data.id == chosen_id:
+			data.apply_to_hero(member, new_lv)
+			member.health = member.max_health
+			member.play_level_up_vfx()
+	_game._squad_level += 1
+	_game._xp_required = Game._get_xp_required_for_level(_game._squad_level)
 	_game._hud.update_xp(_game._current_xp, _game._xp_required, _game._squad_level)
 	_game._hud.update_squad(_game._squad)
 	_refresh_status()

@@ -328,7 +328,7 @@ func set_boss_bar(
 	max_hp: float = 1.0,
 	accent_color: Color = Color.WHITE,
 	boss_level: int = 0,
-	enrage_stage: int = 0,
+	enrage_stacks: int = 0,
 ) -> void:
 	if not active:
 		_boss_bar.visible = false
@@ -337,9 +337,9 @@ func set_boss_bar(
 		_boss_base_title = ""
 		return
 
-	if enrage_stage > 0 and _boss_bar.visible:
-		var tag: String = "[BERSERK]" if enrage_stage >= 2 else "[ENRAGED]"
-		var color: Color = Boss.BERSERK_COLOR if enrage_stage >= 2 else Boss.ENRAGED_COLOR
+	if enrage_stacks > 0 and _boss_bar.visible:
+		var tag: String = "[ENRAGED]" if enrage_stacks == 1 else "[ENRAGED x%d]" % enrage_stacks
+		var color: Color = Boss.HIGH_ENRAGED_COLOR if enrage_stacks >= 3 else Boss.ENRAGED_COLOR
 		_boss_name_label.text = "%s %s" % [_boss_base_title, tag]
 		_boss_name_label.add_theme_color_override(&"font_color", color)
 		_boss_bar_style.border_color = color

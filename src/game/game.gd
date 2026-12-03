@@ -618,7 +618,7 @@ func _on_enemy_minion_summon_requested(pos: Vector2, room: Rect2i, enemy_level: 
 	var spawned: int = _room_spawned_enemies.get(room, 0)
 	var enc: BossEncounter = _map.plan.boss_encounters.get(room, null)
 	var room_cap: int = (MAX_SUMMONS_PER_ROOM + enc.wing_index * 2) if enc != null else MAX_SUMMONS_PER_ROOM
-	var hp_mult: float = (0.55 + float(maxi(0, enc.wing_index - 1)) * 0.45) if enc != null else 0.4
+	var hp_mult: float = (0.55 + float(maxi(0, enc.wing_index - 1)) * 0.18) if enc != null else 0.4
 	if _enemies.size() >= MAX_ENEMIES or summoned >= room_cap or (spawned + summoned) >= MAX_ALIVE_FOR_SUMMON:
 		return
 	if not _map.is_cell_walkable(_map.local_to_map(pos)):
