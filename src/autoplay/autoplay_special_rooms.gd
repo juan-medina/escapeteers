@@ -77,10 +77,13 @@ static func _decide_boss_lair_move(bot: AutoplayBot, game: Game, map: Map, leade
 		return Vector2.ZERO
 
 	var active_boss: Boss = null
+	var best_boss_dist_sq: float = INF
 	for enemy: Enemy in game._enemies:
 		if enemy is Boss and not enemy.is_dead and enemy.home_room == room:
-			active_boss = enemy as Boss
-			break
+			var d_sq: float = leader.global_position.distance_squared_to(enemy.global_position)
+			if d_sq < best_boss_dist_sq:
+				best_boss_dist_sq = d_sq
+				active_boss = enemy as Boss
 
 	var dodge_target: Vector2 = _pick_active_boss_dodge(map, room, game, leader, active_boss)
 	if dodge_target != Vector2.ZERO:
@@ -453,6 +456,15 @@ static func _collect_boss_dangers(game: Game, boss: Boss) -> Array[Dictionary]:
 		var elo: Elozeny = boss as Elozeny
 		if elo._attack_state == Elozeny.AttackState.STOMP and not elo._stomp_impacted:
 			dangers.append({&"pos": elo._stomp_telegraph.global_position, &"radius": Elozeny.STOMP_IMPACT_RADIUS})
+	if boss is Adirban:
+		var boss_room: Rect2i = boss.home_room
+		for enemy: Enemy in game._enemies:
+			if enemy is Adirban and not enemy.is_dead and enemy.home_room == boss_room:
+				var adir: Adirban = enemy as Adirban
+				if adir._attack_state == Adirban.AttackState.LEAP_WINDUP or adir._attack_state == Adirban.AttackState.LEAP_DASH:
+					dangers.append({&"pos": adir._leap_telegraph.global_position, &"radius": adir._leap_telegraph.radius})
+				elif adir._attack_state == Adirban.AttackState.SLAM and not adir._slam_impacted:
+					dangers.append({&"pos": adir._slam_telegraph.global_position, &"radius": adir._slam_telegraph.radius})
 	return dangers
 
 

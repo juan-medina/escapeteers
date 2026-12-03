@@ -28,6 +28,8 @@ var _active_rune_rooms: Array[Rect2i] = []
 var _charging_plate_by_room: Dictionary[Rect2i, RunePlate] = {}
 var _active_ambush: WaveAmbush = null
 var _bosses_by_room: Dictionary[Rect2i, Boss] = {}
+var _room_bosses: Dictionary[Rect2i, Array] = {}
+var _boss_room_state: Dictionary[Rect2i, Dictionary] = {}
 var _active_boss_room: Rect2i = Rect2i()
 var _shake_timer: float = 0.0
 var _shake_duration: float = 0.0
@@ -176,7 +178,7 @@ func get_unclaimed_chest_in_room(room: Rect2i) -> CursedChest:
 func on_player_died() -> void:
 	_active_event_room = Rect2i()
 	_active_ambush = null
-	_active_boss_room = Rect2i()
+	_reset_boss_tracking()
 	_active_obelisk_rooms.clear()
 	_active_rune_rooms.clear()
 	_charging_plate_by_room.clear()
@@ -187,8 +189,7 @@ func on_player_died() -> void:
 func spawn_event_chests(map: Map, parent: Node2D) -> void:
 	_cursed_chests.clear()
 	_chests_by_room.clear()
-	_bosses_by_room.clear()
-	_active_boss_room = Rect2i()
+	_reset_boss_tracking()
 	_obelisks_by_room.clear()
 	_active_obelisk_rooms.clear()
 	_runes_by_room.clear()
@@ -208,10 +209,22 @@ func spawn_event_chests(map: Map, parent: Node2D) -> void:
 
 
 func spawn_boss_lairs(game: Game) -> void:
-	_bosses_by_room.clear()
-	_active_boss_room = Rect2i()
+	_reset_boss_tracking()
 	for enc: BossEncounter in game._map.plan.boss_encounters.values():
 		_spawn_boss_for_encounter(game, enc)
+
+
+func _reset_boss_tracking() -> void:
+	_bosses_by_room.clear()
+	_room_bosses.clear()
+	_boss_room_state.clear()
+	_active_boss_room = Rect2i()
+
+
+func _erase_room_boss_tracking(room: Rect2i) -> void:
+	_bosses_by_room.erase(room)
+	_room_bosses.erase(room)
+	_boss_room_state.erase(room)
 
 
 func replace_boss_in_room(game: Game, room: Rect2i, boss_id: StringName) -> bool:
@@ -226,9 +239,9 @@ func replace_boss_in_room(game: Game, room: Rect2i, boss_id: StringName) -> bool
 	var existing: Boss = _bosses_by_room.get(room, null)
 	if existing != null:
 		game._enemies.erase(existing)
-		_bosses_by_room.erase(room)
 		if is_instance_valid(existing):
 			existing.queue_free()
+	_erase_room_boss_tracking(room)
 	enc.boss_id = boss_id
 	_spawn_boss_for_encounter(game, enc)
 	return true
@@ -239,14 +252,19 @@ func _spawn_boss_for_encounter(game: Game, enc: BossEncounter) -> void:
 	if data == null or data.scene == null:
 		return
 	var boss: Boss = data.scene.instantiate() as Boss
+	_register_boss_node(game, boss, enc.room, game._map.map_to_local(enc.spawn_cell))
+	boss.set_level(clampi(enc.depth, 1, WorldPlan.MAX_DEPTH))
+	_bosses_by_room[enc.room] = boss
+	_boss_room_state[enc.room] = {&"max_hp": boss.get_encounter_max_hp(), &"stacks": 0, &"enrage_timer": 0.0, &"pending_splits": 0}
+
+
+func _register_boss_node(game: Game, boss: Boss, room: Rect2i, pos: Vector2) -> void:
 	game._characters.add_child(boss)
-	boss.home_room = enc.room
-	boss.position = game._map.map_to_local(enc.spawn_cell)
+	boss.home_room = room
+	boss.position = pos
 	boss.map = game._map
 	boss.projectiles_container = game._projectiles
 	boss.y_sort_enabled = true
-	var boss_level: int = clampi(enc.depth, 1, WorldPlan.MAX_DEPTH)
-	boss.set_level(boss_level)
 	boss.projectile_spawn_requested.connect(game._on_projectile_spawn_requested)
 	boss.minion_summon_requested.connect(game._on_enemy_minion_summon_requested)
 	boss.attacked.connect(game._on_enemy_attacked)
@@ -257,17 +275,34 @@ func _spawn_boss_for_encounter(game: Game, enc: BossEncounter) -> void:
 	boss.boss_action_announced.connect(_on_boss_action_announced.bind(boss))
 	boss.boss_shake_requested.connect(_on_boss_shake_requested)
 	boss.boss_enraged.connect(_on_boss_enraged.bind(boss))
+	boss.boss_split_requested.connect(_on_boss_split_requested.bind(game))
 	game._enemies.append(boss)
-	_bosses_by_room[enc.room] = boss
+	var room_list: Array = _room_bosses.get(room, [])
+	room_list.append(boss)
+	_room_bosses[room] = room_list
 
 
 func handle_boss_died(game: Game, boss: Boss) -> bool:
 	var room: Rect2i = boss.home_room
 	var enc: BossEncounter = game._map.plan.boss_encounters.get(room, null)
-	if enc == null:
+	if enc == null or enc.is_cleared:
+		return false
+	var room_list: Array = _room_bosses.get(room, [])
+	room_list.erase(boss)
+	var has_living_boss: bool = false
+	for other_var: Variant in room_list:
+		var other: Boss = other_var
+		if is_instance_valid(other) and not other.is_dead:
+			has_living_boss = true
+			break
+	var pending: int = _boss_room_state[room][&"pending_splits"] if _boss_room_state.has(room) else 0
+	if has_living_boss or pending > 0:
+		if _active_boss_room == room and pending == 0:
+			var total_max: float = _boss_room_state[room][&"max_hp"] if _boss_room_state.has(room) else boss.get_encounter_max_hp()
+			_hud.set_boss_bar(true, "", "", _get_room_boss_total_hp(room), total_max)
 		return false
 	enc.clear()
-	_bosses_by_room.erase(room)
+	_erase_room_boss_tracking(room)
 	for enemy: Enemy in game._enemies.duplicate():
 		if is_instance_valid(enemy) and not enemy.is_dead and enemy.is_minion and enemy.home_room == room:
 			enemy.take_damage(999999.0, false)
@@ -333,7 +368,8 @@ func _start_boss_fight(game: Game, room: Rect2i) -> void:
 	var boss_role: String = boss.boss_data.role if boss.boss_data != null else ""
 	var accent_color: Color = boss.boss_data.color if boss.boss_data != null else EVENT_WARNING_COLOR
 	_hud.show_event_banner(&"! BOSS FIGHT !", "%s Lv.%d" % [boss_name, boss.level], boss_role, accent_color)
-	_hud.set_boss_bar(true, boss_name, boss_role, boss.health, boss.max_health, accent_color, boss.level)
+	var total_max: float = _boss_room_state[room][&"max_hp"] if _boss_room_state.has(room) else boss.get_encounter_max_hp()
+	_hud.set_boss_bar(true, boss_name, boss_role, _get_room_boss_total_hp(room), total_max, accent_color, boss.level)
 	if not boss.is_awakened:
 		boss.awaken(game._character)
 
@@ -342,9 +378,20 @@ func _on_boss_awakened(boss: Boss, game: Game) -> void:
 	_start_boss_fight(game, boss.home_room)
 
 
-func _on_boss_health_changed(current_hp: float, max_hp: float, boss: Boss) -> void:
-	if _active_boss_room == boss.home_room:
-		_hud.set_boss_bar(true, "", "", current_hp, max_hp)
+func _on_boss_health_changed(current_hp: float, _max_hp: float, boss: Boss) -> void:
+	var room: Rect2i = boss.home_room
+	if _active_boss_room != room or not _boss_room_state.has(room):
+		return
+	var state: Dictionary = _boss_room_state[room]
+	var pending: int = state[&"pending_splits"]
+	if pending > 0:
+		return
+	var total_cur: float = _get_room_boss_total_hp(room) if _room_bosses.has(room) else current_hp
+	var total_max: float = state[&"max_hp"]
+	_hud.set_boss_bar(true, "", "", total_cur, total_max)
+	var cur_stacks: int = state[&"stacks"]
+	if boss.uses_shared_enrage and cur_stacks == 0 and total_cur > 0.0 and total_cur <= total_max * Boss.ENRAGE_HP_THRESHOLD:
+		_advance_shared_boss_enrage(room, boss)
 
 
 func _on_boss_action_announced(message: String, color: Color, boss: Boss) -> void:
@@ -359,6 +406,71 @@ func _on_boss_shake_requested(strength: float, duration: float) -> void:
 func _on_boss_enraged(stacks: int, boss: Boss) -> void:
 	if _active_boss_room == boss.home_room:
 		_hud.set_boss_bar(true, "", "", boss.health, boss.max_health, Color.WHITE, 0, stacks)
+
+
+func _on_boss_split_requested(parent_boss: Boss, children_specs: Array[Dictionary], game: Game) -> void:
+	var room: Rect2i = parent_boss.home_room
+	if parent_boss.boss_data == null or parent_boss.boss_data.scene == null or not _boss_room_state.has(room):
+		return
+	var state: Dictionary = _boss_room_state[room]
+	var cur_pending: int = state[&"pending_splits"]
+	state[&"pending_splits"] = cur_pending + children_specs.size()
+	Callable(self, &"_spawn_split_children_deferred").call_deferred(parent_boss.boss_data, parent_boss.level, room, children_specs, game)
+
+
+func _spawn_split_children_deferred(boss_data: BossData, boss_level: int, room: Rect2i, children_specs: Array[Dictionary], game: Game) -> void:
+	if not is_instance_valid(game) or not _boss_room_state.has(room):
+		return
+	var state: Dictionary = _boss_room_state[room]
+	var cur_pending: int = state[&"pending_splits"]
+	state[&"pending_splits"] = maxi(0, cur_pending - children_specs.size())
+	if _active_boss_room != room:
+		return
+	var current_stacks: int = state[&"stacks"]
+	for spec: Dictionary in children_specs:
+		var child: Boss = boss_data.scene.instantiate() as Boss
+		var spawn_pos: Vector2 = spec[&"pos"]
+		_register_boss_node(game, child, room, spawn_pos)
+		child.configure_split(boss_level, spec)
+		child.awaken_split(game._character, current_stacks)
+	var total_max: float = state[&"max_hp"]
+	_hud.set_boss_bar(true, "", "", _get_room_boss_total_hp(room), total_max)
+
+
+func _get_room_boss_total_hp(room: Rect2i) -> float:
+	var total: float = 0.0
+	for b_var: Variant in _room_bosses.get(room, []):
+		var b: Boss = b_var
+		if is_instance_valid(b) and not b.is_dead:
+			total += b.get_boss_bar_current_hp()
+	return total
+
+
+func _advance_shared_boss_enrage(room: Rect2i, source_boss: Boss) -> void:
+	if not _boss_room_state.has(room):
+		return
+	var state: Dictionary = _boss_room_state[room]
+	var stacks: int = state[&"stacks"]
+	stacks += 1
+	state[&"stacks"] = stacks
+	if stacks == 1:
+		state[&"enrage_timer"] = 0.0
+	var named_boss: Boss = source_boss
+	for b_var: Variant in _room_bosses.get(room, []):
+		var b: Boss = b_var
+		if is_instance_valid(b) and not b.is_dead:
+			if named_boss == null:
+				named_boss = b
+			b.sync_shared_enrage(stacks, true)
+	var bname: String = "Boss"
+	if named_boss != null:
+		bname = named_boss.boss_data.name if named_boss.boss_data != null else String(named_boss.boss_id)
+	trigger_shake(4.5 if stacks == 1 else 5.5, 0.28)
+	var msg: String = "%s ENRAGES! Damage escalates over time!" % bname if stacks == 1 else "%s grows fiercer! (ENRAGED x%d)" % [bname, stacks]
+	_hud.show_event_toast(msg, Boss.HIGH_ENRAGED_COLOR if stacks >= 3 else Boss.ENRAGED_COLOR)
+	if _active_boss_room == room:
+		var total_max: float = state[&"max_hp"]
+		_hud.set_boss_bar(true, "", "", _get_room_boss_total_hp(room), total_max, Color.WHITE, 0, stacks)
 
 
 func _spawn_runes_for_encounter(map: Map, parent: Node2D, encounter: RunePlateEncounter) -> void:
@@ -413,6 +525,18 @@ func update_events(game: Game, delta: float) -> void:
 		_update_obelisk_rooms(game)
 	if not _active_rune_rooms.is_empty():
 		_update_rune_rooms(game, delta)
+
+	if _active_boss_room != Rect2i() and _boss_room_state.has(_active_boss_room):
+		var room_state: Dictionary = _boss_room_state[_active_boss_room]
+		var active_stacks: int = room_state[&"stacks"]
+		if active_stacks > 0:
+			var next_timer: float = room_state[&"enrage_timer"]
+			next_timer += delta
+			while next_timer >= Boss.ENRAGE_STACK_INTERVAL:
+				next_timer -= Boss.ENRAGE_STACK_INTERVAL
+				_advance_shared_boss_enrage(_active_boss_room, null)
+			if _boss_room_state.has(_active_boss_room):
+				room_state[&"enrage_timer"] = next_timer
 
 	if game._current_room != Rect2i() and _bosses_by_room.has(game._current_room):
 		var boss_enc: BossEncounter = game._map.plan.boss_encounters.get(game._current_room, null)

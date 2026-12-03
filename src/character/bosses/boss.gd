@@ -12,6 +12,8 @@ signal boss_action_announced(message: String, color: Color)
 @warning_ignore("unused_signal")
 signal boss_shake_requested(strength: float, duration: float)
 signal boss_enraged(stacks: int)
+@warning_ignore("unused_signal")
+signal boss_split_requested(parent_boss: Boss, children_specs: Array[Dictionary])
 
 const WAKE_TRIGGER_RADIUS: float = 112.0
 const BOSS_KNOCKBACK_RESISTANCE: float = 0.92
@@ -42,6 +44,8 @@ var enrage_stacks: int = 0
 var enrage_damage_mult: float = 1.0
 var enrage_cooldown_mult: float = 1.0
 var enrage_speed_mult: float = 1.0
+var uses_shared_enrage: bool = false
+var show_individual_health_bar: bool = false
 
 var _stun_immunity_timer: float = 0.0
 var _enrage_stack_timer: float = 0.0
@@ -61,7 +65,7 @@ func _ready() -> void:
 
 	_animated_sprite.scale = Vector2(boss_scale, boss_scale)
 	hurtbox.setup(self, boss_hurtbox_radius, boss_hurtbox_offset, 128)
-	_health_bar.visible = false
+	_health_bar.visible = show_individual_health_bar
 
 	var scale_ratio: float = boss_scale / 2.5
 	_status_vfx.head_y = -24.0 * scale_ratio
@@ -81,7 +85,7 @@ func set_level(new_level: int, _is_patrol: bool = false) -> void:
 		var data: BossData = BossData.get_boss(boss_id)
 		if data != null:
 			data.apply_to_boss(self, level)
-	_health_bar.visible = false
+	_health_bar.visible = show_individual_health_bar
 	boss_health_changed.emit(health, max_health)
 
 
@@ -137,9 +141,9 @@ func take_damage(amount: float, flash_hurt: bool = true) -> void:
 	if not is_awakened:
 		awaken(_find_nearest_active_hero())
 	super.take_damage(amount, flash_hurt)
-	_health_bar.visible = false
+	_health_bar.visible = show_individual_health_bar and not is_dead
 	boss_health_changed.emit(health, max_health)
-	if not is_dead and not is_enraged and health <= max_health * ENRAGE_HP_THRESHOLD:
+	if not uses_shared_enrage and not is_dead and not is_enraged and health <= max_health * ENRAGE_HP_THRESHOLD:
 		_trigger_enrage()
 
 
@@ -192,8 +196,44 @@ func get_enraged_speed() -> float:
 	return speed * _slow_multiplier * enrage_speed_mult
 
 
+func get_encounter_max_hp() -> float:
+	return max_health
+
+
+func get_unborn_hp() -> float:
+	return 0.0
+
+
+func get_boss_bar_current_hp() -> float:
+	return health + get_unborn_hp()
+
+
+func configure_split(_boss_level: int, _spec: Dictionary) -> void:
+	pass
+
+
+func awaken_split(_initial_target: Hero, _current_enrage_stacks: int) -> void:
+	pass
+
+
+func sync_shared_enrage(stacks: int, flash_visual: bool = true) -> void:
+	var was_enraged: bool = is_enraged
+	is_enraged = stacks > 0
+	enrage_stacks = stacks
+	enrage_damage_mult = 1.0 + float(enrage_stacks) * ENRAGE_DAMAGE_PER_STACK
+	enrage_cooldown_mult = maxf(ENRAGE_MIN_COOLDOWN_MULT, 1.0 - float(enrage_stacks) * ENRAGE_COOLDOWN_REDUCTION_PER_STACK)
+	enrage_speed_mult = minf(ENRAGE_MAX_SPEED_MULT, 1.0 + float(enrage_stacks) * ENRAGE_SPEED_PER_STACK)
+	_update_status_visuals()
+	if flash_visual:
+		_animated_sprite.modulate = Color(2.0, 0.65, 0.55, 1.0)
+		var tween: Tween = create_tween()
+		tween.tween_property(_animated_sprite, ^"modulate", _base_modulate, 0.28)
+	if not was_enraged and is_enraged:
+		_on_boss_enraged()
+
+
 func _update_enrage(delta: float) -> void:
-	if not is_enraged:
+	if not is_enraged or uses_shared_enrage:
 		return
 	_enrage_stack_timer += delta
 	while _enrage_stack_timer >= ENRAGE_STACK_INTERVAL:
