@@ -120,6 +120,8 @@ def run_worker(
             cmd.append(f"--speed={args.speed}")
         if args.immortal:
             cmd.append(f"--immortal={args.immortal}")
+        if args.boss:
+            cmd.append(f"--boss={args.boss}")
         cmd.append(f"--out={out_json}")
 
         t0 = time.monotonic()
@@ -556,6 +558,7 @@ def main() -> int:
     parser.add_argument("--max-frames", type=int, default=-1)
     parser.add_argument("--speed", type=float, default=0.0)
     parser.add_argument("--immortal", default="")
+    parser.add_argument("--boss", default="")
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--godot-bin", default="")
     parser.add_argument("--out", default="")

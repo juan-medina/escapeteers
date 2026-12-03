@@ -185,5 +185,53 @@
 				"description": "Resists 92% of knockback, shrugs off floor spikes, and limits stun and chill durations."
 			}
 		]
+	},
+	"rightbigeye": {
+		"id": "rightbigeye",
+		"name": "RightBigEye",
+		"role": "Sweeping Laser",
+		"color": "#d946ef",
+		"description": "A towering floating eyeball that carves arenas with a searing crimson beam.",
+		"behavior": "Sweeps a rotating laser across the room, forcing the squad to orbit together. Enrages below half health with twin opposite beams and stacking damage.",
+		"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
+		"scene_path": "res://character/bosses/rightbigeye/rightbigeye.tscn",
+		"scale": 3.0,
+		"health": { "base": 3400.0, "growth": 0.18 },
+		"speed": { "base": 40.0, "growth": 0.02 },
+		"detection_range": { "base": 360.0, "growth": 0.0 },
+		"xp": { "base": 180.0, "growth": 0.35 },
+		"skills": [
+			{
+				"name": "Sweeping Laser",
+				"type": "RANGED",
+				"description": "Fires a rotating beam across the arena that burns heroes caught in its sweep.",
+				"amount": { "base": 7.5, "growth": 0.07 },
+				"cooldown": { "base": 6.2, "growth": -0.02 },
+				"range": { "base": 320.0, "growth": 0.0 },
+				"min_range": 0.0
+			},
+			{
+				"name": "Tentacle Slam",
+				"type": "MELEE",
+				"description": "Telegraphs a wide tentacle slam around itself to blast heroes outward.",
+				"amount": { "base": 15.0, "growth": 0.07 },
+				"cooldown": { "base": 5.4, "growth": -0.02 },
+				"range": { "base": 74.0, "growth": 0.0 }
+			},
+			{
+				"name": "Tentacle Lash",
+				"type": "MELEE",
+				"description": "Whips a quick close-range tentacle strike at heroes crowding beneath it.",
+				"amount": { "base": 10.5, "growth": 0.07 },
+				"cooldown": { "base": 2.3, "growth": -0.02 },
+				"range": { "base": 56.0, "growth": 0.0 },
+				"chance": 1.0
+			},
+			{
+				"name": "All-Seeing Eye",
+				"type": "PASSIVE",
+				"description": "Glides above floor spikes, resists 92% of knockback, and limits stun and chill durations."
+			}
+		]
 	}
 }

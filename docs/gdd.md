@@ -18,7 +18,7 @@ Lead an auto-battling fellowship of survivors through a procedurally generated d
 - **Squad Drafting & Class Progression:** Rescue mystery survivors waiting in dungeon rooms to draft a new hero from a set of candidates (favoring underrepresented classes, with early healer availability). Defeating enemies awards squad experience; leveling up lets you upgrade an active hero class (weighted toward lower-level classes when four or more classes are active), boosting stats of all current and future squad members of that class while healing existing members of that class to full. Reroll Coins let you refresh Recruit or Level-Up offers.
 - **Color-Coded Key, Door & Shortcut Progression:** Four colored sectors (**Green**, **Yellow**, **Blue**, **Red**) gate deeper dungeon wings. Matching keys sit in lateral branches; key chambers conceal wall levers that open Zelda-style shortcut loops back toward the locked sector door.
 - **Mindful Hazard Navigation & Special Event Rooms:** Cycling floor spike traps punish careless steering—especially while sprinting out of combat—requiring wide turns so trailing allies stay safe. Optional **Special Event Chambers** triggered via Cursed Chests raise spatial pressure through **Blood Spike Arenas**, **Cursed Ambush** lock-ins, **Cursed Obelisks**, and **Rune Plates**.
-- **Wing Boss Lairs & Unified Enrage:** Each of the four wings hides an optional Wing Boss Lair against one of four non-repeating named bosses (**Elozeny**, **Esparraghorn**, **Mardelock**, **Sharnrisu**). Instead of separate disconnected phases, all bosses trigger a unified **Enrage** below **50% HP** with enhanced attack patterns and time-stacking escalation, rewarding decisive ~25/75 balanced squads and punishing pure stall compositions.
+- **Wing Boss Lairs & Unified Enrage:** Each of the four wings hides an optional Wing Boss Lair against one of four non-repeating named bosses drawn from the boss pool (**Elozeny**, **Esparraghorn**, **Mardelock**, **Sharnrisu**, **RightBigEye**). Instead of separate disconnected phases, all bosses trigger a unified **Enrage** below **50% HP** with enhanced attack patterns and time-stacking escalation, rewarding decisive ~25/75 balanced squads and punishing pure stall compositions.
 
 ---
 
@@ -152,7 +152,7 @@ Before entering the dungeon, the player selects a starting hero class to act as 
 ---
 
 ### Wing Boss Lairs & Unified Boss Enrage
-Each of the **4 dungeon wings** spawns 1 optional **Boss Lair** off the main path, drawing a non-repeating named boss from the four-boss pool. Upon engagement, stone barriers seal the arena until the boss falls. All bosses carry strong crowd-control resistance (`92%` knockback resist, floor-spike immunity, capped stun/chill durations).
+Each of the **4 dungeon wings** spawns 1 optional **Boss Lair** off the main path, drawing a non-repeating named boss from the boss pool. Upon engagement, stone barriers seal the arena until the boss falls. All bosses carry strong crowd-control resistance (`92%` knockback resist, floor-spike immunity, capped stun/chill durations).
 
 #### Unified Enrage Design (No Multi-Phase Splits)
 Bosses do **not** split into separate health-bar phases. Instead, every boss activates a unified **Enrage** at **50% HP**:
@@ -160,11 +160,12 @@ Bosses do **not** split into separate health-bar phases. Instead, every boss act
 - **Stacking Escalation Over Time:** While enraged, bosses gain periodic Enrage stacks every **8.0s**, escalating damage (`+38%` per stack), reducing ability cooldowns (`-12%` per stack down to a `0.45x` floor, excluding summon cadence where noted), and increasing move speed (`+8%` per stack up to `1.50x`), visualized by a deepening crimson tint and `[ENRAGED]` / `[ENRAGED xN]` BossBar tags.
 - **Design Purpose:** Even if a heavily defensive or over-healed stall squad survives early enrage cycles, stacking escalation guarantees that slow low-DPS compositions will eventually be overwhelmed, whereas well-built balanced squads finish the fight cleanly before stacks spiral out of control.
 
-#### The Four Wing Bosses
+#### The Wing Bosses
 1. **Elozeny (Artillery Juggernaut):** Lobs *Cannon Barrage* (5 shells, 7 when enraged; lead shell targets the player leader to force active dodging), *Seismic Stomp* (wide knockback slam), and *Shield Blast* (close-range repel).
 2. **Esparraghorn (Lane Charger):** Telegraphs wide red *Bull Charge* lanes that blast heroes sideways (chains **double charges** when enraged), paired with *Heavy Cleave* and *Axe Sweep*.
 3. **Mardelock (Undead Warlord):** Carves wide *Sweeping Cleave* arcs (wider sweep when enraged), *Grave Slam*, and *Raise Legion* (summons `Skeleton` and `Skeleton Archer` waves from arena edges—larger waves when enraged, with summon cooldown kept unscaled by enrage CDR and moderated per-wing minion HP scaling so adds apply tactical pressure without turning into infinite meat-shields).
 4. **Sharnrisu (Ring Crusher):** Alternates inner *Core Slam* and outer *Pyre Ring* zone attacks to force rapid in-and-out movement (chains follow-up pulses when enraged), backed by close-range *Magma Fist* punches.
+5. **RightBigEye (Sweeping Laser):** Floating eye that glides above floor spikes while charging a rotating *Sweeping Laser* that forces the whole squad to orbit together (fires **twin opposite beams** when enraged), backed by *Tentacle Slam* and *Tentacle Lash*.
 
 ---
 

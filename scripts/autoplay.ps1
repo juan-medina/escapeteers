@@ -14,6 +14,7 @@ param(
     [int]$MaxFrames = -1,
     [double]$Speed = 0.0,
     [string]$Immortal = "",
+    [string]$Boss = "",
     [int]$Jobs = 0,
     [string]$Out = "",
     [switch]$Gpu,
@@ -74,6 +75,9 @@ if ($Speed -gt 0.0) {
 }
 if ($Immortal -ne "") {
     $userArgs += "--immortal=$Immortal"
+}
+if ($Boss -ne "") {
+    $userArgs += "--boss=$Boss"
 }
 if ($Out -ne "") {
     $resolvedOut = if ([System.IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path $repoRoot $Out }
@@ -145,6 +149,9 @@ try {
         }
         if ($Immortal -ne "") {
             $pyArgs += @("--immortal", $Immortal)
+        }
+        if ($Boss -ne "") {
+            $pyArgs += @("--boss", $Boss)
         }
         if ($Out -ne "") {
             $resolvedOut = if ([System.IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path $repoRoot $Out }

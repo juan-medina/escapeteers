@@ -30,6 +30,7 @@ var _seeds_count: int = 3
 var _base_seed: int = 12345
 var _leader_id: String = "knight"
 var _build_policy: String = "balanced"
+var _forced_boss_id: String = ""
 var _max_depth: int = WorldPlan.MAX_DEPTH
 var _max_frames: int = 3600
 var _speed: float = 1.0
@@ -105,6 +106,7 @@ func _parse_args() -> void:
 	_base_seed = int(_get_arg(args, "seed", "12345"))
 	_leader_id = _get_arg(args, "leader", "knight")
 	_build_policy = _get_arg(args, "build", "balanced")
+	_forced_boss_id = _get_arg(args, "boss", "").to_lower()
 	_max_depth = maxi(1, int(_get_arg(args, "max_depth", str(WorldPlan.MAX_DEPTH))))
 	_out_path = _get_arg(args, "out", "")
 
@@ -194,6 +196,7 @@ func _start_next_run() -> void:
 	var plan: AutoplayPlan = AutoplayPlan.new()
 	plan.forced_seed = run_seed
 	plan.forced_max_depth = _max_depth
+	plan.forced_boss_id = StringName(_forced_boss_id)
 	var map_node: Map = _game.get_node(^"Map") as Map
 	map_node.plan = plan
 

@@ -45,7 +45,7 @@ columns = 3
 [node name="Card1" parent="VBox/Grid" instance=ExtResource("2_card")]
 custom_minimum_size = Vector2(132, 44)
 layout_mode = 2
-focus_neighbor_left = NodePath("../Card4")
+focus_neighbor_left = NodePath("../Card5")
 focus_neighbor_right = NodePath("../Card2")
 focus_neighbor_bottom = NodePath("../Card4")
 entry_id = &"elozeny"
@@ -55,7 +55,7 @@ custom_minimum_size = Vector2(132, 44)
 layout_mode = 2
 focus_neighbor_left = NodePath("../Card1")
 focus_neighbor_right = NodePath("../Card3")
-focus_neighbor_bottom = NodePath("../../Buttons/Back")
+focus_neighbor_bottom = NodePath("../Card5")
 entry_id = &"esparraghorn"
 
 [node name="Card3" parent="VBox/Grid" instance=ExtResource("2_card")]
@@ -71,9 +71,18 @@ custom_minimum_size = Vector2(132, 44)
 layout_mode = 2
 focus_neighbor_left = NodePath("../Card3")
 focus_neighbor_top = NodePath("../Card1")
-focus_neighbor_right = NodePath("../Card1")
+focus_neighbor_right = NodePath("../Card5")
 focus_neighbor_bottom = NodePath("../../Buttons/Back")
 entry_id = &"sharnrisu"
+
+[node name="Card5" parent="VBox/Grid" instance=ExtResource("2_card")]
+custom_minimum_size = Vector2(132, 44)
+layout_mode = 2
+focus_neighbor_left = NodePath("../Card4")
+focus_neighbor_top = NodePath("../Card2")
+focus_neighbor_right = NodePath("../Card1")
+focus_neighbor_bottom = NodePath("../../Buttons/Back")
+entry_id = &"rightbigeye"
 
 [node name="CodexDetailsPanel" parent="VBox" instance=ExtResource("3_details")]
 layout_mode = 2
@@ -94,4 +103,5 @@ text = "Back"
 [connection signal="inspected" from="VBox/Grid/Card2" to="." method="_on_card_inspected"]
 [connection signal="inspected" from="VBox/Grid/Card3" to="." method="_on_card_inspected"]
 [connection signal="inspected" from="VBox/Grid/Card4" to="." method="_on_card_inspected"]
+[connection signal="inspected" from="VBox/Grid/Card5" to="." method="_on_card_inspected"]
 [connection signal="pressed" from="VBox/Buttons/Back" to="." method="_on_back_pressed"]

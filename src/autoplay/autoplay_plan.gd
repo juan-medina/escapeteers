@@ -6,6 +6,7 @@ extends WorldPlan
 
 var forced_seed: int = 0
 var forced_max_depth: int = WorldPlan.MAX_DEPTH
+var forced_boss_id: StringName = &""
 
 
 func generate(seed_val: int = 0, max_depth: int = WorldPlan.MAX_DEPTH) -> void:
@@ -14,3 +15,6 @@ func generate(seed_val: int = 0, max_depth: int = WorldPlan.MAX_DEPTH) -> void:
 	if target_seed != 0:
 		seed(target_seed)
 	super.generate(target_seed, target_depth)
+	if forced_boss_id != &"":
+		for enc: BossEncounter in boss_encounters.values():
+			enc.boss_id = forced_boss_id
