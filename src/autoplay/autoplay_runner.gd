@@ -12,6 +12,7 @@ enum RunState {
 }
 
 const GAME_SCENE: PackedScene = preload("res://game/game.tscn")
+const STUCK_FRAMES: int = 60 * 300
 const MATRIX_HEROES: Array[String] = [
 	"archer",
 	"armored_axeman",
@@ -47,6 +48,8 @@ var _map: Map = null
 var _sim_frame: int = 0
 var _cleanup_frames: int = 0
 var _is_shutting_down: bool = false
+var _last_progress: int = -1
+var _frames_since_progress: int = 0
 
 var _bot: AutoplayBot = AutoplayBot.new()
 var _profiler: AutoplayProfiler = AutoplayProfiler.new()
@@ -108,7 +111,7 @@ func _parse_args() -> void:
 	var default_seeds: int = 50 if _mode == "audit" else (3 if _mode == "perf" else (1 if _mode == "watch" else 10))
 	_seeds_count = maxi(1, int(_get_arg(args, "seeds", str(default_seeds))))
 
-	var default_frames: int = 9000 if _mode == "perf" else (0 if _mode == "watch" else 108000)
+	var default_frames: int = 9000 if _mode == "perf" else 0
 	_max_frames = int(_get_arg(args, "max_frames", str(default_frames)))
 
 	var default_speed: float = 2.0 if _mode == "watch" else 1.0
@@ -136,6 +139,8 @@ func _build_run_queue() -> void:
 		if _matrix_set == "all" or _matrix_set == "comps":
 			configs.append({&"leader": "knight", &"build": "melee_stack"})
 			configs.append({&"leader": "archer", &"build": "ranged_kite"})
+			configs.append({&"leader": "knight", &"build": "healer_heavy"})
+			configs.append({&"leader": "knight", &"build": "healer_lean"})
 			configs.append({&"leader": "knight", &"build": "random"})
 		if _matrix_set == "all" or _matrix_set == "mono":
 			for hero_id: String in MATRIX_HEROES:
@@ -214,6 +219,8 @@ func _tick_loading() -> void:
 		_profiler.begin_run(_game, _map)
 
 	_sim_frame = 0
+	_last_progress = -1
+	_frames_since_progress = 0
 	_state = RunState.RUNNING
 
 
@@ -244,6 +251,10 @@ func _tick_running(delta: float) -> void:
 		_finish_current_run("frame_limit")
 		return
 
+	if _max_frames <= 0 and _mode != "watch" and _is_stuck():
+		_finish_current_run("stuck")
+		return
+
 	var bot_t0: int = Time.get_ticks_usec()
 	_bot.update(_game, _map, delta)
 	var bot_usec: int = Time.get_ticks_usec() - bot_t0
@@ -260,6 +271,19 @@ func _tick_running(delta: float) -> void:
 		var bal_usec: int = Time.get_ticks_usec() - bal_t0
 		if _profile_enabled:
 			_profiler.record_balance_overhead(bal_usec)
+
+
+## Unlimited runs play until won or dead; only a run that makes no progress for STUCK_FRAMES is cut short.
+func _is_stuck() -> bool:
+	if get_tree().paused:
+		return false
+	var progress: int = _bot.rooms_cleared_count + _bot.max_depth_reached + _game._run_tracker.stats.escapees_rescued + _game._collected_keys.size()
+	if progress != _last_progress:
+		_last_progress = progress
+		_frames_since_progress = 0
+		return false
+	_frames_since_progress += 1
+	return _frames_since_progress >= STUCK_FRAMES
 
 
 func _finish_current_run(reason: String) -> void:

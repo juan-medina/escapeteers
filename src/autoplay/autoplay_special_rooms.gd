@@ -4,6 +4,8 @@
 class_name AutoplaySpecialRooms
 extends RefCounted
 
+const BOSS_BODY_AVOID_RADIUS: float = 72.0
+
 
 static func is_active_special_room(map: Map, room: Rect2i) -> bool:
 	if room == Rect2i():
@@ -80,40 +82,96 @@ static func _decide_boss_lair_move(bot: AutoplayBot, game: Game, map: Map, leade
 			active_boss = enemy as Boss
 			break
 
-	if active_boss is Esparraghorn:
-		var esp_dodge: Vector2 = _decide_esparraghorn_dodge(map, room, game, leader, active_boss as Esparraghorn)
-		if esp_dodge != Vector2.ZERO and leader.global_position.distance_squared_to(esp_dodge) > 100.0:
-			return bot._steer_toward(map, leader, esp_dodge, delta)
-	elif active_boss is Mardelock:
-		var mard_dodge: Vector2 = _decide_mardelock_dodge(map, room, game, leader, active_boss as Mardelock)
-		if mard_dodge != Vector2.ZERO and leader.global_position.distance_squared_to(mard_dodge) > 100.0:
-			return bot._steer_toward(map, leader, mard_dodge, delta)
-	elif active_boss is Sharnrisu:
-		var sharn_dodge: Vector2 = _decide_sharnrisu_dodge(map, room, game, leader, active_boss as Sharnrisu)
-		if sharn_dodge != Vector2.ZERO and leader.global_position.distance_squared_to(sharn_dodge) > 100.0:
-			return bot._steer_toward(map, leader, sharn_dodge, delta)
+	var dodge_target: Vector2 = _pick_active_boss_dodge(map, room, game, leader, active_boss)
+	if dodge_target != Vector2.ZERO:
+		return _steer_boss_dodge(bot, map, leader, active_boss, dodge_target, delta)
 
-	var dangers: Array[Dictionary] = _collect_boss_dangers(game, active_boss)
-	if not dangers.is_empty() and _is_squad_threatened_by_dangers(game, leader, dangers):
-		var dodge_target: Vector2 = _pick_boss_dodge_point(map, room, leader.global_position, dangers)
-		if dodge_target != Vector2.ZERO and leader.global_position.distance_squared_to(dodge_target) > 100.0:
-			return bot._steer_toward(map, leader, dodge_target, delta)
+	if active_boss != null:
+		return _decide_active_boss_move(bot, game, map, leader, room, active_boss, delta)
 
 	var safe_pickup: Vector2 = _find_safe_pickup(bot, game, map, leader, room)
 	if safe_pickup != Vector2.ZERO:
 		return bot._steer_toward(map, leader, safe_pickup, delta)
 
-	if active_boss != null:
-		return bot._compute_combat_move(game, map, leader, active_boss, delta)
-
 	var combat_target: Enemy = bot._find_priority_enemy(game, map, leader)
 	if combat_target != null:
-		return bot._compute_combat_move(game, map, leader, combat_target, delta)
+		return bot.tactics.compute_room_combat_move(bot, game, map, leader, combat_target, delta)
 
 	var spawn_pos: Vector2 = map.clamp_to_walkable(map.map_to_local(enc.spawn_cell))
 	if leader.global_position.distance_squared_to(spawn_pos) > 24.0 * 24.0:
 		return bot._steer_toward(map, leader, spawn_pos, delta)
 	return Vector2.ZERO
+
+
+static func _pick_active_boss_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, active_boss: Boss) -> Vector2:
+	var dodge_target: Vector2 = Vector2.ZERO
+	if active_boss is Esparraghorn:
+		dodge_target = _decide_esparraghorn_dodge(map, room, game, leader, active_boss as Esparraghorn)
+	elif active_boss is Mardelock:
+		dodge_target = _decide_mardelock_dodge(map, room, game, leader, active_boss as Mardelock)
+	elif active_boss is Sharnrisu:
+		dodge_target = _decide_sharnrisu_dodge(map, room, game, leader, active_boss as Sharnrisu)
+	if dodge_target != Vector2.ZERO:
+		return dodge_target
+	var dangers: Array[Dictionary] = _collect_boss_dangers(game, active_boss)
+	if dangers.is_empty() or not _is_squad_threatened_by_dangers(game, leader, dangers):
+		return Vector2.ZERO
+	var scoring: Array[Dictionary] = dangers.duplicate()
+	if active_boss != null:
+		scoring.append({&"pos": active_boss.global_position, &"radius": BOSS_BODY_AVOID_RADIUS})
+	return _pick_boss_dodge_point(map, room, leader.global_position, scoring)
+
+
+static func _steer_boss_dodge(bot: AutoplayBot, map: Map, leader: Hero, active_boss: Boss, dodge_target: Vector2, delta: float) -> Vector2:
+	if leader.global_position.distance_squared_to(dodge_target) > 100.0:
+		return bot._steer_toward(map, leader, dodge_target, delta)
+	bot._cached_path = PackedVector2Array()
+	if active_boss is Sharnrisu:
+		var sharn: Sharnrisu = active_boss as Sharnrisu
+		if sharn._attack_state == Sharnrisu.AttackState.RING and not sharn._ring_impacted:
+			return _orbit_sharnrisu_core(bot, map, leader, sharn)
+	# Hold the safe spot until the telegraph resolves instead of walking back into it.
+	return Vector2.ZERO
+
+
+static func _orbit_sharnrisu_core(bot: AutoplayBot, map: Map, leader: Hero, sharn: Sharnrisu) -> Vector2:
+	var center: Vector2 = sharn._ring_telegraph.global_position
+	var radial: Vector2 = leader.global_position - center
+	var dist: float = radial.length()
+	var out_dir: Vector2 = radial / dist if dist > 1.0 else Vector2.RIGHT
+	var correction: float = clampf((34.0 - dist) / 20.0, -1.0, 1.0)
+	var tangent: Vector2 = Vector2(-out_dir.y, out_dir.x)
+	for flip: float in [1.0, -1.0]:
+		var candidate_sign: float = bot.tactics._orbit_sign * flip
+		var step_dir: Vector2 = (tangent * candidate_sign + out_dir * correction).normalized()
+		if bot._is_step_walkable(map, leader.global_position + step_dir * AutoplayTactics.STEP_PROBE):
+			bot.tactics._orbit_sign = candidate_sign
+			return step_dir
+	return Vector2.ZERO
+
+
+static func _decide_active_boss_move(
+	bot: AutoplayBot,
+	game: Game,
+	map: Map,
+	leader: Hero,
+	room: Rect2i,
+	active_boss: Boss,
+	delta: float,
+) -> Vector2:
+	if not active_boss.is_awakened and bot.tactics.wants_boss_topup(game, leader, delta):
+		return bot.tactics.compute_regroup_move(bot, game, map, leader, room, delta)
+	# Never regroup-retreat mid-fight against Mardelock: push him down fast before skeleton waves flood the room.
+	if active_boss.is_awakened and not (active_boss is Mardelock) and bot.tactics.is_regrouping():
+		var heal_pot: Vector2 = bot._find_nearest_potion(game, map, leader, true)
+		if heal_pot != Vector2.ZERO and room.has_point(map.local_to_map(heal_pot)):
+			return bot._steer_toward(map, leader, heal_pot, delta)
+		var kite_dist: float = 225.0 if active_boss is Sharnrisu else 175.0
+		return bot.tactics.compute_boss_kite_heal_move(bot, game, map, leader, active_boss, kite_dist, delta)
+	var safe_pickup: Vector2 = _find_safe_pickup(bot, game, map, leader, room)
+	if safe_pickup != Vector2.ZERO:
+		return bot._steer_toward(map, leader, safe_pickup, delta)
+	return bot.tactics.compute_boss_fight_move(bot, game, map, leader, active_boss, delta)
 
 
 static func _decide_esparraghorn_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, esp: Esparraghorn) -> Vector2:
@@ -198,7 +256,7 @@ static func _pick_mardelock_arc_dodge(map: Map, room: Rect2i, game: Game, leader
 		return Vector2.ZERO
 	var min_w: Vector2 = map.map_to_local(inner.position)
 	var max_w: Vector2 = map.map_to_local(inner.end - Vector2i.ONE)
-	var ring_dist: float = arc.radius + 32.0
+	var ring_dist: float = arc.radius + 54.0
 	var sweep_dir: Vector2 = mard._sweep_dir.normalized() if mard._sweep_dir.length_squared() > 0.01 else Vector2.RIGHT
 
 	var candidates: Array[Vector2] = []
@@ -208,7 +266,7 @@ static func _pick_mardelock_arc_dodge(map: Map, room: Rect2i, game: Game, leader
 		candidates.append(map.clamp_to_walkable(raw_pt))
 	var flank_perp: Vector2 = Vector2(-sweep_dir.y, sweep_dir.x)
 	for side: float in [-1.0, 1.0]:
-		var flank_raw: Vector2 = (origin - sweep_dir * 52.0 + flank_perp * (side * 36.0)).clamp(min_w, max_w)
+		var flank_raw: Vector2 = (origin - sweep_dir * 68.0 + flank_perp * (side * 36.0)).clamp(min_w, max_w)
 		candidates.append(map.clamp_to_walkable(flank_raw))
 
 	var best_pos: Vector2 = Vector2.ZERO
@@ -293,7 +351,7 @@ static func _pick_circle_dodge(map: Map, room: Rect2i, game: Game, leader: Hero,
 		return Vector2.ZERO
 	var min_w: Vector2 = map.map_to_local(inner.position)
 	var max_w: Vector2 = map.map_to_local(inner.end - Vector2i.ONE)
-	var ring_dist: float = impact_rad + 56.0
+	var ring_dist: float = impact_rad + 68.0
 
 	var best_pos: Vector2 = Vector2.ZERO
 	var best_score: float = -INF
@@ -364,6 +422,10 @@ static func _pick_boss_dodge_point(map: Map, room: Rect2i, leader_pos: Vector2, 
 		var angle: float = float(step) * (TAU / 12.0)
 		var raw_pt: Vector2 = (danger_center + Vector2.from_angle(angle) * 150.0).clamp(min_w, max_w)
 		candidates.append(map.clamp_to_walkable(raw_pt))
+	for step: int in range(8):
+		var angle: float = float(step) * (TAU / 8.0)
+		var local_pt: Vector2 = (leader_pos + Vector2.from_angle(angle) * 96.0).clamp(min_w, max_w)
+		candidates.append(map.clamp_to_walkable(local_pt))
 	candidates.append(map.clamp_to_walkable(min_w))
 	candidates.append(map.clamp_to_walkable(Vector2(max_w.x, min_w.y)))
 	candidates.append(map.clamp_to_walkable(Vector2(min_w.x, max_w.y)))
@@ -375,15 +437,16 @@ static func _pick_boss_dodge_point(map: Map, room: Rect2i, leader_pos: Vector2, 
 		if not map.is_cell_walkable(map.local_to_map(cand)):
 			continue
 		var min_clearance: float = INF
-		var mid_pt: Vector2 = (leader_pos + cand) * 0.5
 		var path_hazard_penalty: float = 0.0
 		for d: Dictionary in dangers:
 			var d_pos: Vector2 = d[&"pos"]
 			var d_rad: float = d[&"radius"]
 			min_clearance = minf(min_clearance, cand.distance_to(d_pos) - d_rad)
-			if mid_pt.distance_to(d_pos) <= d_rad:
-				path_hazard_penalty -= 120.0
-		var score: float = min_clearance * 3.0 + cand.distance_to(danger_center) * 0.35 + path_hazard_penalty
+			for frac: float in [0.25, 0.50, 0.75]:
+				var sample_pt: Vector2 = leader_pos.lerp(cand, frac)
+				if sample_pt.distance_to(d_pos) <= d_rad + 10.0:
+					path_hazard_penalty -= 140.0
+		var score: float = min_clearance * 3.0 + cand.distance_to(danger_center) * 0.35 - leader_pos.distance_to(cand) * 0.35 + path_hazard_penalty
 		if score > best_score:
 			best_score = score
 			best_pos = cand
@@ -467,13 +530,16 @@ static func _decide_wave_ambush_move(bot: AutoplayBot, game: Game, map: Map, lea
 		var bait_pos: Vector2 = map.clamp_to_walkable(map.map_to_local(ambush.bait_cell))
 		return bot._steer_toward(map, leader, bait_pos, delta)
 
+	if bot.tactics.is_regrouping() and not AutoplayTactics.has_threat_within(game, leader, AutoplayTactics.REGROUP_SAFE_DIST):
+		return bot.tactics.compute_regroup_move(bot, game, map, leader, room, delta)
+
 	var safe_pickup: Vector2 = _find_safe_pickup(bot, game, map, leader, room)
 	if safe_pickup != Vector2.ZERO:
 		return bot._steer_toward(map, leader, safe_pickup, delta)
 
 	var combat_target: Enemy = bot._find_priority_enemy(game, map, leader)
 	if combat_target != null:
-		return bot._compute_combat_move(game, map, leader, combat_target, delta)
+		return bot.tactics.compute_room_combat_move(bot, game, map, leader, combat_target, delta)
 
 	var center_pos: Vector2 = map.clamp_to_walkable(map.map_to_local(room.get_center()))
 	if leader.global_position.distance_squared_to(center_pos) > 24.0 * 24.0:

@@ -34,6 +34,8 @@ def build_tasks(args: argparse.Namespace) -> list[dict]:
         if args.matrix_set in ("all", "comps"):
             configs.append(("knight", "melee_stack"))
             configs.append(("archer", "ranged_kite"))
+            configs.append(("knight", "healer_heavy"))
+            configs.append(("knight", "healer_lean"))
             configs.append(("knight", "random"))
         if args.matrix_set in ("all", "mono"):
             for hero_id in MATRIX_HEROES:
@@ -551,7 +553,7 @@ def main() -> int:
     parser.add_argument("--seeds", type=int, default=5)
     parser.add_argument("--seed", type=int, default=12345)
     parser.add_argument("--max-depth", type=int, default=15)
-    parser.add_argument("--max-frames", type=int, default=108000)
+    parser.add_argument("--max-frames", type=int, default=-1)
     parser.add_argument("--speed", type=float, default=0.0)
     parser.add_argument("--immortal", default="")
     parser.add_argument("--jobs", type=int, default=8)

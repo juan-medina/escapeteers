@@ -19,15 +19,14 @@ const EARLY_RECRUIT_TARGET_SQUAD: int = 6
 const MAP_OPEN_DURATION: float = 4.0
 const MAP_CLOSED_DURATION: float = 6.0
 
-const MELEE_IDS: Array[StringName] = [&"knight", &"armored_axeman", &"swordsman", &"knight_templar", &"torchero"]
-const RANGED_IDS: Array[StringName] = [&"archer", &"wizard", &"soldier", &"priest"]
-
 var build_policy: String = "balanced"
 var target_max_depth: int = WorldPlan.MAX_DEPTH
 var rush_deep: bool = false
 var max_depth_reached: int = 0
 var rooms_cleared_count: int = 0
 var has_won: bool = false
+var tactics: AutoplayTactics = AutoplayTactics.new()
+var recruiter: AutoplayRecruiter = AutoplayRecruiter.new()
 
 var _room_graph: Dictionary[Rect2i, Array] = {}
 var _highest_depth: int = 1
@@ -53,6 +52,7 @@ var _map_toggle_timer: float = MAP_CLOSED_DURATION
 
 func setup(map: Map, policy: String, max_depth: int, rush_deep_mode: bool = false) -> void:
 	build_policy = policy
+	recruiter.build_policy = policy
 	target_max_depth = max_depth
 	rush_deep = rush_deep_mode
 	max_depth_reached = 0
@@ -73,6 +73,7 @@ func setup(map: Map, policy: String, max_depth: int, rush_deep_mode: bool = fals
 	_cached_path_dest = Vector2.ZERO
 	_repath_timer = 0.0
 	_map_toggle_timer = MAP_CLOSED_DURATION
+	tactics.reset()
 	_build_room_graph(map)
 	release_movement()
 
@@ -96,7 +97,7 @@ func update_map_toggle(game: Game, delta: float) -> bool:
 func update(game: Game, map: Map, delta: float) -> void:
 	if game.get_tree().paused:
 		release_movement()
-		_handle_paused_panels(game)
+		recruiter.handle_paused_panels(game)
 		return
 
 	var leader: Hero = game._character
@@ -104,10 +105,13 @@ func update(game: Game, map: Map, delta: float) -> void:
 		release_movement()
 		return
 
+	tactics.update(game, leader, delta)
 	_update_room_progress(game, map, leader, delta)
 	var in_special_room: bool = not _is_rushing_gates(map) and AutoplaySpecialRooms.is_in_active_special_room(map, leader)
 	var in_closing_spikes: bool = in_special_room and AutoplaySpecialRooms.is_in_closing_spikes_room(map, leader)
-	var move_dir: Vector2 = _decide_move_direction(game, map, leader, delta, in_special_room)
+	var move_dir: Vector2 = (
+		AutoplaySpecialRooms.decide_move(self, game, map, leader, delta) if in_special_room else _decide_move_direction(game, map, leader, delta)
+	)
 	if in_closing_spikes:
 		_stuck_timer = 0.0
 		_sidestep_timer = 0.0
@@ -162,137 +166,6 @@ func _connect_rooms(room_a: Rect2i, room_b: Rect2i) -> void:
 		_room_graph[room_b].append(room_a)
 
 
-func _handle_paused_panels(game: Game) -> void:
-	var guard: int = 0
-	while game.get_tree().paused and guard < 8:
-		guard += 1
-		if game._recruit_panel.visible:
-			if game._reroll_coins > 0 and not game._recruit_panel._reroll_button.disabled:
-				if _should_reroll_recruit(game._recruit_panel._cards_by_id, game):
-					game._on_recruit_reroll_requested()
-					continue
-			var chosen_id: StringName = _pick_visible_card(game._recruit_panel._cards_by_id, game, false)
-			if chosen_id == &"":
-				break
-			game._recruit_panel._on_card_chosen(HeroData.get_hero(chosen_id))
-		elif game._level_up_panel.visible:
-			var chosen_id: StringName = _pick_visible_card(game._level_up_panel._cards_by_id, game, true)
-			if chosen_id == &"":
-				break
-			game._level_up_panel._on_card_chosen(HeroData.get_hero(chosen_id))
-		elif game._hud._map_overlay.visible:
-			game._hud._map_overlay.set_map_visible(false)
-		else:
-			break
-
-
-func _should_reroll_recruit(cards_by_id: Dictionary[StringName, UnitCard], game: Game) -> bool:
-	if build_policy.begins_with("mono:"):
-		var mono_id: StringName = StringName(build_policy.substr(5))
-		return not cards_by_id.has(mono_id) or not cards_by_id[mono_id].visible
-	if build_policy == "balanced" and game._squad.size() >= 3:
-		var counts: Dictionary[StringName, int] = game._get_squad_unit_counts()
-		if not counts.has(&"priest") or counts[&"priest"] == 0:
-			return not cards_by_id.has(&"priest") or not cards_by_id[&"priest"].visible
-	return false
-
-
-func _pick_visible_card(cards_by_id: Dictionary[StringName, UnitCard], game: Game, is_level_up: bool) -> StringName:
-	var visible_ids: Array[StringName] = []
-	for hero_id: StringName in cards_by_id:
-		var card: UnitCard = cards_by_id[hero_id]
-		if card.visible:
-			visible_ids.append(hero_id)
-
-	if visible_ids.is_empty():
-		return &""
-	if visible_ids.size() == 1:
-		return visible_ids[0]
-
-	var counts: Dictionary[StringName, int] = game._get_squad_unit_counts()
-	var levels: Dictionary[StringName, int] = game._class_levels
-
-	if build_policy == "random":
-		return visible_ids[randi_range(0, visible_ids.size() - 1)]
-
-	if build_policy.begins_with("mono:"):
-		var mono_id: StringName = StringName(build_policy.substr(5))
-		if visible_ids.has(mono_id):
-			return mono_id
-
-	if is_level_up:
-		return _score_level_up_choice(visible_ids, counts, levels)
-	return _score_recruit_choice(visible_ids, counts)
-
-
-func _score_recruit_choice(choices: Array[StringName], counts: Dictionary[StringName, int]) -> StringName:
-	var best_id: StringName = choices[0]
-	var best_score: float = -INF
-	var total_units: int = _sum_counts(counts)
-
-	for hero_id: StringName in choices:
-		var count: int = counts.get(hero_id, 0)
-		var score: float = 0.0
-		if build_policy == "melee_stack":
-			score = 100.0 if MELEE_IDS.has(hero_id) else (70.0 if hero_id == &"priest" and count == 0 else 10.0)
-			score -= float(count) * 4.0
-		elif build_policy == "ranged_kite":
-			score = 100.0 if RANGED_IDS.has(hero_id) else 10.0
-			if hero_id == &"priest" and count < 2:
-				score += 30.0
-			score -= float(count) * 4.0
-		else:
-			if hero_id == &"priest" and count == 0:
-				score = 200.0
-			elif hero_id == &"priest" and total_units >= 8 and count < 2:
-				score = 140.0
-			else:
-				var melee_cnt: int = _count_group(counts, MELEE_IDS)
-				var ranged_cnt: int = _count_group(counts, RANGED_IDS)
-				var want_melee: bool = melee_cnt <= ranged_cnt
-				var is_melee: bool = MELEE_IDS.has(hero_id)
-				score = 80.0 if (is_melee == want_melee) else 45.0
-				score -= float(count) * 6.0
-		if score > best_score:
-			best_score = score
-			best_id = hero_id
-	return best_id
-
-
-func _score_level_up_choice(choices: Array[StringName], counts: Dictionary[StringName, int], levels: Dictionary[StringName, int]) -> StringName:
-	var best_id: StringName = choices[0]
-	var best_score: float = -INF
-
-	for hero_id: StringName in choices:
-		var raw_count: int = counts.get(hero_id, 0)
-		var raw_lvl: int = levels.get(hero_id, 1)
-		var count: int = maxi(1, raw_count)
-		var lvl: int = maxi(1, raw_lvl)
-		var score: float = float(count) * 12.0 - float(lvl) * 3.0
-		if build_policy == "melee_stack" and MELEE_IDS.has(hero_id):
-			score += 50.0
-		elif build_policy == "ranged_kite" and RANGED_IDS.has(hero_id):
-			score += 50.0
-		if score > best_score:
-			best_score = score
-			best_id = hero_id
-	return best_id
-
-
-static func _sum_counts(counts: Dictionary[StringName, int]) -> int:
-	var total: int = 0
-	for v: int in counts.values():
-		total += v
-	return total
-
-
-static func _count_group(counts: Dictionary[StringName, int], group_ids: Array[StringName]) -> int:
-	var total: int = 0
-	for id: StringName in group_ids:
-		total += counts.get(id, 0)
-	return total
-
-
 func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> void:
 	var leader_cell: Vector2i = map.local_to_map(leader.global_position)
 	var current_room: Rect2i = map.plan.get_room_at(leader_cell)
@@ -304,7 +177,7 @@ func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> 
 			max_depth_reached = depth
 
 	var stats: RunStats = game._run_tracker.stats
-	if stats.total_escapees > 0 and stats.escapees_rescued >= stats.total_escapees:
+	if stats.total_escapees > 0 and stats.escapees_rescued >= stats.total_escapees and _are_all_bosses_cleared(map):
 		has_won = true
 		return
 
@@ -339,11 +212,19 @@ func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> 
 		_min_room_remaining = rem_goal
 		_room_stall_timer = 0.0
 	else:
-		_room_stall_timer += delta
+		_room_stall_timer += 0.0 if tactics.is_regrouping() else delta
 
 	if _room_stall_timer >= ROOM_STALL_TIMEOUT:
 		_handle_room_stall(game, map, leader)
 		_assign_next_goal(game, map, leader)
+
+
+## A full clear means every escapee rescued and every boss lair beaten.
+static func _are_all_bosses_cleared(map: Map) -> bool:
+	for enc: BossEncounter in map.plan.boss_encounters.values():
+		if not enc.is_cleared:
+			return false
+	return true
 
 
 func _handle_room_stall(game: Game, map: Map, leader: Hero) -> void:
@@ -351,13 +232,14 @@ func _handle_room_stall(game: Game, map: Map, leader: Hero) -> void:
 	_room_stall_timer = 0.0
 	var has_escapees: bool = _has_remaining_escapees(game, _goal_room)
 	var is_prog: bool = _is_progression_room(game, _goal_room)
+	var has_boss: bool = map.plan.boss_encounters.has(_goal_room) and not map.plan.boss_encounters[_goal_room].is_cleared
 	if _last_known_room != _goal_room and not _room_path.is_empty():
 		var hop: Rect2i = _room_path[0]
 		var hop_rem: int = game._room_remaining_enemies.get(hop, 1)
 		if hop == map.hero_room or hop_rem <= 0:
 			leader.global_position = map.clamp_to_walkable(map.map_to_local(hop.get_center()))
 			return
-	if is_prog or has_escapees:
+	if is_prog or has_escapees or has_boss:
 		if _last_known_room == _goal_room:
 			var obj_pos: Vector2 = _get_gate_objective_pos(game, map)
 			if obj_pos == Vector2.ZERO and has_escapees:
@@ -568,10 +450,12 @@ func _find_room_chain(map: Map, start_room: Rect2i, target_room: Rect2i) -> Arra
 	return chain
 
 
-func _decide_move_direction(game: Game, map: Map, leader: Hero, delta: float, in_special_room: bool) -> Vector2:
-	if in_special_room:
-		return AutoplaySpecialRooms.decide_move(self, game, map, leader, delta)
+func _decide_move_direction(game: Game, map: Map, leader: Hero, delta: float) -> Vector2:
 	var rushing: bool = _is_rushing_gates(map)
+	# Heal-up waits only happen once the fight is over; retreating from fast packs just prolongs it.
+	var safe_to_wait: bool = not AutoplayTactics.has_threat_within(game, leader, AutoplayTactics.REGROUP_SAFE_DIST)
+	if not rushing and tactics.is_regrouping() and safe_to_wait:
+		return tactics.compute_regroup_move(self, game, map, leader, Rect2i(), delta)
 	var steer_dest: Vector2 = Vector2.ZERO
 	var nearby_recruit: Unknown = _find_nearest_recruit(game, map, leader) if (not rushing or game._squad.size() < 15) else null
 	if nearby_recruit != null:
@@ -591,7 +475,7 @@ func _decide_move_direction(game: Game, map: Map, leader: Hero, delta: float, in
 	if not rushing:
 		var combat_target: Enemy = _find_priority_enemy(game, map, leader)
 		if combat_target != null:
-			return _compute_combat_move(game, map, leader, combat_target, delta)
+			return tactics.compute_room_combat_move(self, game, map, leader, combat_target, delta)
 
 	steer_dest = _find_nearest_coin_or_potion(game, map, leader)
 	if steer_dest == Vector2.ZERO:
@@ -820,6 +704,8 @@ func _get_desired_combat_range(game: Game, leader: Hero, target: Enemy) -> float
 		return 95.0
 	if not leader.can_melee or leader.can_ranged:
 		return 85.0
+	if target is Boss and game._squad.size() >= 4:
+		return 82.0
 	if target is Necromancer or game._squad.size() <= 2:
 		return 16.0
 	return 34.0
