@@ -42,6 +42,7 @@ var _boss_bar_style: StyleBoxFlat = null
 var _boss_target_hp: float = 0.0
 var _boss_display_hp: float = 0.0
 var _boss_display_max_hp: float = 1.0
+var _boss_base_title: String = ""
 
 @onready var _damage_meter: DamageMeter = $DamageMeter
 @onready var _squad_grid: SquadGrid = $SquadGrid
@@ -327,11 +328,21 @@ func set_boss_bar(
 	max_hp: float = 1.0,
 	accent_color: Color = Color.WHITE,
 	boss_level: int = 0,
+	enrage_stage: int = 0,
 ) -> void:
 	if not active:
 		_boss_bar.visible = false
 		_boss_target_hp = 0.0
 		_boss_display_hp = 0.0
+		_boss_base_title = ""
+		return
+
+	if enrage_stage > 0 and _boss_bar.visible:
+		var tag: String = "[BERSERK]" if enrage_stage >= 2 else "[ENRAGED]"
+		var color: Color = Boss.BERSERK_COLOR if enrage_stage >= 2 else Boss.ENRAGED_COLOR
+		_boss_name_label.text = "%s %s" % [_boss_base_title, tag]
+		_boss_name_label.add_theme_color_override(&"font_color", color)
+		_boss_bar_style.border_color = color
 		return
 
 	var safe_max: float = maxf(1.0, max_hp)
@@ -341,7 +352,8 @@ func set_boss_bar(
 
 	if not boss_name.is_empty():
 		var title: String = "%s Lv.%d" % [boss_name, boss_level] if boss_level > 0 else boss_name
-		_boss_name_label.text = "%s - %s" % [title, boss_role] if not boss_role.is_empty() else title
+		_boss_base_title = "%s - %s" % [title, boss_role] if not boss_role.is_empty() else title
+		_boss_name_label.text = _boss_base_title
 		_boss_name_label.add_theme_color_override(&"font_color", accent_color)
 		_boss_bar_style.border_color = accent_color
 		_boss_bar.visible = true

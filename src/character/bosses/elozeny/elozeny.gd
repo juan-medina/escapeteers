@@ -120,7 +120,7 @@ func _on_boss_stunned() -> void:
 
 
 func _process_boss_ai(delta: float) -> void:
-	var cd_scale: float = PHASE2_COOLDOWN_MULT if is_phase_two else 1.0
+	var cd_scale: float = (PHASE2_COOLDOWN_MULT if is_phase_two else 1.0) * enrage_cooldown_mult
 	_barrage_timer = maxf(0.0, _barrage_timer - delta)
 	_stomp_timer = maxf(0.0, _stomp_timer - delta)
 	_blast_timer = maxf(0.0, _blast_timer - delta)
@@ -154,7 +154,7 @@ func _process_boss_ai(delta: float) -> void:
 	var chase_goal: Vector2 = _get_chase_goal(delta)
 	var waypoint: Vector2 = _navigator.get_next_waypoint(self, chase_goal, map, delta)
 	var move_vec: Vector2 = (waypoint - global_position).normalized()
-	velocity = (move_vec * speed * _slow_multiplier) + _knockback_velocity
+	velocity = (move_vec * get_enraged_speed()) + _knockback_velocity
 	move_and_slide()
 	_enforce_home_room_bounds()
 	update_visuals(velocity * delta)
@@ -258,17 +258,18 @@ func _execute_stomp_impact() -> void:
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
 	boss_shake_requested.emit(4.0, 0.22)
 	var center: Vector2 = _stomp_telegraph.global_position
+	var dmg: float = get_enraged_damage(_stomp_damage)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
 		var hit_range: float = STOMP_IMPACT_RADIUS + hero.get_hurtbox_radius()
 		if center.distance_squared_to(hero.get_hurtbox_position()) <= hit_range * hit_range:
-			hero.take_damage(_stomp_damage)
+			hero.take_damage(dmg)
 			var push_dir: Vector2 = (hero.global_position - center).normalized()
 			if push_dir.length_squared() < 0.01:
 				push_dir = Vector2.RIGHT
 			hero.apply_knockback(push_dir * STOMP_KNOCKBACK)
-			attacked.emit(hero, _stomp_damage)
+			attacked.emit(hero, dmg)
 
 
 func _start_barrage(cd_scale: float) -> void:
@@ -308,11 +309,12 @@ func _launch_barrage_shells() -> void:
 		var chosen_pos: Vector2 = _pick_barrage_point(anchor_hero.global_position, jitter_radius, targets, min_spacing_sq)
 		targets.append(chosen_pos)
 
+	var dmg: float = get_enraged_damage(_barrage_damage)
 	var parent_node: Node2D = projectiles_container if projectiles_container != null else get_parent() as Node2D
 	for target_pos: Vector2 in targets:
 		var strike: CannonballStrike = CANNONBALL_STRIKE_SCENE.instantiate() as CannonballStrike
 		parent_node.add_child(strike)
-		strike.launch(origin, target_pos, BARRAGE_IMPACT_RADIUS, flight_time, _barrage_damage, BARRAGE_KNOCKBACK, self)
+		strike.launch(origin, target_pos, BARRAGE_IMPACT_RADIUS, flight_time, dmg, BARRAGE_KNOCKBACK, self)
 		strike.tree_exiting.connect(_on_strike_exiting.bind(strike))
 		_active_strikes.append(strike)
 
@@ -358,6 +360,7 @@ func _start_blast(close_hero: Hero, cd_scale: float) -> void:
 func _execute_shield_blast() -> void:
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
 	var face_dir: Vector2 = Vector2.LEFT if flip_h else Vector2.RIGHT
+	var dmg: float = get_enraged_damage(_blast_damage)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
@@ -367,10 +370,10 @@ func _execute_shield_blast() -> void:
 			continue
 		if diff.length_squared() > 1.0 and diff.normalized().dot(face_dir) < -0.25:
 			continue
-		hero.take_damage(_blast_damage)
+		hero.take_damage(dmg)
 		var push_dir: Vector2 = diff.normalized() if diff.length_squared() > 1.0 else face_dir
 		hero.apply_knockback(push_dir * BLAST_KNOCKBACK)
-		attacked.emit(hero, _blast_damage)
+		attacked.emit(hero, dmg)
 
 
 func _on_sprite_frame_changed() -> void:

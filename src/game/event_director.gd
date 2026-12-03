@@ -256,6 +256,7 @@ func _spawn_boss_for_encounter(game: Game, enc: BossEncounter) -> void:
 	boss.boss_health_changed.connect(_on_boss_health_changed.bind(boss))
 	boss.boss_action_announced.connect(_on_boss_action_announced.bind(boss))
 	boss.boss_shake_requested.connect(_on_boss_shake_requested)
+	boss.boss_enraged.connect(_on_boss_enraged.bind(boss))
 	game._enemies.append(boss)
 	_bosses_by_room[enc.room] = boss
 
@@ -353,6 +354,11 @@ func _on_boss_action_announced(message: String, color: Color, boss: Boss) -> voi
 
 func _on_boss_shake_requested(strength: float, duration: float) -> void:
 	trigger_shake(strength, duration)
+
+
+func _on_boss_enraged(stage: int, boss: Boss) -> void:
+	if _active_boss_room == boss.home_room:
+		_hud.set_boss_bar(true, "", "", boss.health, boss.max_health, Color.WHITE, 0, stage)
 
 
 func _spawn_runes_for_encounter(map: Map, parent: Node2D, encounter: RunePlateEncounter) -> void:

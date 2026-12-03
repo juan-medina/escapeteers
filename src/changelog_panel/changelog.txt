@@ -7,6 +7,10 @@
 - [color=#ffffff][b]Expanded Enemies Codex:[/b][/color] Discover all eight monsters with base stats and skills.
 - [color=#ffffff][b]Optional Boss Lairs:[/b][/color] Battle towering dungeon bosses in hidden lairs.
 - [color=#ffffff][b]Bosses Codex:[/b][/color] Discover wing bosses with stats and skills.
+- [color=#ffffff][b]Boss Enrage:[/b][/color] Lingering boss fights escalate into Enraged and Berserk.
+
+[color=#e0e0e0][b]Changed[/b][/color]
+- [color=#ffffff][b]Swordsman Damage:[/b][/color] Stronger slashes and faster flurries shred bosses.
 
 [color=#ffffff][b]v0.8.1 - 2026-11-28[/b][/color]
 

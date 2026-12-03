@@ -136,7 +136,7 @@ func _on_boss_stunned() -> void:
 
 
 func _process_boss_ai(delta: float) -> void:
-	var cd_scale: float = PHASE2_COOLDOWN_MULT if is_phase_two else 1.0
+	var cd_scale: float = (PHASE2_COOLDOWN_MULT if is_phase_two else 1.0) * enrage_cooldown_mult
 	_crusher_timer = maxf(0.0, _crusher_timer - delta)
 	_fist_timer = maxf(0.0, _fist_timer - delta)
 
@@ -171,7 +171,7 @@ func _process_boss_ai(delta: float) -> void:
 	var chase_goal: Vector2 = _get_chase_goal(delta)
 	var waypoint: Vector2 = _navigator.get_next_waypoint(self, chase_goal, map, delta)
 	var move_vec: Vector2 = (waypoint - global_position).normalized()
-	velocity = (move_vec * speed * _slow_multiplier) + _knockback_velocity
+	velocity = (move_vec * get_enraged_speed()) + _knockback_velocity
 	move_and_slide()
 	_enforce_home_room_bounds()
 	update_visuals(velocity * delta)
@@ -228,7 +228,7 @@ func _process_combo_pause(delta: float) -> void:
 	if not _has_living_hero():
 		_finish_attack_state()
 		return
-	var cd_scale: float = PHASE2_COOLDOWN_MULT if is_phase_two else 1.0
+	var cd_scale: float = (PHASE2_COOLDOWN_MULT if is_phase_two else 1.0) * enrage_cooldown_mult
 	var use_ring: bool = _next_is_ring
 	_next_is_ring = not use_ring
 	if use_ring:
@@ -288,17 +288,18 @@ func _execute_slam_impact() -> void:
 	boss_shake_requested.emit(4.2, 0.22)
 	var center: Vector2 = _slam_telegraph.global_position
 	var slam_rad: float = _slam_telegraph.radius
+	var dmg: float = get_enraged_damage(_slam_damage)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
 		var hit_range: float = slam_rad + hero.get_hurtbox_radius()
 		if center.distance_squared_to(hero.get_hurtbox_position()) <= hit_range * hit_range:
-			hero.take_damage(_slam_damage)
+			hero.take_damage(dmg)
 			var push_dir: Vector2 = (hero.global_position - center).normalized()
 			if push_dir.length_squared() < 0.01:
 				push_dir = Vector2.LEFT if flip_h else Vector2.RIGHT
 			hero.apply_knockback(push_dir * SLAM_KNOCKBACK)
-			attacked.emit(hero, _slam_damage)
+			attacked.emit(hero, dmg)
 
 
 func _start_ring(cd_scale: float) -> void:
@@ -327,18 +328,19 @@ func _execute_ring_impact() -> void:
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
 	boss_shake_requested.emit(4.4, 0.24)
 	var center: Vector2 = _ring_telegraph.global_position
+	var dmg: float = get_enraged_damage(_ring_damage)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
 		var hero_pos: Vector2 = hero.get_hurtbox_position()
 		if not _ring_telegraph.is_point_in_ring(hero_pos, hero.get_hurtbox_radius()):
 			continue
-		hero.take_damage(_ring_damage)
+		hero.take_damage(dmg)
 		var pull_dir: Vector2 = (center - hero_pos).normalized()
 		if pull_dir.length_squared() < 0.01:
 			pull_dir = Vector2.UP
 		hero.apply_knockback(pull_dir * RING_PULL_KNOCKBACK)
-		attacked.emit(hero, _ring_damage)
+		attacked.emit(hero, dmg)
 
 
 func _start_fist(close_hero: Hero, cd_scale: float) -> void:
@@ -354,6 +356,7 @@ func _start_fist(close_hero: Hero, cd_scale: float) -> void:
 func _execute_fist_hit() -> void:
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
 	var face_dir: Vector2 = Vector2.LEFT if flip_h else Vector2.RIGHT
+	var dmg: float = get_enraged_damage(_fist_damage)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
@@ -363,10 +366,10 @@ func _execute_fist_hit() -> void:
 			continue
 		if diff.length_squared() > 1.0 and diff.normalized().dot(face_dir) < -0.25:
 			continue
-		hero.take_damage(_fist_damage)
+		hero.take_damage(dmg)
 		var push_dir: Vector2 = diff.normalized() if diff.length_squared() > 1.0 else face_dir
 		hero.apply_knockback(push_dir * FIST_KNOCKBACK)
-		attacked.emit(hero, _fist_damage)
+		attacked.emit(hero, dmg)
 
 
 func _refresh_boss_target() -> void:

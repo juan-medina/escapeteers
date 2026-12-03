@@ -229,7 +229,7 @@
 				"name": "Quick Slash",
 				"type": "MELEE",
 				"description": "Fast single-target sword strike on a short cooldown.",
-				"amount": { "base": 12.0, "growth": 0.11 },
+				"amount": { "base": 14.0, "growth": 0.11 },
 				"cooldown": { "base": 0.42, "growth": -0.03 },
 				"range": { "base": 20.0, "growth": 0.0 }
 			},
@@ -237,11 +237,11 @@
 				"name": "Blade Flurry",
 				"type": "MELEE",
 				"description": "Unleashes a rapid 3-hit combo for high burst damage.",
-				"amount": { "base": 13.0, "growth": 0.11 },
+				"amount": { "base": 16.0, "growth": 0.11 },
 				"hits": 3,
-				"cooldown": { "base": 3.0, "growth": -0.05 },
+				"cooldown": { "base": 2.4, "growth": -0.05 },
 				"range": { "base": 20.0, "growth": 0.0 },
-				"chance": 0.42
+				"chance": 0.55
 			}
 		]
 	},

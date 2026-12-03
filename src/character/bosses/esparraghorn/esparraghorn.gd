@@ -150,7 +150,7 @@ func _on_boss_stunned() -> void:
 
 
 func _process_boss_ai(delta: float) -> void:
-	var cd_scale: float = PHASE2_COOLDOWN_MULT if is_phase_two else 1.0
+	var cd_scale: float = (PHASE2_COOLDOWN_MULT if is_phase_two else 1.0) * enrage_cooldown_mult
 	_charge_timer = maxf(0.0, _charge_timer - delta)
 	_cleave_timer = maxf(0.0, _cleave_timer - delta)
 	_sweep_timer = maxf(0.0, _sweep_timer - delta)
@@ -183,7 +183,7 @@ func _process_boss_ai(delta: float) -> void:
 	var chase_goal: Vector2 = _get_chase_goal(delta)
 	var waypoint: Vector2 = _navigator.get_next_waypoint(self, chase_goal, map, delta)
 	var move_vec: Vector2 = (waypoint - global_position).normalized()
-	velocity = (move_vec * speed * _slow_multiplier) + _knockback_velocity
+	velocity = (move_vec * get_enraged_speed()) + _knockback_velocity
 	move_and_slide()
 	_enforce_home_room_bounds()
 	update_visuals(velocity * delta)
@@ -219,7 +219,7 @@ func _process_charge_windup(delta: float) -> void:
 
 func _process_charge_dash(delta: float) -> void:
 	var base_speed: float = PHASE2_CHARGE_SPEED if is_phase_two else CHARGE_SPEED
-	var charge_speed: float = base_speed * lerpf(1.0, _slow_multiplier, 0.35)
+	var charge_speed: float = base_speed * lerpf(1.0, _slow_multiplier, 0.35) * enrage_speed_mult
 	var prev_pos: Vector2 = global_position
 	velocity = _charge_dir * charge_speed
 	move_and_slide()
@@ -354,6 +354,7 @@ func _begin_charge_recover() -> void:
 func _apply_charge_hits() -> void:
 	var center: Vector2 = get_hurtbox_position()
 	var perp: Vector2 = Vector2(-_charge_dir.y, _charge_dir.x)
+	var dmg: float = get_enraged_damage(_charge_damage)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
@@ -365,12 +366,12 @@ func _apply_charge_hits() -> void:
 		if center.distance_squared_to(hero_pos) > hit_range * hit_range:
 			continue
 		_charge_hit_heroes[hid] = true
-		hero.take_damage(_charge_damage)
+		hero.take_damage(dmg)
 		var to_hero: Vector2 = hero_pos - center
 		var side_sign: float = 1.0 if to_hero.dot(perp) >= 0.0 else -1.0
 		var push_dir: Vector2 = (perp * side_sign * 0.8 + _charge_dir * 0.35).normalized()
 		hero.apply_knockback(push_dir * CHARGE_KNOCKBACK)
-		attacked.emit(hero, _charge_damage)
+		attacked.emit(hero, dmg)
 
 
 func _pick_charge_target() -> Hero:
@@ -431,17 +432,18 @@ func _execute_cleave_impact() -> void:
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
 	boss_shake_requested.emit(3.8, 0.20)
 	var center: Vector2 = _cleave_telegraph.global_position
+	var dmg: float = get_enraged_damage(_cleave_damage)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
 		var hit_range: float = CLEAVE_IMPACT_RADIUS + hero.get_hurtbox_radius()
 		if center.distance_squared_to(hero.get_hurtbox_position()) <= hit_range * hit_range:
-			hero.take_damage(_cleave_damage)
+			hero.take_damage(dmg)
 			var push_dir: Vector2 = (hero.global_position - center).normalized()
 			if push_dir.length_squared() < 0.01:
 				push_dir = Vector2.LEFT if flip_h else Vector2.RIGHT
 			hero.apply_knockback(push_dir * CLEAVE_KNOCKBACK)
-			attacked.emit(hero, _cleave_damage)
+			attacked.emit(hero, dmg)
 
 
 func _start_sweep(close_hero: Hero, cd_scale: float) -> void:
@@ -458,6 +460,7 @@ func _start_sweep(close_hero: Hero, cd_scale: float) -> void:
 func _execute_sweep_hit() -> void:
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
 	var face_dir: Vector2 = Vector2.LEFT if flip_h else Vector2.RIGHT
+	var dmg: float = get_enraged_damage(_sweep_damage)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
@@ -467,10 +470,10 @@ func _execute_sweep_hit() -> void:
 			continue
 		if diff.length_squared() > 1.0 and diff.normalized().dot(face_dir) < -0.25:
 			continue
-		hero.take_damage(_sweep_damage)
+		hero.take_damage(dmg)
 		var push_dir: Vector2 = diff.normalized() if diff.length_squared() > 1.0 else face_dir
 		hero.apply_knockback(push_dir * SWEEP_KNOCKBACK)
-		attacked.emit(hero, _sweep_damage)
+		attacked.emit(hero, dmg)
 
 
 func _refresh_boss_target() -> void:

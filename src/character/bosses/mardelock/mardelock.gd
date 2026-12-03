@@ -146,7 +146,7 @@ func _on_boss_stunned() -> void:
 
 
 func _process_boss_ai(delta: float) -> void:
-	var cd_scale: float = PHASE2_COOLDOWN_MULT if is_phase_two else 1.0
+	var cd_scale: float = (PHASE2_COOLDOWN_MULT if is_phase_two else 1.0) * enrage_cooldown_mult
 	_summon_timer = maxf(0.0, _summon_timer - delta)
 	_sweep_timer = maxf(0.0, _sweep_timer - delta)
 	_slam_timer = maxf(0.0, _slam_timer - delta)
@@ -185,7 +185,7 @@ func _process_boss_ai(delta: float) -> void:
 	var chase_goal: Vector2 = _get_chase_goal(delta)
 	var waypoint: Vector2 = _navigator.get_next_waypoint(self, chase_goal, map, delta)
 	var move_vec: Vector2 = (waypoint - global_position).normalized()
-	velocity = (move_vec * speed * _slow_multiplier) + _knockback_velocity
+	velocity = (move_vec * get_enraged_speed()) + _knockback_velocity
 	move_and_slide()
 	_enforce_home_room_bounds()
 	update_visuals(velocity * delta)
@@ -290,18 +290,19 @@ func _execute_sweep_impact() -> void:
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
 	boss_shake_requested.emit(3.6, 0.20)
 	var origin: Vector2 = _sweep_telegraph.global_position
+	var dmg: float = get_enraged_damage(_sweep_damage)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
 		var hero_pos: Vector2 = hero.get_hurtbox_position()
 		if not _sweep_telegraph.is_point_in_arc(hero_pos, hero.get_hurtbox_radius()):
 			continue
-		hero.take_damage(_sweep_damage)
+		hero.take_damage(dmg)
 		var push_dir: Vector2 = (hero_pos - origin).normalized()
 		if push_dir.length_squared() < 0.01:
 			push_dir = _sweep_dir
 		hero.apply_knockback(push_dir * SWEEP_KNOCKBACK)
-		attacked.emit(hero, _sweep_damage)
+		attacked.emit(hero, dmg)
 
 
 func _start_slam(cd_scale: float) -> void:
@@ -332,17 +333,18 @@ func _execute_slam_impact() -> void:
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
 	boss_shake_requested.emit(4.2, 0.22)
 	var center: Vector2 = _slam_telegraph.global_position
+	var dmg: float = get_enraged_damage(_slam_damage)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
 		var hit_range: float = SLAM_IMPACT_RADIUS + hero.get_hurtbox_radius()
 		if center.distance_squared_to(hero.get_hurtbox_position()) <= hit_range * hit_range:
-			hero.take_damage(_slam_damage)
+			hero.take_damage(dmg)
 			var push_dir: Vector2 = (hero.global_position - center).normalized()
 			if push_dir.length_squared() < 0.01:
 				push_dir = Vector2.LEFT if flip_h else Vector2.RIGHT
 			hero.apply_knockback(push_dir * SLAM_KNOCKBACK)
-			attacked.emit(hero, _slam_damage)
+			attacked.emit(hero, dmg)
 
 
 func _start_summon(cd_scale: float) -> void:
@@ -450,7 +452,7 @@ func _start_thrust(close_hero: Hero, cd_scale: float) -> void:
 func _execute_thrust_hit() -> void:
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
 	var face_dir: Vector2 = Vector2.LEFT if flip_h else Vector2.RIGHT
-	var dmg: float = _sweep_damage * THRUST_DAMAGE_MULT
+	var dmg: float = get_enraged_damage(_sweep_damage * THRUST_DAMAGE_MULT)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
