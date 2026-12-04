@@ -53,12 +53,20 @@ const CLAW_FALLBACK_HIT_TIME: float = 0.44
 const CLAW_MAX_DURATION: float = 0.95
 const CLAW_KNOCKBACK: float = 120.0
 
-const SPLIT_OFFSET_DIST: float = 34.0
-const SPAWN_POP_DURATION: float = 0.35
+const SPLIT_OFFSET_DIST: float = 64.0
+const SPAWN_POP_DURATION: float = 0.40
+const SPLIT_POP_ARC_HEIGHT: float = 22.0
+const MIN_ROOM_LEAP_GAP_MSEC: int = 2000
+const SIBLING_SEPARATION_RADIUS: float = 84.0
+const SIBLING_SEPARATION_WEIGHT: float = 0.85
+const FLANK_OFFSET_DIST: float = 56.0
 const NORMAL_COLLISION_MASK: int = 1 | 2 | 4
 const DASH_COLLISION_MASK: int = 1
 const ANNOUNCE_COLOR: Color = Color(0.95, 0.22, 0.38, 1.0)
 const SPLIT_ANNOUNCE_COLOR: Color = Color(1.0, 0.32, 0.48, 1.0)
+
+static var _active_instances: Array[Adirban] = []
+static var _room_next_leap_msec: Dictionary[Rect2i, int] = {}
 
 var split_tier: int = 0
 var flank_index: int = 0
@@ -78,6 +86,8 @@ var _leap_timer: float = 1.5
 var _slam_timer: float = 2.8
 var _claw_timer: float = 1.2
 var _spawn_pop_timer: float = 0.0
+var _spawn_origin_pos: Vector2 = Vector2.ZERO
+var _spawn_target_pos: Vector2 = Vector2.ZERO
 var _flank_phase: float = 0.0
 var _has_split: bool = false
 
@@ -101,12 +111,19 @@ func _ready() -> void:
 	boss_hurtbox_radius = TIER_HURTBOX_RADII[0]
 	boss_hurtbox_offset = Vector2(0.0, 2.0)
 	super._ready()
+	if not _active_instances.has(self):
+		_active_instances.append(self)
 	_base_speed = speed
 	_base_xp_value = xp_value
 	encounter_max_health = max_health
 	_refresh_skill_stats()
 	_apply_tier_profile()
 	_animated_sprite.frame_changed.connect(_on_sprite_frame_changed)
+
+
+func _exit_tree() -> void:
+	_unregister_active_instance()
+	super._exit_tree()
 
 
 func set_level(new_level: int, _is_patrol: bool = false) -> void:
@@ -122,6 +139,8 @@ func configure_split(boss_level: int, spec: Dictionary) -> void:
 	var raw_tier: int = spec[&"tier"]
 	var raw_flank: int = spec[&"flank_index"]
 	var raw_max_hp: float = spec[&"encounter_max_hp"]
+	var origin_pos: Vector2 = spec[&"origin_pos"]
+	var target_pos: Vector2 = spec[&"pos"]
 	split_tier = clampi(raw_tier, 0, MAX_SPLIT_TIER)
 	flank_index = raw_flank
 	show_individual_health_bar = split_tier > 0
@@ -131,6 +150,9 @@ func configure_split(boss_level: int, spec: Dictionary) -> void:
 	_health_bar.visible = show_individual_health_bar
 	if show_individual_health_bar:
 		_health_bar.update_health(health, max_health)
+	_spawn_origin_pos = origin_pos
+	_spawn_target_pos = target_pos
+	global_position = _spawn_origin_pos
 	_spawn_pop_timer = SPAWN_POP_DURATION
 	var target_scale: Vector2 = Vector2(boss_scale, boss_scale)
 	_animated_sprite.scale = target_scale * 0.45
@@ -144,10 +166,10 @@ func awaken_split(initial_target: Hero, current_enrage_stacks: int) -> void:
 	target = initial_target if CombatAction.is_valid_target(initial_target) else _find_nearest_active_hero()
 	current_state = State.CHASE
 	_boss_seal.custom_ring_color = Color(0.88, 0.16, 0.34, 0.42)
-	var stagger: float = float(flank_index % 4) * 0.65
-	_leap_timer = 1.2 + stagger
-	_slam_timer = 2.2 + stagger
-	_claw_timer = 0.8 + float(flank_index % 2) * 0.35
+	var leap_stagger: float = float(flank_index % 2) * 2.2 if split_tier == 1 else float(flank_index % 4) * 1.6
+	_leap_timer = 1.2 + leap_stagger
+	_slam_timer = 2.0 + float(flank_index % 4) * 1.4
+	_claw_timer = 0.8 + float(flank_index % 2) * 0.45
 	_flank_phase = randf() * TAU
 	if current_enrage_stacks > 0:
 		sync_shared_enrage(current_enrage_stacks, false)
@@ -216,6 +238,7 @@ func _apply_tier_profile() -> void:
 
 
 func _on_boss_awakened() -> void:
+	_room_next_leap_msec.erase(home_room)
 	_boss_seal.custom_ring_color = Color(0.88, 0.16, 0.34, 0.42)
 	_leap_timer = 1.5
 	_slam_timer = 2.8
@@ -224,7 +247,8 @@ func _on_boss_awakened() -> void:
 
 
 func _on_boss_enraged() -> void:
-	_leap_timer = minf(_leap_timer, 0.65)
+	var enrage_stagger: float = 0.0 if split_tier == 0 else (float(flank_index % 2) * 2.0 if split_tier == 1 else float(flank_index % 4) * 1.5)
+	_leap_timer = minf(_leap_timer, 0.65 + enrage_stagger)
 
 
 func _is_uninterruptible() -> bool:
@@ -246,6 +270,10 @@ func _on_boss_stunned() -> void:
 func _process_boss_ai(delta: float) -> void:
 	if _spawn_pop_timer > 0.0:
 		_spawn_pop_timer = maxf(0.0, _spawn_pop_timer - delta)
+		var t: float = 1.0 - (_spawn_pop_timer / maxf(0.01, SPAWN_POP_DURATION))
+		var eased: float = 1.0 - (1.0 - t) * (1.0 - t)
+		global_position = _clamp_point_in_room(_spawn_origin_pos.lerp(_spawn_target_pos, eased))
+		_animated_sprite.position.y = -4.0 * SPLIT_POP_ARC_HEIGHT * t * (1.0 - t) if _spawn_pop_timer > 0.0 else 0.0
 		velocity = Vector2.ZERO
 		update_visuals(Vector2.ZERO)
 		return
@@ -261,7 +289,7 @@ func _process_boss_ai(delta: float) -> void:
 		_process_active_attack(delta)
 		return
 
-	if _leap_timer <= 0.0:
+	if _leap_timer <= 0.0 and _can_start_room_leap():
 		var leap_target: Hero = _pick_leap_target()
 		if leap_target != null:
 			_start_leap(leap_target, cd_scale)
@@ -286,6 +314,9 @@ func _process_boss_ai(delta: float) -> void:
 	var chase_goal: Vector2 = _get_flank_chase_goal(delta)
 	var waypoint: Vector2 = _navigator.get_next_waypoint(self, chase_goal, map, delta)
 	var move_vec: Vector2 = (waypoint - global_position).normalized()
+	var sep_vec: Vector2 = _get_sibling_separation_vector()
+	if sep_vec.length_squared() > 0.001:
+		move_vec = (move_vec + sep_vec * SIBLING_SEPARATION_WEIGHT).normalized()
 	velocity = (move_vec * get_enraged_speed()) + _knockback_velocity
 	move_and_slide()
 	_enforce_home_room_bounds()
@@ -296,11 +327,48 @@ func _get_flank_chase_goal(delta: float) -> Vector2:
 	var base_goal: Vector2 = _get_chase_goal(delta)
 	if split_tier == 0 or not CombatAction.is_valid_target(target) or map == null:
 		return base_goal
-	if global_position.distance_squared_to(target.global_position) <= 60.0 * 60.0:
+	if global_position.distance_squared_to(target.global_position) <= 36.0 * 36.0:
 		return base_goal
-	var flank_angle: float = float(flank_index) * (TAU / 4.0) + _flank_phase
-	var offset_goal: Vector2 = target.global_position + Vector2.from_angle(flank_angle) * 34.0
+	var sector_angle: float = TAU / 2.0 if split_tier == 1 else TAU / 4.0
+	var flank_angle: float = float(flank_index) * sector_angle + _flank_phase
+	var offset_goal: Vector2 = target.global_position + Vector2.from_angle(flank_angle) * FLANK_OFFSET_DIST
 	return _clamp_point_in_room(offset_goal)
+
+
+func _can_start_room_leap() -> bool:
+	var next_allowed: int = _room_next_leap_msec.get(home_room, 0)
+	return Time.get_ticks_msec() >= next_allowed
+
+
+func _get_sibling_separation_vector() -> Vector2:
+	if split_tier == 0:
+		return Vector2.ZERO
+	var push: Vector2 = Vector2.ZERO
+	var rad_sq: float = SIBLING_SEPARATION_RADIUS * SIBLING_SEPARATION_RADIUS
+	for sibling: Adirban in _active_instances:
+		if sibling == self or not is_instance_valid(sibling) or sibling.is_dead or sibling.home_room != home_room:
+			continue
+		var diff: Vector2 = global_position - sibling.global_position
+		var d_sq: float = diff.length_squared()
+		if d_sq >= rad_sq:
+			continue
+		if d_sq < 1.0:
+			var fallback_angle: float = float(flank_index % 4) * (TAU / 4.0)
+			push += Vector2.from_angle(fallback_angle)
+		else:
+			var dist: float = sqrt(d_sq)
+			push += (diff / dist) * (1.0 - dist / SIBLING_SEPARATION_RADIUS)
+	return push.limit_length(1.0)
+
+
+func _unregister_active_instance() -> void:
+	_active_instances.erase(self)
+	if home_room == Rect2i():
+		return
+	for inst: Adirban in _active_instances:
+		if is_instance_valid(inst) and not inst.is_dead and inst.home_room == home_room:
+			return
+	_room_next_leap_msec.erase(home_room)
 
 
 func _process_active_attack(delta: float) -> void:
@@ -372,17 +440,36 @@ func _process_claw() -> void:
 
 
 func _pick_leap_target() -> Hero:
-	var best: Hero = null
-	var best_sq: float = -1.0
+	var best_unclaimed: Hero = null
+	var best_unclaimed_sq: float = -1.0
+	var best_fallback: Hero = null
+	var best_fallback_sq: float = -1.0
 	var max_sq: float = LEAP_TRIGGER_RADIUS * LEAP_TRIGGER_RADIUS
+	var claim_sq: float = 56.0 * 56.0
 	for hero: Hero in Hero.active_heroes:
 		if not CombatAction.is_valid_target(hero):
 			continue
 		var d_sq: float = global_position.distance_squared_to(hero.global_position)
-		if d_sq <= max_sq and d_sq > best_sq:
-			best_sq = d_sq
-			best = hero
-	return best
+		if d_sq > max_sq:
+			continue
+		if d_sq > best_fallback_sq:
+			best_fallback_sq = d_sq
+			best_fallback = hero
+		if split_tier > 0:
+			var claimed_by_sibling: bool = false
+			for sibling: Adirban in _active_instances:
+				if sibling == self or not is_instance_valid(sibling) or sibling.is_dead or sibling.home_room != home_room:
+					continue
+				if sibling._attack_state == AttackState.LEAP_WINDUP or sibling._attack_state == AttackState.LEAP_DASH:
+					if sibling._leap_target_pos.distance_squared_to(hero.global_position) <= claim_sq:
+						claimed_by_sibling = true
+						break
+			if claimed_by_sibling:
+				continue
+		if d_sq > best_unclaimed_sq:
+			best_unclaimed_sq = d_sq
+			best_unclaimed = hero
+	return best_unclaimed if best_unclaimed != null else best_fallback
 
 
 func _start_leap(leap_target: Hero, cd_scale: float) -> void:
@@ -398,6 +485,7 @@ func _start_leap(leap_target: Hero, cd_scale: float) -> void:
 	var windup: float = ENRAGED_LEAP_WINDUP_TIME if is_enraged else LEAP_WINDUP_TIME
 	_leap_windup_remaining = windup
 	_leap_timer = _leap_cooldown * TIER_COOLDOWN_MULTS[split_tier] * cd_scale
+	_room_next_leap_msec[home_room] = Time.get_ticks_msec() + MIN_ROOM_LEAP_GAP_MSEC
 	combat_state = CombatState.ATTACKING
 
 	_leap_telegraph.global_position = _leap_target_pos
@@ -523,6 +611,7 @@ func _on_death() -> void:
 	if split_tier < MAX_SPLIT_TIER and not _has_split:
 		_trigger_split()
 	super._on_death()
+	_unregister_active_instance()
 
 
 func _trigger_split() -> void:
@@ -532,17 +621,25 @@ func _trigger_split() -> void:
 		var to_target: Vector2 = (target.global_position - global_position).normalized()
 		if to_target.length_squared() > 0.01:
 			perp = Vector2(-to_target.y, to_target.x)
+	var alt_axis: Vector2 = Vector2(-perp.y, perp.x)
+	var p_a: Vector2 = _clamp_point_in_room(global_position - perp * SPLIT_OFFSET_DIST)
+	var p_b: Vector2 = _clamp_point_in_room(global_position + perp * SPLIT_OFFSET_DIST)
+	var alt_a: Vector2 = _clamp_point_in_room(global_position - alt_axis * SPLIT_OFFSET_DIST)
+	var alt_b: Vector2 = _clamp_point_in_room(global_position + alt_axis * SPLIT_OFFSET_DIST)
+	var chosen_positions: Array[Vector2] = [p_a, p_b]
+	if alt_a.distance_squared_to(alt_b) > p_a.distance_squared_to(p_b):
+		chosen_positions = [alt_a, alt_b]
+
 	var children_specs: Array[Dictionary] = []
 	for i: int in range(2):
-		var side: float = -1.0 if i == 0 else 1.0
-		var spawn_pos: Vector2 = _clamp_point_in_room(global_position + perp * (side * SPLIT_OFFSET_DIST))
 		(
 			children_specs
 			. append(
 				{
 					&"tier": split_tier + 1,
 					&"flank_index": flank_index * 2 + i,
-					&"pos": spawn_pos,
+					&"origin_pos": global_position,
+					&"pos": chosen_positions[i],
 					&"encounter_max_hp": encounter_max_health,
 				}
 			)
