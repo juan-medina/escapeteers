@@ -65,6 +65,15 @@ const ICE_SCENE: PackedScene = preload("res://projectile/ice/ice.tscn")
 const HEAL_EFFECT_SCENE: PackedScene = preload("res://projectile/heal/heal_effect.tscn")
 const SMITE_EFFECT_SCENE: PackedScene = preload("res://projectile/smite/smite_effect.tscn")
 const SUMMON_PENTAGRAM_SCENE: PackedScene = preload("res://projectile/summon_pentagram/summon_pentagram.tscn")
+const ENEMY_SCENES: Dictionary[StringName, PackedScene] = {
+	&"lava_slime": LAVA_SLIME_SCENE,
+	&"skeleton_archer": SKELETON_ARCHER_SCENE,
+	&"necromancer": NECROMANCER_SCENE,
+	&"armored_orc": ARMORED_ORC_SCENE,
+	&"hellhound": HELLHOUND_SCENE,
+	&"hellbat": HELLBAT_SCENE,
+	&"ghostfire": GHOSTFIRE_SCENE,
+}
 
 var _squad: Array[Hero] = []
 var _unrecruited_characters: Array[Unknown] = []
@@ -155,14 +164,13 @@ func _ready() -> void:
 	Transition.set_loading_progress(0.92)
 	await get_tree().process_frame
 	_entity_pool.setup(_characters)
-	_entity_pool.prewarm(LAVA_SLIME_SCENE, 25)
 	_entity_pool.prewarm(SKELETON_SCENE, 30)
-	_entity_pool.prewarm(SKELETON_ARCHER_SCENE, 15)
-	_entity_pool.prewarm(NECROMANCER_SCENE, 10)
-	_entity_pool.prewarm(ARMORED_ORC_SCENE, 15)
+	for scene: PackedScene in [LAVA_SLIME_SCENE, HELLBAT_SCENE]:
+		_entity_pool.prewarm(scene, 25)
 	_entity_pool.prewarm(HELLHOUND_SCENE, 20)
-	_entity_pool.prewarm(HELLBAT_SCENE, 25)
-	_entity_pool.prewarm(GHOSTFIRE_SCENE, 15)
+	for scene: PackedScene in [SKELETON_ARCHER_SCENE, ARMORED_ORC_SCENE, GHOSTFIRE_SCENE]:
+		_entity_pool.prewarm(scene, 15)
+	_entity_pool.prewarm(NECROMANCER_SCENE, 10)
 	_projectile_pool.setup(_projectiles)
 	Projectile.set_pool(_projectile_pool)
 	_projectile_pool.prewarm(ARROW_SCENE, 30)
@@ -199,6 +207,8 @@ func _on_secret_torches_completed() -> void:
 
 
 func _process(delta: float) -> void:
+	if _run_tracker.has_escaped:
+		return
 	_camera.position = _character.position
 	_event_director.update(delta)
 	if not _character.is_dead:
@@ -217,6 +227,9 @@ func _process(delta: float) -> void:
 	_map.update_spikes(delta, _map.local_to_map(_character.global_position) if not _character.is_dead else Vector2i(2147483647, 2147483647))
 	if not _character.is_dead:
 		_event_director.update_events(self, delta)
+		if _run_tracker.is_entering_exit(_character):
+			_run_tracker.start_escape_sequence(self)
+			return
 	var potion_xp: float = _potion_manager.update_buffs(delta, _squad, _character)
 	if potion_xp > 0.0:
 		_add_squad_xp(potion_xp)
@@ -255,12 +268,9 @@ func _check_room_entry() -> void:
 	if room.size == Vector2i.ZERO:
 		return
 	_patrol_manager.set_occupied_room(room)
-
+	_hud.notify_room_entered(room, _run_tracker.get_room_entry_title(_map, _event_director, room))
 	if room == _map.hero_room:
-		_hud.notify_room_entered(room, &"Starting Chamber")
 		return
-
-	_hud.notify_room_entered(room, _event_director.get_room_entry_title(_map, room))
 	var event_type: WorldPlan.RoomEventType = _map.plan.room_event_types.get(room, WorldPlan.RoomEventType.NONE)
 	var event_codex_id: StringName = EventDirector.get_codex_id(event_type)
 	if not event_codex_id.is_empty():
@@ -287,6 +297,7 @@ func _spawn_initial_characters() -> void:
 
 	_event_director.spawn_event_chests(_map, _characters)
 	_event_director.spawn_boss_lairs(self)
+	_run_tracker.spawn_escape_exit(_map, _characters)
 	_potion_manager.spawn_cell_pickups(_map.plan.corridor_coin_cells, _map.plan.corridor_potion_spawns, _map, _coins)
 
 
@@ -546,23 +557,7 @@ static func _compare_evict_candidate_desc(a: EvictCandidate, b: EvictCandidate) 
 
 
 static func get_enemy_scene(id: StringName) -> PackedScene:
-	match id:
-		&"lava_slime":
-			return LAVA_SLIME_SCENE
-		&"skeleton_archer":
-			return SKELETON_ARCHER_SCENE
-		&"necromancer":
-			return NECROMANCER_SCENE
-		&"armored_orc":
-			return ARMORED_ORC_SCENE
-		&"hellhound":
-			return HELLHOUND_SCENE
-		&"hellbat":
-			return HELLBAT_SCENE
-		&"ghostfire":
-			return GHOSTFIRE_SCENE
-		_:
-			return SKELETON_SCENE
+	return ENEMY_SCENES.get(id, SKELETON_SCENE)
 
 
 func _pick_enemy_scene_for_room(room: Rect2i, depth: int) -> PackedScene:
@@ -949,15 +944,12 @@ func _update_squad_speed(delta: float) -> void:
 
 
 func _update_spike_hazards(delta: float) -> void:
-	var expired: Array[Character] = []
-	for ch: Character in _spike_hit_cooldowns:
+	for ch: Character in _spike_hit_cooldowns.keys():
 		var rem_cd: float = _spike_hit_cooldowns[ch] - delta
 		if rem_cd > 0.0:
 			_spike_hit_cooldowns[ch] = rem_cd
 		else:
-			expired.append(ch)
-	for ch: Character in expired:
-		_spike_hit_cooldowns.erase(ch)
+			_spike_hit_cooldowns.erase(ch)
 
 	for member: Hero in _squad:
 		if not member.is_dead:

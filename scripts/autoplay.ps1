@@ -4,8 +4,10 @@
 param(
     [ValidateSet("perf", "balance", "matrix", "watch", "audit")]
     [string]$Mode = "perf",
-    [ValidateSet("all", "balanced", "mono", "comps")]
+    [ValidateSet("all", "balanced", "mono", "comps", "profiles")]
     [string]$MatrixSet = "all",
+    [ValidateSet("completionist", "boss_hunter", "minimal")]
+    [string]$Profile = "completionist",
     [string]$Build = "balanced",
     [string]$Leader = "knight",
     [int]$Seeds = 0,
@@ -58,6 +60,7 @@ $effectiveSeed = if ($Seed -gt 0) { $Seed } else { 12345 }
 $userArgs = @(
     "--mode=$Mode",
     "--build=$Build",
+    "--profile=$Profile",
     "--leader=$Leader",
     "--seeds=$effectiveSeeds",
     "--seed=$effectiveSeed",
@@ -135,6 +138,7 @@ try {
             "--matrix-set", $MatrixSet,
             "--leader", $Leader,
             "--build", $Build,
+            "--profile", $Profile,
             "--seeds", $effectiveSeeds,
             "--seed", $effectiveSeed,
             "--max-depth", $MaxDepth,
@@ -164,7 +168,7 @@ try {
     if ($Mode -eq "audit") {
         Write-Host "Running Autoplay [audit] (seeds=$effectiveSeeds seed=$effectiveSeed max_depth=$MaxDepth)..." -ForegroundColor Cyan
     } else {
-        Write-Host "Running Autoplay [$Mode] (leader=$Leader build=$Build seeds=$effectiveSeeds seed=$effectiveSeed)..." -ForegroundColor Cyan
+        Write-Host "Running Autoplay [$Mode] (leader=$Leader build=$Build profile=$Profile seeds=$effectiveSeeds seed=$effectiveSeed)..." -ForegroundColor Cyan
     }
     & godot @godotArgs
     exit $LASTEXITCODE

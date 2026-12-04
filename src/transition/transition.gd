@@ -63,6 +63,7 @@ func reload_game(hero_id: StringName = &"") -> void:
 	if not _begin_transition():
 		return
 
+	Audio.stop_music()
 	if not hero_id.is_empty():
 		starting_hero_id = hero_id
 
@@ -74,6 +75,7 @@ func go_to_menu(select_hero: bool = false) -> void:
 	if not _begin_transition():
 		return
 
+	Audio.stop_music()
 	select_hero_on_menu = select_hero
 
 	await fade_to_black(SCENE_FADE_DURATION)

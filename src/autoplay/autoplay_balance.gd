@@ -131,11 +131,17 @@ func finish_run(bot: AutoplayBot, game: Game, map: Map, reason: String = "") -> 
 		if sc.opened:
 			shortcuts_opened += 1
 
+	var escaped_now: bool = game._run_tracker.has_escaped
+	var won_now: bool = (escaped_now or bot.has_won) and not leader_dead
+	var score_snap: Dictionary = AutoplayTiming.compute_run_score_snapshot(game, escaped_now)
+
 	var summary: Dictionary = {
 		&"seed": _cur_seed,
 		&"leader": String(_cur_leader),
 		&"build": _cur_build,
-		&"won": bot.has_won and not leader_dead,
+		&"profile": bot.strategy_profile,
+		&"won": won_now,
+		&"escaped": escaped_now,
 		&"reason": reason,
 		&"leader_dead": leader_dead,
 		&"death_cause": String(_cur_death_cause),
@@ -152,7 +158,12 @@ func finish_run(bot: AutoplayBot, game: Game, map: Map, reason: String = "") -> 
 		&"explored_pct": explored_pct,
 		&"escapees_rescued": stats.escapees_rescued,
 		&"total_escapees": stats.total_escapees,
+		&"bosses_defeated": stats.bosses_defeated,
 		&"duration_sec": _cur_sim_time,
+		&"run_clock_sec": stats.elapsed_time,
+		&"score": score_snap[&"score"],
+		&"rank": score_snap[&"rank"],
+		&"speed_tier": score_snap[&"speed_tier"],
 		&"final_squad_size": game._squad.size(),
 		&"squad_level": game._squad_level,
 		&"enemies_killed": _cur_enemies_killed,
@@ -170,10 +181,11 @@ func build_report_dict() -> Dictionary:
 		&"run_count": _runs.size(),
 		&"runs": _runs,
 		&"builds": _aggregate_by_build(),
+		&"profiles": AutoplayTiming.aggregate_by_profile(_runs),
 		&"reasons": _aggregate_reasons(_runs),
 		&"death_causes": _aggregate_death_causes(_runs),
 		&"door_funnel": _aggregate_door_funnel(_runs),
-		&"exploration": _aggregate_exploration(_runs),
+		&"exploration": AutoplayTiming.aggregate_exploration(_runs),
 		&"classes": _aggregate_classes(_runs),
 		&"classes_balanced": _aggregate_classes(_filter_runs_by_build("balanced", false)),
 		&"classes_mono": _aggregate_classes(_filter_runs_by_build("mono:", true)),
@@ -193,6 +205,7 @@ func print_balance_report(title: String = "AUTOPLAY BALANCE REPORT") -> void:
 	print(&"\n================ %s ================" % title)
 	print(&"Runs Completed: %d" % _runs.size())
 	_print_summary_blocks(report[&"reasons"], report[&"death_causes"], report[&"door_funnel"], report[&"exploration"])
+	AutoplayTiming.print_profile_timing_table(report[&"profiles"])
 	_print_build_table(report[&"builds"])
 	if not classes_bal.is_empty() and not classes_mono.is_empty():
 		_print_class_table(classes_bal, "CLASS BALANCE BREAKDOWN (BALANCED RUNS)")
@@ -204,31 +217,6 @@ func print_balance_report(title: String = "AUTOPLAY BALANCE REPORT") -> void:
 	_print_boss_table(report[&"bosses_by_id"], true)
 	_print_depth_table(report[&"depths"])
 	print(&"===========================================================\n")
-
-
-static func _aggregate_exploration(runs: Array[Dictionary]) -> Dictionary:
-	var total: int = runs.size()
-	var full_explore: int = 0
-	var full_rooms: int = 0
-	var full_rescues: int = 0
-	for r: Dictionary in runs:
-		var exp_pct: int = r.get(&"explored_pct", 0)
-		var r_disc: int = r.get(&"rooms_discovered", 0)
-		var r_tot: int = r.get(&"total_rooms", 0)
-		var esc_res: int = r.get(&"escapees_rescued", 0)
-		var esc_tot: int = r.get(&"total_escapees", 0)
-		if exp_pct >= 100:
-			full_explore += 1
-		if r_tot > 0 and r_disc >= r_tot:
-			full_rooms += 1
-		if esc_tot > 0 and esc_res >= esc_tot:
-			full_rescues += 1
-	return {
-		&"full_explore": full_explore,
-		&"full_rooms": full_rooms,
-		&"full_rescues": full_rescues,
-		&"total": total,
-	}
 
 
 func _on_character_child_entered(node: Node) -> void:
@@ -513,7 +501,10 @@ static func _aggregate_door_funnel(runs: Array[Dictionary]) -> Dictionary[String
 func _aggregate_by_build() -> Array[Dictionary]:
 	var groups: Dictionary[String, Array] = {}
 	for run: Dictionary in _runs:
+		var prof: String = run.get(&"profile", "completionist")
 		var key: String = "%s | %s" % [run[&"leader"], run[&"build"]]
+		if prof != "completionist":
+			key = "%s (%s)" % [key, prof]
 		if not groups.has(key):
 			groups[key] = []
 		groups[key].append(run)

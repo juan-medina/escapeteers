@@ -14,6 +14,7 @@ class RoomLabelEntry:
 	var is_event: bool
 	var active_event: bool
 	var is_boss: bool
+	var is_exit: bool
 	var last_color: Color = Color(0.0, 0.0, 0.0, 0.0)
 
 	func _init(
@@ -24,6 +25,7 @@ class RoomLabelEntry:
 		entry_is_event: bool,
 		entry_active_event: bool,
 		entry_is_boss: bool = false,
+		entry_is_exit: bool = false,
 	) -> void:
 		room = entry_room
 		label = entry_label
@@ -32,6 +34,7 @@ class RoomLabelEntry:
 		is_event = entry_is_event
 		active_event = entry_active_event
 		is_boss = entry_is_boss
+		is_exit = entry_is_exit
 
 
 const TILE_SIZE: float = 16.0
@@ -68,6 +71,7 @@ const LABEL_COLOR_DANGER: Color = Color(1.0, 0.38, 0.35, 1.0)
 const LABEL_COLOR_START: Color = Color(0.70, 0.88, 1.0, 1.0)
 const LABEL_COLOR_EVENT: Color = Color(1.0, 0.38, 0.65, 1.0)
 const LABEL_COLOR_BOSS: Color = Color(1.0, 0.25, 0.22, 1.0)
+const LABEL_COLOR_EXIT: Color = Color(1.0, 0.92, 0.48, 1.0)
 const PLAYER_PULSE_COLOR_A: Color = Color(0.22, 0.72, 0.88, 1.0)
 const PLAYER_PULSE_COLOR_B: Color = Color(0.75, 0.98, 1.0, 1.0)
 const HUD_EDGE_MARGIN_LEFT: float = 22.0
@@ -150,13 +154,14 @@ var _fov_chunks: Dictionary[Vector2i, bool] = {}
 	$FrameMargin/VBox/MapFrame/MapViewport/Chunks/YellowKeyMarker,
 	$FrameMargin/VBox/MapFrame/MapViewport/Chunks/RedKeyMarker,
 ]
+@onready var _exit_marker: Polygon2D = $FrameMargin/VBox/MapFrame/MapViewport/Chunks/ExitMarker
 
 
 func _ready() -> void:
 	visible = false
 	set_process(false)
 	_chunk_meshes.bind_layers(_unexplored_floor_mesh, _explored_floor_mesh, _walls_mesh)
-	_run_markers.bind_ui(_summary_label, _escapee_markers_container, _tombstone_markers_container)
+	_run_markers.bind_ui(_summary_label, _escapee_markers_container, _tombstone_markers_container, _exit_marker)
 	InputManager.input_mode_changed.connect(_on_input_mode_changed)
 	_update_controls_hint(InputManager.current_mode)
 
@@ -243,6 +248,10 @@ func set_hud_edge_indicators(
 	_hud_key_arrows = key_arrows
 
 
+func set_hud_exit_indicator(indicator: Node2D, arrow: Node2D) -> void:
+	_run_markers.set_hud_exit_indicator(indicator, arrow)
+
+
 func setup(plan: WorldPlan, target: Hero) -> void:
 	_target = target
 	if is_instance_valid(_target) and _target.move_direction.length_squared() > 0.001:
@@ -323,10 +332,11 @@ func mark_room_discovered(room: Rect2i) -> void:
 	var is_event: bool = _plan.is_event_room(room)
 	var active_event: bool = MapRunMarkers.is_active_event_room(_plan, room)
 	var is_boss: bool = _plan.room_event_types.get(room, WorldPlan.RoomEventType.NONE) == WorldPlan.RoomEventType.BOSS_LAIR
+	var is_exit: bool = room == _plan.escape_exit_room
 	var world_center: Vector2 = (Vector2(room.position) + Vector2(room.size) * 0.5) * TILE_SIZE
 	label.visible = false
-	label.text = MapRunMarkers.format_room_label(depth, active_event, is_boss)
-	_discovered_labels.append(RoomLabelEntry.new(room, label, world_center, depth, is_event, active_event, is_boss))
+	label.text = MapRunMarkers.format_room_label(depth, active_event, is_boss, is_exit)
+	_discovered_labels.append(RoomLabelEntry.new(room, label, world_center, depth, is_event, active_event, is_boss, is_exit))
 	_run_markers.on_room_discovered(room, world_center)
 	if visible:
 		_refresh_discovered_labels()
@@ -404,12 +414,15 @@ func get_room_color(room: Rect2i) -> Color:
 	var depth: int = _plan.get_room_depth(room)
 	var active_event: bool = MapRunMarkers.is_active_event_room(_plan, room)
 	var is_boss_active: bool = active_event and _plan.room_event_types.get(room, WorldPlan.RoomEventType.NONE) == WorldPlan.RoomEventType.BOSS_LAIR
-	return _color_for_room(depth, active_event, is_boss_active)
+	var is_exit: bool = room != Rect2i() and room == _plan.escape_exit_room
+	return _color_for_room(depth, active_event, is_boss_active, is_exit)
 
 
-func _color_for_room(depth: int, active_event: bool, is_boss_active: bool = false) -> Color:
+func _color_for_room(depth: int, active_event: bool, is_boss_active: bool = false, is_exit: bool = false) -> Color:
 	if depth <= 0:
 		return LABEL_COLOR_START
+	if is_exit:
+		return LABEL_COLOR_EXIT
 	if is_boss_active:
 		return LABEL_COLOR_BOSS
 	if active_event:
@@ -417,9 +430,7 @@ func _color_for_room(depth: int, active_event: bool, is_boss_active: bool = fals
 	var diff: int = clampi(depth, 1, WorldPlan.MAX_DEPTH) - _squad_level
 	if diff <= 0:
 		return LABEL_COLOR_SAFE
-	if diff == 1:
-		return LABEL_COLOR_CAUTION
-	return LABEL_COLOR_DANGER
+	return LABEL_COLOR_CAUTION if diff == 1 else LABEL_COLOR_DANGER
 
 
 func _refresh_discovered_labels() -> void:
@@ -428,8 +439,8 @@ func _refresh_discovered_labels() -> void:
 			var is_active: bool = MapRunMarkers.is_active_event_room(_plan, entry.room)
 			if is_active != entry.active_event:
 				entry.active_event = is_active
-				entry.label.text = MapRunMarkers.format_room_label(entry.depth, is_active, entry.is_boss)
-		var color: Color = _color_for_room(entry.depth, entry.active_event, entry.is_boss and entry.active_event)
+				entry.label.text = MapRunMarkers.format_room_label(entry.depth, is_active, entry.is_boss, entry.is_exit)
+		var color: Color = _color_for_room(entry.depth, entry.active_event, entry.is_boss and entry.active_event, entry.is_exit)
 		if color != entry.last_color:
 			entry.last_color = color
 			entry.label.add_theme_color_override(&"font_color", color)
@@ -656,7 +667,7 @@ func _update_view() -> void:
 	var vp_size: Vector2 = _map_viewport.size
 	var show_all_labels: bool = _zoom_px_per_tile >= LABEL_ALL_MIN_ZOOM
 	for entry: RoomLabelEntry in _discovered_labels:
-		var show_label: bool = show_all_labels or entry.depth <= 0 or entry.active_event
+		var show_label: bool = show_all_labels or entry.depth <= 0 or entry.active_event or entry.is_exit
 		if not show_label:
 			entry.label.visible = false
 			continue
@@ -859,6 +870,8 @@ func _update_gate_markers_visibility() -> void:
 		var key_chunk: Vector2i = _cell_to_map_chunk(gate.key_cell)
 		marker.visible = _revealed_chunks.has(key_chunk) and not _collected_keys.has(gate.color)
 
+	_run_markers.update_exit_state(_revealed_chunks, CHUNK_SIZE_TILES, 0.5 + 0.5 * sin(_pulse_time * 6.0), true)
+
 	var sc_verts: PackedVector2Array = PackedVector2Array()
 	for entry: Dictionary in _shortcut_entries:
 		var shortcut: ShortcutTunnelPlanner.LocalShortcut = entry[&"shortcut"]
@@ -902,6 +915,7 @@ func _update_matching_door_pulses() -> void:
 			_door_meshes[i].self_modulate = DOOR_COLORS[i].lerp(Color.WHITE, pulse * 0.75)
 		else:
 			_door_meshes[i].self_modulate = DOOR_COLORS[i]
+	_run_markers.update_exit_state(_revealed_chunks, CHUNK_SIZE_TILES, pulse, false)
 
 
 func _update_player_pulse() -> void:
@@ -944,7 +958,9 @@ func _update_hud_edge_indicators() -> void:
 					best_off_screen = is_off
 					best_dist_sq = d_sq
 					best_pos = world_pos
-		_update_hud_indicator(has_door, best_pos, _hud_door_indicators[i], _hud_door_arrows[i], on_screen_rect, min_bound, max_bound)
+		MapRunMarkers.update_hud_indicator(
+			has_door, best_pos, _hud_door_indicators[i], _hud_door_arrows[i], _target, visible, size, on_screen_rect, min_bound, max_bound
+		)
 		if _hud_door_indicators[i].visible and _collected_keys.has(target_color):
 			_hud_door_indicators[i].scale = Vector2.ONE * lerpf(1.0, 1.16, pulse)
 		else:
@@ -961,37 +977,11 @@ func _update_hud_edge_indicators() -> void:
 				has_key = true
 				key_pos = entry[&"world_pos"]
 				break
-		_update_hud_indicator(
-			has_key,
-			key_pos,
-			_hud_key_indicators[i],
-			_hud_key_arrows[i],
-			on_screen_rect,
-			min_bound,
-			max_bound,
+		MapRunMarkers.update_hud_indicator(
+			has_key, key_pos, _hud_key_indicators[i], _hud_key_arrows[i], _target, visible, size, on_screen_rect, min_bound, max_bound
 		)
 
-
-func _update_hud_indicator(
-	is_active: bool,
-	world_pos: Vector2,
-	indicator: Node2D,
-	arrow: Node2D,
-	on_screen_rect: Rect2,
-	min_bound: Vector2,
-	max_bound: Vector2,
-) -> void:
-	if visible or not is_active or not is_instance_valid(_target):
-		indicator.visible = false
-		return
-	var screen_pos: Vector2 = (size * 0.5) + (world_pos - _target.global_position)
-	if on_screen_rect.has_point(screen_pos):
-		indicator.visible = false
-		return
-	var clamped_pos: Vector2 = screen_pos.clamp(min_bound, max_bound)
-	indicator.position = clamped_pos.round()
-	indicator.visible = true
-	arrow.rotation = (screen_pos - clamped_pos).angle()
+	_run_markers.update_hud_exit_indicator(_target, visible, size, on_screen_rect, min_bound, max_bound, pulse)
 
 
 static func _cell_to_map_chunk(cell: Vector2i) -> Vector2i:

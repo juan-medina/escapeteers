@@ -8,6 +8,7 @@ enum MusicTrack {
 	GAME,
 	EVENT,
 	BOSS,
+	VICTORY,
 }
 
 enum Sfx {
@@ -51,6 +52,7 @@ var _menu_music: AudioStreamPlayer
 var _game_music: AudioStreamPlayer
 var _event_music: AudioStreamPlayer
 var _boss_music: AudioStreamPlayer
+var _victory_music: AudioStreamPlayer
 var _music_players: Array[AudioStreamPlayer] = []
 var _current_music: AudioStreamPlayer = null
 var _music_tween: Tween = null
@@ -69,7 +71,8 @@ func _ready() -> void:
 	_game_music = lib.get_node(^"Music/GameMusic") as AudioStreamPlayer
 	_event_music = lib.get_node(^"Music/EventMusic") as AudioStreamPlayer
 	_boss_music = lib.get_node(^"Music/BossMusic") as AudioStreamPlayer
-	_music_players = [_menu_music, _game_music, _event_music, _boss_music]
+	_victory_music = lib.get_node(^"Music/VictoryMusic") as AudioStreamPlayer
+	_music_players = [_menu_music, _game_music, _event_music, _boss_music, _victory_music]
 	for player: AudioStreamPlayer in _music_players:
 		(player.stream as AudioStreamOggVorbis).loop = true
 	_hover = lib.get_node(^"UI/Hover") as AudioStreamPlayer
@@ -167,6 +170,8 @@ func _get_music_player(track: MusicTrack) -> AudioStreamPlayer:
 			return _event_music
 		MusicTrack.BOSS:
 			return _boss_music
+		MusicTrack.VICTORY:
+			return _victory_music
 		_:
 			return _game_music
 

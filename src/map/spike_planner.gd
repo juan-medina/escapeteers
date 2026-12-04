@@ -288,6 +288,8 @@ static func _has_event_neighbor(plan: WorldPlan, room: Rect2i) -> bool:
 
 static func _collect_shuffled_event_candidates(plan: WorldPlan, min_dim: int) -> Dictionary[int, Array]:
 	var excluded: Dictionary[Rect2i, bool] = {plan.hero_room: true}
+	if plan.escape_exit_room.size != Vector2i.ZERO:
+		excluded[plan.escape_exit_room] = true
 	for gate: SectorGatePlanner.SectorGate in plan.sector_gates:
 		excluded[gate.gate_room] = true
 		excluded[gate.key_room] = true

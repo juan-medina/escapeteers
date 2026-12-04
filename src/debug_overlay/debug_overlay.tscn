@@ -80,6 +80,10 @@ text = "Rune Plates"
 layout_mode = 2
 text = "Boss Lair"
 
+[node name="EscapeExitBtn" type="Button" parent="Center/Panel/VBox/ColumnsRow/WarpCol"]
+layout_mode = 2
+text = "Escape Exit"
+
 [node name="DeeperBtn" type="Button" parent="Center/Panel/VBox/ColumnsRow/WarpCol" unique_id=1123932972]
 layout_mode = 2
 text = "Deeper (+2)"
@@ -170,6 +174,7 @@ text = "Close (F9)"
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/WarpCol/ObeliskBtn" to="." method="_on_warp_obelisks_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/WarpCol/RunePlatesBtn" to="." method="_on_warp_rune_plates_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/WarpCol/BossLairBtn" to="." method="_on_warp_boss_lair_pressed"]
+[connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/WarpCol/EscapeExitBtn" to="." method="_on_warp_escape_exit_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/WarpCol/DeeperBtn" to="." method="_on_warp_deeper_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/SquadCol/AddTankBtn" to="." method="_on_add_tank_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/SquadCol/AddMeleeBtn" to="." method="_on_add_melee_pressed"]

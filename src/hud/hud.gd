@@ -63,6 +63,8 @@ var _boss_base_title: String = ""
 @onready var _escapee_divider: ColorRect = $EscapeePill/HBox/Divider
 @onready var _fallen_box: HBoxContainer = $EscapeePill/HBox/FallenBox
 @onready var _fallen_label: Label = $EscapeePill/HBox/FallenBox/Label
+@onready var _time_label: Label = $EscapeePill/HBox/TimeBox/TimeLabel
+@onready var _tier_label: Label = $EscapeePill/HBox/TimeBox/TierLabel
 @onready var _notification_stack: VBoxContainer = $NotificationStack
 @onready var _event_banner: PanelContainer = $NotificationStack/EventBanner
 @onready var _event_tag_label: Label = $NotificationStack/EventBanner/VBox/TagLabel
@@ -108,6 +110,8 @@ var _boss_base_title: String = ""
 	$EdgeIndicators/YellowKeyIndicator/Arrow,
 	$EdgeIndicators/RedKeyIndicator/Arrow,
 ]
+@onready var _exit_edge_indicator: Node2D = $EdgeIndicators/ExitIndicator
+@onready var _exit_edge_arrow: Node2D = $EdgeIndicators/ExitIndicator/Arrow
 @onready var _boss_bar: PanelContainer = $BossBar
 @onready var _boss_name_label: Label = $BossBar/VBox/HeaderRow/BossNameLabel
 @onready var _boss_hp_label: Label = $BossBar/VBox/HeaderRow/BossHpLabel
@@ -121,6 +125,7 @@ func _ready() -> void:
 	_boss_bar_style = (_boss_bar.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
 	_boss_bar.add_theme_stylebox_override(&"panel", _boss_bar_style)
 	_map_overlay.set_hud_edge_indicators(_door_edge_indicators, _door_edge_arrows, _key_edge_indicators, _key_edge_arrows)
+	_map_overlay.set_hud_exit_indicator(_exit_edge_indicator, _exit_edge_arrow)
 	InputManager.input_mode_changed.connect(_on_input_mode_changed)
 	_update_map_prompt(InputManager.current_mode)
 	var hint_timer: SceneTreeTimer = get_tree().create_timer(HINT_AUTO_DISMISS_DELAY)
@@ -243,6 +248,16 @@ func update_escapee_progress(
 
 
 func update_run_time(elapsed_seconds: float) -> void:
+	_time_label.text = RunStats.format_duration(elapsed_seconds)
+	var tier: RunScore.SpeedTier = RunScore.get_speed_tier(elapsed_seconds)
+	if tier == RunScore.SpeedTier.NONE:
+		_tier_label.visible = false
+	else:
+		_tier_label.visible = true
+		_tier_label.text = RunScore.get_speed_tier_name(tier).to_upper()
+		var tier_col: Color = RunScore.get_speed_tier_color(tier)
+		tier_col.a = 0.85
+		_tier_label.add_theme_color_override(&"font_color", tier_col)
 	_map_overlay.set_run_time(elapsed_seconds)
 
 

@@ -26,6 +26,23 @@ MATRIX_HEROES = [
 
 
 def build_tasks(args: argparse.Namespace) -> list[dict]:
+    if args.mode == "matrix" and args.matrix_set == "profiles":
+        tasks: list[dict] = []
+        for prof in ("minimal", "boss_hunter", "completionist"):
+            for idx in range(args.seeds):
+                s = args.seed + idx
+                tasks.append(
+                    {
+                        "label": f"{prof} (seed {s})",
+                        "leader": "knight",
+                        "build": "healer_heavy",
+                        "profile": prof,
+                        "seed": s,
+                        "seeds": 1,
+                    }
+                )
+        return tasks
+
     if args.mode == "matrix":
         configs: list[tuple[str, str]] = []
         if args.matrix_set in ("all", "balanced"):
@@ -110,6 +127,7 @@ def run_worker(
             "--mode=balance",
             f"--leader={task['leader']}",
             f"--build={task['build']}",
+            f"--profile={task.get('profile', args.profile)}",
             f"--seeds={task['seeds']}",
             f"--seed={task['seed']}",
             f"--max_depth={args.max_depth}",
@@ -163,7 +181,10 @@ def run_worker(
 def aggregate_by_build(runs: list[dict]) -> list[dict]:
     groups: dict[str, list[dict]] = {}
     for r in runs:
+        prof = str(r.get("profile", "completionist"))
         key = f"{r['leader']} | {r['build']}"
+        if prof != "completionist":
+            key = f"{key} ({prof})"
         groups.setdefault(key, []).append(r)
 
     results: list[dict] = []
@@ -468,6 +489,51 @@ def print_class_table(classes: list[dict], title: str) -> None:
         )
 
 
+def _fmt_mmss(seconds: float) -> str:
+    total = max(0, int(seconds))
+    return f"{total // 60:02d}:{total % 60:02d}"
+
+
+def aggregate_by_profile(runs: list[dict]) -> list[dict]:
+    groups: dict[str, list[dict]] = {}
+    for r in runs:
+        prof = str(r.get("profile", "completionist"))
+        groups.setdefault(prof, []).append(r)
+
+    order = [p for p in ("minimal", "boss_hunter", "completionist") if p in groups]
+    for p in groups:
+        if p not in order:
+            order.append(p)
+
+    results: list[dict] = []
+    for prof in order:
+        arr = groups[prof]
+        win_runs = [r for r in arr if r.get("won")]
+        times = sorted(float(r.get("run_clock_sec", r.get("duration_sec", 0.0))) for r in win_runs)
+        wins = len(times)
+        med = 0.0
+        if wins > 0:
+            mid = wins // 2
+            med = times[mid] if wins % 2 == 1 else (times[mid - 1] + times[mid]) * 0.5
+        results.append(
+            {
+                "profile": prof,
+                "runs": len(arr),
+                "wins": wins,
+                "min_sec": times[0] if wins > 0 else 0.0,
+                "med_sec": med,
+                "avg_sec": (sum(times) / float(wins)) if wins > 0 else 0.0,
+                "max_sec": times[-1] if wins > 0 else 0.0,
+                "avg_bosses": (sum(float(r.get("bosses_defeated", 0)) for r in win_runs) / float(wins)) if wins > 0 else 0.0,
+                "avg_rescued": (sum(float(r.get("escapees_rescued", 0)) for r in win_runs) / float(wins)) if wins > 0 else 0.0,
+                "avg_total_escapees": (sum(float(r.get("total_escapees", 0)) for r in win_runs) / float(wins)) if wins > 0 else 0.0,
+                "avg_explored_pct": (sum(float(r.get("explored_pct", 0)) for r in win_runs) / float(wins)) if wins > 0 else 0.0,
+                "avg_score": (sum(float(r.get("score", 0)) for r in win_runs) / float(wins)) if wins > 0 else 0.0,
+            }
+        )
+    return results
+
+
 def print_report(report: dict, title: str) -> None:
     print(f"\n================ {title} ================")
     print(f"Runs Completed: {report['run_count']}")
@@ -483,6 +549,22 @@ def print_report(report: dict, title: str) -> None:
         f"Exploration: 100% Explored={ex['full_explore']}/{ex['total']}"
         f"  All Rooms={ex['full_rooms']}/{ex['total']}  All Rescued={ex['full_rescues']}/{ex['total']}"
     )
+
+    if report.get("profiles"):
+        print("\nESCAPE CLEAR TIMES BY PROFILE:")
+        print(f"  {'Profile':<15s}  Wins     Min       Med       Avg       Max      Boss  Rescued  Expl%  AvgScore")
+        for p in report["profiles"]:
+            wins = p["wins"]
+            win_str = f"{wins}/{p['runs']}"
+            min_s = _fmt_mmss(p["min_sec"]) if wins > 0 else "-"
+            med_s = _fmt_mmss(p["med_sec"]) if wins > 0 else "-"
+            avg_s = _fmt_mmss(p["avg_sec"]) if wins > 0 else "-"
+            max_s = _fmt_mmss(p["max_sec"]) if wins > 0 else "-"
+            resc = f"{p['avg_rescued']:4.1f}/{p['avg_total_escapees']:<2.0f}"
+            print(
+                f"  {p['profile']:<15s}  {win_str:<5s}  {min_s:<8s}  {med_s:<8s}  {avg_s:<8s}  {max_s:<8s}"
+                f"  {p['avg_bosses']:4.1f}  {resc:<7s}  {p['avg_explored_pct']:4.0f}%  {p['avg_score']:8.0f}"
+            )
 
     print("\nBUILD LEADERBOARD:")
     print(f"  {'Leader | Build':<30s}  Runs   Win%  AvgDepth  Doors  Cleared  Expl%  Rescued  AvgTime  Squad  UnitDPS  Deaths  FLim")
@@ -549,9 +631,10 @@ def print_report(report: dict, title: str) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Parallel headless Autoplay runner")
     parser.add_argument("--mode", choices=["balance", "matrix"], required=True)
-    parser.add_argument("--matrix-set", choices=["all", "balanced", "mono", "comps"], default="all")
+    parser.add_argument("--matrix-set", choices=["all", "balanced", "mono", "comps", "profiles"], default="all")
     parser.add_argument("--leader", default="knight")
     parser.add_argument("--build", default="balanced")
+    parser.add_argument("--profile", default="completionist")
     parser.add_argument("--seeds", type=int, default=5)
     parser.add_argument("--seed", type=int, default=12345)
     parser.add_argument("--max-depth", type=int, default=15)
@@ -634,6 +717,7 @@ def main() -> int:
         "run_count": len(all_runs),
         "runs": all_runs,
         "builds": aggregate_by_build(all_runs),
+        "profiles": aggregate_by_profile(all_runs),
         "reasons": aggregate_reasons(all_runs),
         "death_causes": aggregate_death_causes(all_runs),
         "door_funnel": aggregate_door_funnel(all_runs),

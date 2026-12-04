@@ -18,8 +18,14 @@ const SPIKE_AVOID_RADIUS_CELLS: int = 1
 const EARLY_RECRUIT_TARGET_SQUAD: int = 6
 const MAP_OPEN_DURATION: float = 4.0
 const MAP_CLOSED_DURATION: float = 6.0
+const PROFILE_COMPLETIONIST: String = "completionist"
+const PROFILE_BOSS_HUNTER: String = "boss_hunter"
+const PROFILE_MINIMAL: String = "minimal"
+const MINIMAL_SQUAD_TARGET: int = 18
+const EXIT_AVOID_RADIUS_SQ: float = 42.0 * 42.0
 
 var build_policy: String = "balanced"
+var strategy_profile: String = PROFILE_COMPLETIONIST
 var target_max_depth: int = WorldPlan.MAX_DEPTH
 var rush_deep: bool = false
 var max_depth_reached: int = 0
@@ -50,8 +56,15 @@ var _strafe_timer: float = 0.0
 var _map_toggle_timer: float = MAP_CLOSED_DURATION
 
 
-func setup(map: Map, policy: String, max_depth: int, rush_deep_mode: bool = false) -> void:
+func setup(
+	map: Map,
+	policy: String,
+	max_depth: int,
+	rush_deep_mode: bool = false,
+	profile: String = PROFILE_COMPLETIONIST,
+) -> void:
 	build_policy = policy
+	strategy_profile = profile
 	recruiter.build_policy = policy
 	target_max_depth = max_depth
 	rush_deep = rush_deep_mode
@@ -107,11 +120,16 @@ func update(game: Game, map: Map, delta: float) -> void:
 
 	tactics.update(game, leader, delta)
 	_update_room_progress(game, map, leader, delta)
-	var in_special_room: bool = not _is_rushing_gates(map) and AutoplaySpecialRooms.is_in_active_special_room(map, leader)
+	var skip_cursed: bool = _should_skip_cursed_events()
+	var in_special_room: bool = not _is_fast_pass_through(map) and AutoplaySpecialRooms.is_in_active_special_room(map, leader, skip_cursed)
 	var in_closing_spikes: bool = in_special_room and AutoplaySpecialRooms.is_in_closing_spikes_room(map, leader)
 	var move_dir: Vector2 = (
 		AutoplaySpecialRooms.decide_move(self, game, map, leader, delta) if in_special_room else _decide_move_direction(game, map, leader, delta)
 	)
+	if not _is_exit_goal_ready(game, map) and _last_known_room == map.plan.escape_exit_room and map.plan.escape_exit_room != Rect2i():
+		var exit_pos: Vector2 = _get_exit_approach_pos(map)
+		if leader.global_position.distance_squared_to(exit_pos) <= EXIT_AVOID_RADIUS_SQ:
+			move_dir = (move_dir + Vector2.DOWN * 1.5).normalized()
 	if in_closing_spikes:
 		_stuck_timer = 0.0
 		_sidestep_timer = 0.0
@@ -177,9 +195,10 @@ func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> 
 			max_depth_reached = depth
 
 	var stats: RunStats = game._run_tracker.stats
-	if stats.total_escapees > 0 and stats.escapees_rescued >= stats.total_escapees and _are_all_bosses_cleared(map):
-		has_won = true
-		return
+	if map.plan.escape_exit_room == Rect2i():
+		if stats.total_escapees > 0 and stats.escapees_rescued >= stats.total_escapees and _are_all_bosses_cleared(map):
+			has_won = true
+			return
 
 	var cleared_now: int = 0
 	for room: Rect2i in game._room_remaining_enemies:
@@ -187,7 +206,16 @@ func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> 
 			cleared_now += 1
 	rooms_cleared_count = cleared_now
 
-	if not _is_rushing_gates(map) and not _is_room_done(game, _last_known_room) and _goal_room != _last_known_room:
+	if _is_exit_goal_ready(game, map):
+		if _goal_room != map.plan.escape_exit_room:
+			_goal_room = map.plan.escape_exit_room
+			_room_path = _find_room_chain(map, _last_known_room, _goal_room)
+			_room_stall_timer = 0.0
+			_stall_room = _last_known_room
+			_min_room_remaining = 999999
+		return
+
+	if not _is_fast_pass_through(map) and not _is_room_done(game, _last_known_room) and _goal_room != _last_known_room:
 		_goal_room = _last_known_room
 		_room_path = [_goal_room]
 		_room_stall_timer = 0.0
@@ -239,6 +267,9 @@ func _handle_room_stall(game: Game, map: Map, leader: Hero) -> void:
 		if hop == map.hero_room or hop_rem <= 0:
 			leader.global_position = map.clamp_to_walkable(map.map_to_local(hop.get_center()))
 			return
+	if _is_exit_goal_ready(game, map) and _last_known_room == map.plan.escape_exit_room:
+		leader.global_position = map.clamp_to_walkable(_get_exit_approach_pos(map))
+		return
 	if is_prog or has_escapees or has_boss:
 		if _last_known_room == _goal_room:
 			var obj_pos: Vector2 = _get_gate_objective_pos(game, map)
@@ -257,7 +288,7 @@ func _assign_next_goal(game: Game, map: Map, leader: Hero) -> void:
 	var chain: Array[Rect2i] = _find_room_chain(map, _last_known_room, dest_room)
 	var next_target: Rect2i = dest_room
 	var target_idx: int = chain.size() - 1
-	if not _is_rushing_gates(map):
+	if not _is_fast_pass_through(map) and not _is_exit_goal_ready(game, map):
 		for i: int in range(chain.size()):
 			if not _is_room_done(game, chain[i]):
 				next_target = chain[i]
@@ -289,17 +320,43 @@ func _is_progression_room(game: Game, room: Rect2i) -> bool:
 func _is_room_done(game: Game, room: Rect2i) -> bool:
 	if room == Rect2i():
 		return true
+	if room == game._map.plan.escape_exit_room and _is_exit_goal_ready(game, game._map):
+		return false
 	if _is_progression_room(game, room):
 		return false
-	if _skipped_rooms.has(room):
+	if _skipped_rooms.has(room) or strategy_profile == PROFILE_MINIMAL:
 		return true
-	var has_event: bool = (
-		AutoplaySpecialRooms.is_active_special_room(game._map, room) or game._event_director.get_unclaimed_chest_in_room(room) != null
-	)
-	if has_event or (not _is_rushing_gates(game._map) and _has_remaining_escapees(game, room)):
+	var skip_cursed: bool = _should_skip_cursed_events()
+	var has_event: bool = AutoplaySpecialRooms.is_active_special_room(game._map, room, skip_cursed)
+	if not skip_cursed:
+		has_event = has_event or game._event_director.get_unclaimed_chest_in_room(room) != null
+	if has_event or (not _is_fast_pass_through(game._map) and _has_remaining_escapees(game, room)):
 		return false
 	var cleared: bool = room == game._map.hero_room or (game._room_remaining_enemies.has(room) and game._room_remaining_enemies[room] <= 0)
-	return _is_rushing_gates(game._map) or cleared
+	return _is_fast_pass_through(game._map) or cleared
+
+
+static func _get_exit_approach_pos(map: Map) -> Vector2:
+	return map.map_to_local(map.plan.escape_exit_door_cell) + Vector2(8.0, 12.0)
+
+
+func _should_skip_cursed_events() -> bool:
+	return strategy_profile == PROFILE_MINIMAL or strategy_profile == PROFILE_BOSS_HUNTER
+
+
+func _is_fast_pass_through(map: Map) -> bool:
+	return _is_rushing_gates(map) or strategy_profile == PROFILE_MINIMAL
+
+
+func _is_exit_goal_ready(game: Game, map: Map) -> bool:
+	if map.plan.escape_exit_room == Rect2i() or _get_active_sector_gate(map) != null:
+		return false
+	if strategy_profile == PROFILE_MINIMAL:
+		return true
+	if strategy_profile == PROFILE_BOSS_HUNTER:
+		return _are_all_bosses_cleared(map)
+	var stats: RunStats = game._run_tracker.stats
+	return stats.total_escapees > 0 and stats.escapees_rescued >= stats.total_escapees and _are_all_bosses_cleared(map)
 
 
 func _get_active_sector_gate(map: Map) -> SectorGatePlanner.SectorGate:
@@ -356,6 +413,12 @@ func _has_recruit_in_room(game: Game, room: Rect2i) -> bool:
 
 
 func _pick_next_goal_room(game: Game, map: Map, leader: Hero) -> Rect2i:
+	if _is_exit_goal_ready(game, map):
+		return map.plan.escape_exit_room
+	if strategy_profile == PROFILE_MINIMAL:
+		return _pick_minimal_goal_room(game, map)
+	if strategy_profile == PROFILE_BOSS_HUNTER:
+		return _pick_boss_hunter_goal_room(game, map, leader)
 	if _last_known_room != Rect2i() and not _is_room_done(game, _last_known_room):
 		if not _is_rushing_gates(map) or _is_progression_room(game, _last_known_room):
 			return _last_known_room
@@ -389,6 +452,8 @@ func _pick_next_goal_room(game: Game, map: Map, leader: Hero) -> Rect2i:
 				score = 10000.0 - dist * 0.20
 			else:
 				score = 16000.0 - float(depth) * 180.0 - dist * 0.20
+			if room == map.plan.escape_exit_room:
+				score -= 5000.0
 
 		if score > best_score:
 			best_score = score
@@ -397,6 +462,37 @@ func _pick_next_goal_room(game: Game, map: Map, leader: Hero) -> Rect2i:
 	if best_room != Rect2i():
 		return best_room
 	return _pick_fallback_room(map, leader, _last_known_room)
+
+
+func _pick_minimal_goal_room(game: Game, map: Map) -> Rect2i:
+	var active_gate: SectorGatePlanner.SectorGate = _get_active_sector_gate(map)
+	if active_gate != null:
+		return active_gate.gate_room if game._collected_keys.has(active_gate.color) else active_gate.key_room
+	return map.plan.escape_exit_room if map.plan.escape_exit_room != Rect2i() else map.hero_room
+
+
+func _pick_boss_hunter_goal_room(game: Game, map: Map, leader: Hero) -> Rect2i:
+	if _has_remaining_escapees(game, map.hero_room):
+		return map.hero_room
+	var active_gate: SectorGatePlanner.SectorGate = _get_active_sector_gate(map)
+	if active_gate != null and not game._collected_keys.has(active_gate.color):
+		return active_gate.key_room
+
+	var max_sector: int = _get_max_allowed_sector(map)
+	var best_boss_room: Rect2i = Rect2i()
+	var best_boss_dist: float = INF
+	for enc: BossEncounter in map.plan.boss_encounters.values():
+		if enc.is_cleared or enc.wing_index > max_sector or _is_room_locked(map, enc.room):
+			continue
+		var d: float = leader.global_position.distance_squared_to(map.map_to_local(enc.room.get_center()))
+		if d < best_boss_dist:
+			best_boss_dist = d
+			best_boss_room = enc.room
+	if best_boss_room != Rect2i():
+		return best_boss_room
+	if active_gate != null:
+		return active_gate.gate_room
+	return map.plan.escape_exit_room if map.plan.escape_exit_room != Rect2i() else map.hero_room
 
 
 func _pick_fallback_room(map: Map, leader: Hero, current_room: Rect2i) -> Rect2i:
@@ -451,14 +547,25 @@ func _find_room_chain(map: Map, start_room: Rect2i, target_room: Rect2i) -> Arra
 
 
 func _decide_move_direction(game: Game, map: Map, leader: Hero, delta: float) -> Vector2:
-	var rushing: bool = _is_rushing_gates(map)
+	var steer_dest: Vector2 = Vector2.ZERO
+	if _is_exit_goal_ready(game, map):
+		steer_dest = _get_exit_approach_pos(map) if _last_known_room == map.plan.escape_exit_room else _get_exploration_destination(map, leader)
+
+	var fast_pass: bool = _is_fast_pass_through(map)
 	# Heal-up waits only happen once the fight is over; retreating from fast packs just prolongs it.
 	var safe_to_wait: bool = not AutoplayTactics.has_threat_within(game, leader, AutoplayTactics.REGROUP_SAFE_DIST)
-	if not rushing and tactics.is_regrouping() and safe_to_wait:
+	if steer_dest == Vector2.ZERO and not fast_pass and tactics.is_regrouping() and safe_to_wait:
 		return tactics.compute_regroup_move(self, game, map, leader, Rect2i(), delta)
-	var steer_dest: Vector2 = Vector2.ZERO
-	var nearby_recruit: Unknown = _find_nearest_recruit(game, map, leader) if (not rushing or game._squad.size() < 15) else null
-	if nearby_recruit != null:
+	var recruit_cap: int = MINIMAL_SQUAD_TARGET if strategy_profile == PROFILE_MINIMAL else 15
+	var nearby_recruit: Unknown = (
+		_find_nearest_recruit(game, map, leader) if (steer_dest == Vector2.ZERO and (not fast_pass or game._squad.size() < recruit_cap)) else null
+	)
+	if steer_dest != Vector2.ZERO:
+		pass
+	elif (
+		nearby_recruit != null
+		and (strategy_profile != PROFILE_MINIMAL or _last_known_room.has_point(map.local_to_map(nearby_recruit.global_position)))
+	):
 		steer_dest = nearby_recruit.global_position
 	else:
 		var nearby_key: KeyPickup = _find_nearest_key(game, map, leader)
@@ -466,13 +573,13 @@ func _decide_move_direction(game: Game, map: Map, leader: Hero, delta: float) ->
 			steer_dest = nearby_key.global_position
 		else:
 			steer_dest = _find_nearest_potion(game, map, leader, true)
-			if steer_dest == Vector2.ZERO:
+			if steer_dest == Vector2.ZERO and not _should_skip_cursed_events():
 				steer_dest = AutoplaySpecialRooms.find_ready_chest_in_room(game, _last_known_room)
 
 	if steer_dest != Vector2.ZERO:
 		return _steer_toward(map, leader, steer_dest, delta)
 
-	if not rushing:
+	if not fast_pass:
 		var combat_target: Enemy = _find_priority_enemy(game, map, leader)
 		if combat_target != null:
 			return tactics.compute_room_combat_move(self, game, map, leader, combat_target, delta)
@@ -485,7 +592,7 @@ func _decide_move_direction(game: Game, map: Map, leader: Hero, delta: float) ->
 	if steer_dest != Vector2.ZERO:
 		return _steer_toward(map, leader, steer_dest, delta)
 
-	if rushing:
+	if fast_pass:
 		var fallback_target: Enemy = _find_priority_enemy(game, map, leader)
 		if fallback_target != null:
 			return _compute_combat_move(game, map, leader, fallback_target, delta)

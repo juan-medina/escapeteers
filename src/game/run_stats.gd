@@ -35,6 +35,7 @@ var mvp_class_id: StringName = &""
 var mvp_damage: float = 0.0
 var bosses_defeated: int = 0
 var defeated_boss_ids: Array[StringName] = []
+var escaped: bool = false
 
 
 func reset(p_total_escapees: int, p_total_rooms: int, p_leader_id: StringName) -> void:
@@ -56,6 +57,7 @@ func reset(p_total_escapees: int, p_total_rooms: int, p_leader_id: StringName) -
 	mvp_damage = 0.0
 	bosses_defeated = 0
 	defeated_boss_ids.clear()
+	escaped = false
 
 
 func record_rescue() -> void:
@@ -84,6 +86,12 @@ func record_boss_defeated(boss_id: StringName) -> void:
 	bosses_defeated += 1
 	if boss_id != &"" and not defeated_boss_ids.has(boss_id):
 		defeated_boss_ids.append(boss_id)
+
+
+func get_rescue_percent() -> int:
+	if total_escapees <= 0:
+		return 0
+	return clampi(roundi(float(escapees_rescued) / float(total_escapees) * 100.0), 0, 100)
 
 
 func finalize_snapshot(

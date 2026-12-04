@@ -216,6 +216,15 @@ func _on_warp_boss_lair_pressed() -> void:
 	_close()
 
 
+func _on_warp_escape_exit_pressed() -> void:
+	var exit_room: Rect2i = _game._map.plan.escape_exit_room
+	if exit_room == Rect2i():
+		_game._hud.show_event_toast(&"No Escape Chamber in this dungeon", Color(1.0, 0.45, 0.45, 1.0))
+		return
+	_warp_squad_to_room(exit_room)
+	_close()
+
+
 func _warp_to_event_type(event_type: WorldPlan.RoomEventType, label_name: StringName) -> void:
 	var candidates: Array[Rect2i] = _collect_event_rooms(event_type)
 	if candidates.is_empty():
@@ -457,6 +466,11 @@ func _on_clear_room_pressed() -> void:
 		if is_instance_valid(enemy) and not enemy.is_dead and enemy.home_room == room:
 			enemy.is_damage_immune = false
 			enemy.take_damage(999999.0, false)
+	for i: int in range(_game._pending_spawns.size() - 1, -1, -1):
+		if _game._pending_spawns[i].room == room:
+			var req: Game.PendingSpawn = _game._pending_spawns[i]
+			_game._pending_spawns.remove_at(i)
+			_game._patrol_manager.record_despawned(req.room, req.is_patrol)
 	_close()
 
 

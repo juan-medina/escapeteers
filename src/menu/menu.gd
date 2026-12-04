@@ -59,6 +59,7 @@ func _ready() -> void:
 		_show_first(_eula_screen)
 	else:
 		_show_first(_get_start_panel())
+		Audio.play_music(false)
 
 
 func _process(delta: float) -> void:

@@ -10,22 +10,29 @@ const SCORE_ROW_SCENE: PackedScene = preload("res://game_over_dialog/score_card_
 const CLASS_ROW_SCENE: PackedScene = preload("res://game_over_dialog/class_breakdown_row.tscn")
 const GOLD_COLOR: Color = Color(1.0, 0.85, 0.40, 1.0)
 const MUTED_COLOR: Color = Color(0.70, 0.75, 0.84, 1.0)
+const DEFAULT_VALUE_COLOR: Color = Color(1.0, 1.0, 1.0, 1.0)
 
 var _score_row_pool: Array[ScoreCardRow] = []
 var _class_row_pool: Array[ClassBreakdownRow] = []
 
+@onready var _title_label: Label = $VBox/Header/Title
+@onready var _body_label: Label = $VBox/Header/Body
 @onready var _score_rows_container: VBoxContainer = $VBox/Content/ScoreColumn/ScoreRows
 @onready var _total_value: Label = $VBox/Content/ScoreColumn/TotalRow/TotalValue
+@onready var _rank_value: Label = $VBox/Content/ScoreColumn/RankRow/RankValue
+@onready var _best_label: Label = $VBox/Content/ScoreColumn/BestRow/Label
 @onready var _best_value: Label = $VBox/Content/ScoreColumn/BestRow/BestValue
 @onready var _time_value: Label = $VBox/Content/ScoreColumn/TimeRow/Value
 @onready var _rooms_value: Label = $VBox/Content/ScoreColumn/RoomsRow/Value
 @onready var _escapees_value: Label = $VBox/Content/ScoreColumn/EscapeesRow/Value
+@onready var _bosses_value: Label = $VBox/Content/ScoreColumn/BossesRow/Value
 @onready var _trap_value: Label = $VBox/Content/ScoreColumn/TrapRow/Value
 @onready var _mvp_value: Label = $VBox/Content/ScoreColumn/MvpRow/Value
 @onready var _class_rows_container: VBoxContainer = $VBox/Content/BreakdownColumn/ClassRows
 @onready var _leader_label: RichTextLabel = $VBox/Content/BreakdownColumn/LeaderLabel
 @onready var _living_label: RichTextLabel = $VBox/Content/BreakdownColumn/LivingLabel
 @onready var _fallen_label: RichTextLabel = $VBox/Content/BreakdownColumn/FallenLabel
+@onready var _retry_button: Button = $VBox/Buttons/Retry
 @onready var _codex_badge: Control = $VBox/Buttons/Codex/UnreadBadge
 
 
@@ -41,6 +48,20 @@ func _notification(what: int) -> void:
 
 
 func populate(stats: RunStats, score: RunScore) -> void:
+	if stats.escaped:
+		_title_label.text = &"Escaped!"
+		_title_label.add_theme_color_override(&"font_color", GOLD_COLOR)
+		if stats.bosses_defeated >= BossEncounter.WING_COUNT:
+			_body_label.text = &"All four bosses defeated - you conquered the dungeon!"
+		else:
+			_body_label.text = &"Your fellowship broke free from the dungeon!"
+		_retry_button.text = &"Play Again"
+	else:
+		_title_label.text = &"Game Over"
+		_title_label.remove_theme_color_override(&"font_color")
+		_body_label.text = &"Your leader has fallen."
+		_retry_button.text = &"Retry"
+
 	for i: int in range(score.lines.size()):
 		var row: ScoreCardRow
 		if i < _score_row_pool.size():
@@ -56,16 +77,25 @@ func populate(stats: RunStats, score: RunScore) -> void:
 		_score_row_pool[i].visible = false
 
 	_total_value.text = &"%d" % score.total_score
-	if score.is_new_best:
-		_best_value.text = &"%d  NEW!" % score.best_score
-		_best_value.add_theme_color_override(&"font_color", GOLD_COLOR)
-	else:
-		_best_value.text = &"%d" % score.best_score
-		_best_value.add_theme_color_override(&"font_color", MUTED_COLOR)
+	_rank_value.text = score.arcade_rank
+	_rank_value.add_theme_color_override(&"font_color", RunScore.get_rank_color(score.arcade_rank))
 
-	_time_value.text = RunStats.format_duration(stats.elapsed_time)
+	if stats.escaped:
+		_best_label.text = &"BEST ESCAPE"
+		_apply_record_value(_best_value, &"%d" % score.best_escape_score, score.is_new_best_escape, MUTED_COLOR)
+	else:
+		_best_label.text = &"BEST SCORE"
+		_apply_record_value(_best_value, &"%d" % score.best_score, score.is_new_best, MUTED_COLOR)
+
+	_apply_record_value(_time_value, RunStats.format_duration(stats.elapsed_time), score.is_new_fastest_escape, DEFAULT_VALUE_COLOR)
 	_rooms_value.text = &"%d / %d (%d%%)" % [stats.rooms_discovered, stats.total_rooms, stats.explored_percent]
-	_escapees_value.text = &"%d / %d" % [stats.escapees_rescued, stats.total_escapees]
+
+	var esc_text: String = &"%d / %d (%d%%)" % [stats.escapees_rescued, stats.total_escapees, stats.get_rescue_percent()]
+	_apply_record_value(_escapees_value, esc_text, score.is_new_highest_rescue, DEFAULT_VALUE_COLOR)
+
+	var bosses_text: String = &"%d / %d" % [stats.bosses_defeated, BossEncounter.WING_COUNT]
+	_apply_record_value(_bosses_value, bosses_text, score.is_new_best_bosses, DEFAULT_VALUE_COLOR)
+
 	_trap_value.text = DamageMeter.format_compact(stats.trap_damage_taken)
 
 	var mvp_data: HeroData = HeroData.get_hero(stats.mvp_class_id) if not stats.mvp_class_id.is_empty() else null
@@ -94,24 +124,36 @@ func populate(stats: RunStats, score: RunScore) -> void:
 	_populate_roll_call(stats)
 
 
+static func _apply_record_value(label: Label, base_text: String, is_new: bool, default_color: Color) -> void:
+	if is_new:
+		label.text = &"%s  NEW!" % base_text
+		label.add_theme_color_override(&"font_color", GOLD_COLOR)
+	else:
+		label.text = base_text
+		label.add_theme_color_override(&"font_color", default_color)
+
+
 func _populate_roll_call(stats: RunStats) -> void:
 	var leader_data: HeroData = HeroData.get_hero(stats.leader_class_id)
+	var leader_status: String = "[color=#7be39b](Escaped)[/color]" if stats.escaped else "[color=#e06c75](Fallen)[/color]"
 	if leader_data != null:
 		_leader_label.text = (
-			"[color=#9aa4b6]Leader:[/color] [color=#%s]%s Lv.%d[/color] [color=#e06c75](Fallen)[/color]"
+			"[color=#9aa4b6]Leader:[/color] [color=#%s]%s Lv.%d[/color] %s"
 			% [
 				leader_data.color.to_html(false),
 				leader_data.name,
 				stats.leader_level,
+				leader_status,
 			]
 		)
 	else:
-		_leader_label.text = "[color=#9aa4b6]Leader:[/color] Fallen"
+		_leader_label.text = "[color=#9aa4b6]Leader:[/color] %s" % ("Escaped" if stats.escaped else "Fallen")
 
 	var living_total: int = 0
 	for count: int in stats.living_counts.values():
 		living_total += count
-	_living_label.text = "[color=#9aa4b6]Living (%d):[/color] %s" % [living_total, _format_class_counts(stats.living_counts)]
+	var living_prefix: String = "Survivors" if stats.escaped else "Living"
+	_living_label.text = "[color=#9aa4b6]%s (%d):[/color] %s" % [living_prefix, living_total, _format_class_counts(stats.living_counts)]
 	_fallen_label.text = (
 		"[color=#9aa4b6]Fallen (%d):[/color] %s"
 		% [

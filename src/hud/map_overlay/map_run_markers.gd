@@ -40,6 +40,12 @@ const ESCAPEE_LABEL_OFFSET: Vector2 = Vector2(-10.0, -16.0)
 var _summary_label: Label = null
 var _escapee_container: Node2D = null
 var _tombstone_container: Node2D = null
+var _exit_marker: Polygon2D = null
+var _hud_exit_indicator: Node2D = null
+var _hud_exit_arrow: Node2D = null
+var _has_exit: bool = false
+var _exit_cell: Vector2i = Vector2i.ZERO
+var _exit_world_pos: Vector2 = Vector2.ZERO
 var _room_escapee_counts: Dictionary[Rect2i, int] = {}
 var _escapee_markers_by_room: Dictionary[Rect2i, EscapeeMarkerEntry] = {}
 var _escapee_label_pool: Array[Label] = []
@@ -58,13 +64,24 @@ var _completed_rooms: Dictionary[Rect2i, bool] = {}
 var _chunk_to_rooms: Dictionary[Vector2i, Array] = {}
 
 
-func bind_ui(summary_label: Label, escapee_container: Node2D, tombstone_container: Node2D) -> void:
+func bind_ui(summary_label: Label, escapee_container: Node2D, tombstone_container: Node2D, exit_marker: Polygon2D = null) -> void:
 	_summary_label = summary_label
 	_escapee_container = escapee_container
 	_tombstone_container = tombstone_container
+	_exit_marker = exit_marker
+
+
+func set_hud_exit_indicator(indicator: Node2D, arrow: Node2D) -> void:
+	_hud_exit_indicator = indicator
+	_hud_exit_arrow = arrow
 
 
 func reset() -> void:
+	if _exit_marker != null:
+		_exit_marker.visible = false
+	_has_exit = false
+	if _hud_exit_indicator != null:
+		_hud_exit_indicator.visible = false
 	_room_escapee_counts.clear()
 	_escapee_markers_by_room.clear()
 	_next_escapee_pool_idx = 0
@@ -121,6 +138,13 @@ func setup_exploration(plan: WorldPlan, floor_chunks: Dictionary[Vector2i, Packe
 				_chunk_to_rooms[coord] = []
 			var room_list: Array = _chunk_to_rooms[coord]
 			room_list.append(room)
+
+	if plan.escape_exit_room.size != Vector2i.ZERO and _exit_marker != null:
+		_has_exit = true
+		_exit_cell = plan.escape_exit_cell
+		_exit_world_pos = (Vector2(plan.escape_exit_cell) + Vector2(0.5, 0.5)) * TILE_SIZE
+		_exit_marker.position = _exit_world_pos
+		_exit_marker.scale = Vector2.ONE
 
 	_update_summary_label()
 
@@ -282,6 +306,74 @@ func _ensure_escapee_marker(room: Rect2i, world_center: Vector2, remaining: int)
 	_escapee_markers_by_room[room] = EscapeeMarkerEntry.new(room, world_center, marker_label, remaining)
 
 
+func update_exit_state(
+	revealed_chunks: Dictionary[Vector2i, bool],
+	chunk_size_tiles: int,
+	pulse: float,
+	update_visibility: bool,
+) -> void:
+	if _exit_marker == null:
+		return
+	if update_visibility:
+		var exit_chunk: Vector2i = Vector2i(
+			floori(float(_exit_cell.x) / float(chunk_size_tiles)), floori(float(_exit_cell.y) / float(chunk_size_tiles))
+		)
+		_exit_marker.visible = _has_exit and revealed_chunks.has(exit_chunk)
+	if _exit_marker.visible:
+		_exit_marker.scale = Vector2.ONE * lerpf(0.92, 1.18, pulse)
+
+
+static func update_hud_indicator(
+	is_active: bool,
+	world_pos: Vector2,
+	indicator: Node2D,
+	arrow: Node2D,
+	target: Hero,
+	map_visible: bool,
+	vp_size: Vector2,
+	on_screen_rect: Rect2,
+	min_bound: Vector2,
+	max_bound: Vector2,
+) -> void:
+	if map_visible or not is_active or not is_instance_valid(target):
+		indicator.visible = false
+		return
+	var screen_pos: Vector2 = (vp_size * 0.5) + (world_pos - target.global_position)
+	if on_screen_rect.has_point(screen_pos):
+		indicator.visible = false
+		return
+	var clamped_pos: Vector2 = screen_pos.clamp(min_bound, max_bound)
+	indicator.position = clamped_pos.round()
+	indicator.visible = true
+	arrow.rotation = (screen_pos - clamped_pos).angle()
+
+
+func update_hud_exit_indicator(
+	target: Hero,
+	map_visible: bool,
+	vp_size: Vector2,
+	on_screen_rect: Rect2,
+	min_bound: Vector2,
+	max_bound: Vector2,
+	pulse: float,
+) -> void:
+	if _hud_exit_indicator == null or _hud_exit_arrow == null or _exit_marker == null:
+		return
+	update_hud_indicator(
+		_exit_marker.visible,
+		_exit_world_pos,
+		_hud_exit_indicator,
+		_hud_exit_arrow,
+		target,
+		map_visible,
+		vp_size,
+		on_screen_rect,
+		min_bound,
+		max_bound
+	)
+	_hud_exit_indicator.scale = (Vector2.ONE * lerpf(1.0, 1.15, pulse)) if _hud_exit_indicator.visible else Vector2.ONE
+
+
 static func _format_escapee_marker(remaining: int) -> String:
 	return "?" if remaining <= 1 else ("?x%d" % remaining)
 
@@ -308,9 +400,11 @@ static func is_active_event_room(plan: WorldPlan, room: Rect2i) -> bool:
 	return active
 
 
-static func format_room_label(depth: int, active_event: bool, is_boss: bool) -> String:
+static func format_room_label(depth: int, active_event: bool, is_boss: bool, is_exit: bool = false) -> String:
 	if depth <= 0:
 		return "Start"
+	if is_exit:
+		return "EXIT"
 	if is_boss and active_event:
 		return "BOSS Lv.%d" % depth
 	if active_event:
@@ -319,13 +413,20 @@ static func format_room_label(depth: int, active_event: bool, is_boss: bool) -> 
 
 
 func _update_summary_label() -> void:
+	var tier: RunScore.SpeedTier = RunScore.get_speed_tier(_summary_elapsed_secs)
+	var tier_suffix: String = ""
+	if tier != RunScore.SpeedTier.NONE:
+		var tier_name: String = RunScore.get_speed_tier_name(tier)
+		var cutoff: String = RunStats.format_duration(RunScore.get_speed_tier_cutoff(tier))
+		tier_suffix = "  [%s < %s]" % [tier_name, cutoff]
 	_summary_label.text = (
-		&"Escapees: %d / %d  |  Fallen: %d  |  Explored: %d%%  |  %s"
+		&"Escapees: %d / %d  |  Fallen: %d  |  Explored: %d%%  |  %s%s"
 		% [
 			_summary_rescued,
 			_summary_total,
 			_summary_fallen,
 			_summary_explored_pct,
 			RunStats.format_duration(_summary_elapsed_secs),
+			tier_suffix,
 		]
 	)

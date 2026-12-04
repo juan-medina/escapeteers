@@ -99,6 +99,9 @@ var boss_encounters: Dictionary[Rect2i, BossEncounter] = {}
 var event_spike_cell_rooms: Dictionary[Vector2i, Rect2i] = {}
 var corridor_coin_cells: Array[Vector2i] = []
 var corridor_potion_spawns: Array[Dictionary] = []
+var escape_exit_room: Rect2i = Rect2i()
+var escape_exit_door_cell: Vector2i = Vector2i.ZERO
+var escape_exit_cell: Vector2i = Vector2i.ZERO
 
 var _room_depths: Dictionary[Rect2i, int] = {}
 var _room_sectors: Dictionary[Rect2i, int] = {}
@@ -146,11 +149,9 @@ func _is_plan_valid(max_depth: int) -> bool:
 	if not SectorGatePlanner.verify_solvability(self):
 		return false
 	if max_depth >= MAX_DEPTH:
-		if rooms.size() != TARGET_TOTAL_ROOMS - 1:
+		if rooms.size() != TARGET_TOTAL_ROOMS - 1 or sector_gates.size() != 4:
 			return false
-		if sector_gates.size() != 4:
-			return false
-		if boss_encounters.size() != BossEncounter.WING_COUNT:
+		if boss_encounters.size() != BossEncounter.WING_COUNT or escape_exit_room.size == Vector2i.ZERO:
 			return false
 		if SpikePlanner.get_total_escapee_count(self) != TARGET_TOTAL_ESCAPEES:
 			return false
@@ -185,6 +186,9 @@ func _generate_once(attempt_seed: int, max_depth: int) -> void:
 	event_spike_cell_rooms.clear()
 	corridor_coin_cells.clear()
 	corridor_potion_spawns.clear()
+	escape_exit_room = Rect2i()
+	escape_exit_door_cell = Vector2i.ZERO
+	escape_exit_cell = Vector2i.ZERO
 	_room_grid.clear()
 	_room_depths.clear()
 	_room_sectors.clear()
@@ -217,6 +221,7 @@ func _generate_once(attempt_seed: int, max_depth: int) -> void:
 	RoomLayout.eliminate_narrow_gaps(self)
 	_assign_wing_tile_sets()
 	BossEncounter.plan_wing_boss_lairs(self)
+	RoomLayout.plan_escape_exit_room(self)
 	for room: Rect2i in rooms:
 		_plan_candle_posts_for_room(room)
 	SpikePlanner.plan_special_event_rooms(self)

@@ -30,6 +30,7 @@ var _seeds_count: int = 3
 var _base_seed: int = 12345
 var _leader_id: String = "knight"
 var _build_policy: String = "balanced"
+var _profile: String = AutoplayBot.PROFILE_COMPLETIONIST
 var _forced_boss_id: String = ""
 var _max_depth: int = WorldPlan.MAX_DEPTH
 var _max_frames: int = 3600
@@ -106,6 +107,7 @@ func _parse_args() -> void:
 	_base_seed = int(_get_arg(args, "seed", "12345"))
 	_leader_id = _get_arg(args, "leader", "knight")
 	_build_policy = _get_arg(args, "build", "balanced")
+	_profile = _get_arg(args, "profile", AutoplayBot.PROFILE_COMPLETIONIST).to_lower()
 	_forced_boss_id = _get_arg(args, "boss", "").to_lower()
 	_max_depth = maxi(1, int(_get_arg(args, "max_depth", str(WorldPlan.MAX_DEPTH))))
 	_out_path = _get_arg(args, "out", "")
@@ -133,7 +135,11 @@ static func _get_arg(args: Dictionary[String, String], key: String, fallback: St
 
 func _build_run_queue() -> void:
 	_run_queue.clear()
-	if _mode == "matrix":
+	if _mode == "matrix" and _matrix_set == "profiles":
+		for prof: String in [AutoplayBot.PROFILE_MINIMAL, AutoplayBot.PROFILE_BOSS_HUNTER, AutoplayBot.PROFILE_COMPLETIONIST]:
+			for i: int in range(_seeds_count):
+				_run_queue.append({&"seed": _base_seed + i, &"leader": "knight", &"build": "healer_heavy", &"profile": prof})
+	elif _mode == "matrix":
 		var configs: Array[Dictionary] = []
 		if _matrix_set == "all" or _matrix_set == "balanced":
 			for hero_id: String in MATRIX_HEROES:
@@ -214,7 +220,8 @@ func _tick_loading() -> void:
 	var leader: String = _current_run_cfg[&"leader"]
 	var build: String = _current_run_cfg[&"build"]
 
-	_bot.setup(_map, build, _max_depth, _mode == "perf" and not _full_combat)
+	var run_profile: String = _current_run_cfg.get(&"profile", _profile)
+	_bot.setup(_map, build, _max_depth, _mode == "perf" and not _full_combat, run_profile)
 	_balance.begin_run(_game, _map, run_seed, StringName(leader), build)
 
 	if _profile_enabled:
@@ -241,6 +248,11 @@ func _tick_running(delta: float) -> void:
 				var floor_hp: float = member.max_health * 0.65
 				if member.health < floor_hp:
 					member.health = floor_hp
+
+	if _game._run_tracker.has_escaped:
+		if _mode != "watch" or _game._pause_overlay.visible:
+			_finish_current_run("won")
+		return
 
 	if _game._character.is_dead or (_game._pause_overlay.visible and _game._pause_overlay._game_over_dialog.visible):
 		_finish_current_run("leader_dead")
@@ -300,15 +312,20 @@ func _finish_current_run(reason: String) -> void:
 
 	if not summary.is_empty():
 		var gate_tag: String = _bot.get_gate_progress_tag(_game, _map)
+		var fmt: String = (
+			"[Autoplay %d/%d] seed=%d %s|%s[%s] -> depth=%d cleared=%d explored=%d%% (%d/%d) "
+			+ "rescued=%d/%d boss=%d/4 squad=%d lv=%d time=%.1fs score=%d reason=%s %s"
+		)
 		print(
 			(
-				&"[Autoplay %d/%d] seed=%d %s|%s -> depth=%d cleared=%d explored=%d%% (%d/%d) rescued=%d/%d squad=%d lv=%d time=%.1fs reason=%s %s"
+				fmt
 				% [
 					_run_index,
 					_total_runs,
 					summary[&"seed"],
 					summary[&"leader"],
 					summary[&"build"],
+					summary[&"profile"],
 					summary[&"max_depth"],
 					summary[&"rooms_cleared"],
 					summary[&"explored_pct"],
@@ -316,9 +333,11 @@ func _finish_current_run(reason: String) -> void:
 					summary[&"total_rooms"],
 					summary[&"escapees_rescued"],
 					summary[&"total_escapees"],
+					summary[&"bosses_defeated"],
 					summary[&"final_squad_size"],
 					summary[&"squad_level"],
 					summary[&"duration_sec"],
+					summary[&"score"],
 					reason,
 					gate_tag,
 				]

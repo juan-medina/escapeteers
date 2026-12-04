@@ -7,23 +7,23 @@ extends RefCounted
 const BOSS_BODY_AVOID_RADIUS: float = 72.0
 
 
-static func is_active_special_room(map: Map, room: Rect2i) -> bool:
+static func is_active_special_room(map: Map, room: Rect2i, skip_cursed_events: bool = false) -> bool:
 	if room == Rect2i():
 		return false
 	var event_type: WorldPlan.RoomEventType = map.plan.room_event_types.get(room, WorldPlan.RoomEventType.NONE)
 	match event_type:
 		WorldPlan.RoomEventType.CLOSING_SPIKES:
 			var hazard: ClosingSpikeHazard = map.plan.closing_spike_hazards.get(room, null)
-			return hazard != null and not hazard.is_cleared
+			return hazard != null and not hazard.is_cleared and (not skip_cursed_events or hazard.is_triggered)
 		WorldPlan.RoomEventType.WAVE_AMBUSH:
 			var ambush: WaveAmbush = map.plan.wave_ambushes.get(room, null)
-			return ambush != null and not ambush.is_cleared
+			return ambush != null and not ambush.is_cleared and (not skip_cursed_events or ambush.is_triggered)
 		WorldPlan.RoomEventType.CURSED_OBELISKS:
 			var enc: ObeliskEncounter = map.plan.obelisk_encounters.get(room, null)
-			return enc != null and not enc.is_cleared
+			return enc != null and not enc.is_cleared and (not skip_cursed_events or enc.is_triggered)
 		WorldPlan.RoomEventType.RUNE_PLATES:
 			var rune_enc: RunePlateEncounter = map.plan.rune_encounters.get(room, null)
-			return rune_enc != null and not rune_enc.is_cleared
+			return rune_enc != null and not rune_enc.is_cleared and (not skip_cursed_events or rune_enc.is_triggered)
 		WorldPlan.RoomEventType.BOSS_LAIR:
 			var boss_enc: BossEncounter = map.plan.boss_encounters.get(room, null)
 			return boss_enc != null and not boss_enc.is_cleared
@@ -31,9 +31,9 @@ static func is_active_special_room(map: Map, room: Rect2i) -> bool:
 			return false
 
 
-static func is_in_active_special_room(map: Map, leader: Hero) -> bool:
+static func is_in_active_special_room(map: Map, leader: Hero, skip_cursed_events: bool = false) -> bool:
 	var room: Rect2i = map.plan.get_room_at(map.local_to_map(leader.global_position))
-	return is_active_special_room(map, room)
+	return is_active_special_room(map, room, skip_cursed_events)
 
 
 static func is_in_closing_spikes_room(map: Map, leader: Hero) -> bool:

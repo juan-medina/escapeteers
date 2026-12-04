@@ -685,3 +685,137 @@ static func _try_add_vertical_bridge(top_rect: Rect2i, bottom_rect: Rect2i, brid
 	var ov_x_end: int = mini(top_rect.end.x, bottom_rect.end.x)
 	if ov_x_end > ov_x_start:
 		bridges.append(Rect2i(ov_x_start, top_rect.end.y, ov_x_end - ov_x_start, gap))
+
+
+static func plan_escape_exit_room(plan: WorldPlan) -> void:
+	if plan.sector_gates.size() < 4:
+		return
+	var s4_rooms: Array[Rect2i] = []
+	for r: Rect2i in plan.rooms:
+		if plan._get_room_sector(r) == 4:
+			s4_rooms.append(r)
+	if s4_rooms.is_empty():
+		return
+
+	var entry_room: Rect2i = plan.sector_gates[3].next_room
+	var candidates: Array[Rect2i] = []
+	for r: Rect2i in s4_rooms:
+		if not plan.boss_encounters.has(r) and r != entry_room:
+			candidates.append(r)
+	if candidates.is_empty():
+		for r: Rect2i in s4_rooms:
+			if not plan.boss_encounters.has(r):
+				candidates.append(r)
+	if candidates.is_empty():
+		return
+
+	var hop_dists: Dictionary[Rect2i, int] = {}
+	if entry_room.size != Vector2i.ZERO:
+		hop_dists = SectorGatePlanner._bfs_sector_distances(plan, entry_room, s4_rooms)
+
+	var boss_center: Vector2 = Vector2.ZERO
+	var has_boss: bool = false
+	for enc: BossEncounter in plan.boss_encounters.values():
+		if enc.wing_index == 4:
+			boss_center = Vector2(enc.room.get_center())
+			has_boss = true
+			break
+
+	var best_room: Rect2i = candidates[0]
+	var best_score: int = -999999999
+	for r: Rect2i in candidates:
+		var deg: int = SectorGatePlanner._get_sector_degree(plan, r, s4_rooms)
+		var hops: int = hop_dists.get(r, 1)
+		var depth: int = plan.get_room_depth(r)
+		var shape: WorldPlan.RoomShape = plan._room_shapes.get(r, WorldPlan.RoomShape.RECTANGLE)
+		var score: int = 0
+		if _find_north_exit_door_cell(plan, r).x != -2147483648:
+			score += 4000
+		if deg <= 1:
+			score += 1200
+		if hops >= 3:
+			score += 2000
+		score += hops * 600
+		score += depth * 200
+		if shape == WorldPlan.RoomShape.RECTANGLE or shape == WorldPlan.RoomShape.CUT_CORNERS:
+			score += 300
+		if has_boss:
+			score += int(roundf(Vector2(r.get_center()).distance_to(boss_center) * 20.0))
+		if score > best_score:
+			best_score = score
+			best_room = r
+
+	plan.escape_exit_room = best_room
+	var door_cell: Vector2i = _find_north_exit_door_cell(plan, plan.escape_exit_room)
+	if door_cell.x == -2147483648:
+		door_cell = Vector2i(plan.escape_exit_room.get_center().x - 1, plan.escape_exit_room.position.y)
+
+	var clear_rect: Rect2i = Rect2i(door_cell.x - 1, door_cell.y, 4, 4)
+	if plan._room_pillars.has(plan.escape_exit_room):
+		var kept_pillars: Array[Rect2i] = []
+		for p_var: Variant in plan._room_pillars[plan.escape_exit_room]:
+			if p_var is Rect2i:
+				var p: Rect2i = p_var
+				if p.intersects(clear_rect):
+					plan._add_carve_rect(p, 4)
+					plan._all_pillars.erase(p)
+				else:
+					kept_pillars.append(p)
+		if kept_pillars.is_empty():
+			plan._room_pillars.erase(plan.escape_exit_room)
+		else:
+			plan._room_pillars[plan.escape_exit_room] = kept_pillars
+
+	plan.escape_exit_door_cell = door_cell
+	plan.escape_exit_cell = door_cell + Vector2i(0, 1)
+	SectorGatePlanner._mark_no_prop_radius(plan, door_cell, 2)
+	SectorGatePlanner._mark_no_prop_radius(plan, door_cell + Vector2i(1, 0), 2)
+
+
+static func _find_north_exit_door_cell(plan: WorldPlan, room: Rect2i) -> Vector2i:
+	var y: int = room.position.y
+	var center_x: int = room.get_center().x - 1
+	var min_x: int = room.position.x + 2
+	var max_x: int = room.end.x - 4
+	if min_x > max_x:
+		return Vector2i(-2147483648, -2147483648)
+
+	var best_x: int = -2147483648
+	var best_dist: int = 2147483647
+	for x: int in range(min_x, max_x + 1):
+		var ok: bool = true
+		for dx: int in [-1, 0, 1, 2]:
+			var wall_c: Vector2i = Vector2i(x + dx, y)
+			if (
+				not plan.is_floor(wall_c)
+				or plan.is_floor(wall_c + Vector2i(0, -1))
+				or plan.door_cell_codes.has(wall_c)
+				or plan.shortcut_blocker_cells.has(wall_c)
+			):
+				ok = false
+				break
+		if not ok:
+			continue
+		for dy: int in [1, 2]:
+			for dx: int in [0, 1]:
+				var floor_c: Vector2i = Vector2i(x + dx, y + dy)
+				if (
+					not plan.is_floor(floor_c)
+					or plan.door_cell_codes.has(floor_c)
+					or plan.shortcut_blocker_cells.has(floor_c)
+					or plan._is_near_pillar(floor_c, 0)
+				):
+					ok = false
+					break
+			if not ok:
+				break
+		if not ok:
+			continue
+		var dist: int = absi(x - center_x)
+		if dist < best_dist:
+			best_dist = dist
+			best_x = x
+
+	if best_x == -2147483648:
+		return Vector2i(-2147483648, -2147483648)
+	return Vector2i(best_x, y)

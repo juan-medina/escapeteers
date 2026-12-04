@@ -114,6 +114,7 @@ func audit_seed(seed_val: int, max_depth: int) -> Dictionary:
 	var wrong_escapee_count: bool = check_full_targets and escapee_count != WorldPlan.TARGET_TOTAL_ESCAPEES
 	var wrong_gate_count: bool = check_full_targets and plan.sector_gates.size() != 4
 	var wrong_boss_lair_count: bool = check_full_targets and plan.boss_encounters.size() != BossEncounter.WING_COUNT
+	var wrong_escape_exit: bool = check_full_targets and (plan.escape_exit_room.size == Vector2i.ZERO or not visited.has(plan.escape_exit_cell))
 
 	var passed: bool = (
 		solvability_ok
@@ -124,6 +125,7 @@ func audit_seed(seed_val: int, max_depth: int) -> Dictionary:
 		and not wrong_escapee_count
 		and not wrong_gate_count
 		and not wrong_boss_lair_count
+		and not wrong_escape_exit
 		and uncollected_keys.is_empty()
 		and locked_doors.is_empty()
 		and unopened_shortcuts.is_empty()
@@ -149,6 +151,7 @@ func audit_seed(seed_val: int, max_depth: int) -> Dictionary:
 		&"wrong_escapee_count": wrong_escapee_count,
 		&"wrong_gate_count": wrong_gate_count,
 		&"wrong_boss_lair_count": wrong_boss_lair_count,
+		&"wrong_escape_exit": wrong_escape_exit,
 		&"gate_count": plan.sector_gates.size(),
 		&"boss_lair_count": plan.boss_encounters.size(),
 		&"shortcut_count": shortcuts_count,
@@ -194,6 +197,8 @@ func print_seed_failure(res: Dictionary) -> void:
 		tags.append("gates=%d" % res[&"gate_count"])
 	if res[&"wrong_boss_lair_count"]:
 		tags.append("boss_lairs=%d" % res[&"boss_lair_count"])
+	if res[&"wrong_escape_exit"]:
+		tags.append("escape_exit_invalid")
 	var uncoll: Array[String] = res[&"uncollected_keys"]
 	if not uncoll.is_empty():
 		tags.append("uncollected_keys=[%s]" % ", ".join(uncoll))
@@ -284,6 +289,7 @@ func print_report() -> void:
 	print(&"  wrong_escapee_count      : %d" % counts[&"wrong_escapee_count"])
 	print(&"  wrong_gate_count         : %d" % counts[&"wrong_gate_count"])
 	print(&"  wrong_boss_lair_count    : %d" % counts[&"wrong_boss_lair_count"])
+	print(&"  wrong_escape_exit        : %d" % counts[&"wrong_escape_exit"])
 	print(&"  locked_doors             : %d" % counts[&"locked_doors"])
 	print(&"  uncollected_keys         : %d" % counts[&"uncollected_keys"])
 	print(&"  unopened_shortcuts       : %d" % counts[&"unopened_shortcuts"])
@@ -324,6 +330,7 @@ func build_report_dict() -> Dictionary:
 		&"wrong_escapee_count": 0,
 		&"wrong_gate_count": 0,
 		&"wrong_boss_lair_count": 0,
+		&"wrong_escape_exit": 0,
 		&"locked_doors": 0,
 		&"uncollected_keys": 0,
 		&"unopened_shortcuts": 0,
@@ -374,6 +381,8 @@ func build_report_dict() -> Dictionary:
 			counts[&"wrong_gate_count"] += 1
 		if res[&"wrong_boss_lair_count"]:
 			counts[&"wrong_boss_lair_count"] += 1
+		if res[&"wrong_escape_exit"]:
+			counts[&"wrong_escape_exit"] += 1
 		if not res[&"locked_doors"].is_empty():
 			counts[&"locked_doors"] += 1
 		if not res[&"uncollected_keys"].is_empty():

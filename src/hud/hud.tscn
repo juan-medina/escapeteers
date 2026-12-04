@@ -11,6 +11,7 @@
 [ext_resource type="FontFile" uid="uid://coftxjtdkqsnn" path="res://data/assets/pixel_ui_theme/m5x7.ttf" id="9_m5x7"]
 [ext_resource type="Texture2D" uid="uid://fxsy6pxgyh0q" path="res://data/assets/character/heroes/unknown/unknown.png" id="10_unknown"]
 [ext_resource type="Texture2D" uid="uid://catd67boj0lvn" path="res://data/assets/map/props/tombstone.png" id="11_tombstone"]
+[ext_resource type="FontFile" uid="uid://dlxxgod8ydjxc" path="res://data/assets/pixel_ui_theme/m3x6.ttf" id="12_m3x6"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_health_potion"]
 atlas = ExtResource("6_tileset")
@@ -533,6 +534,25 @@ closed = true
 width = 1.0
 default_color = Color(0.09, 0.11, 0.15, 0.95)
 
+[node name="ExitIndicator" type="Node2D" parent="EdgeIndicators"]
+visible = false
+modulate = Color(1, 0.92, 0.45, 0.95)
+
+[node name="Icon" type="Polygon2D" parent="EdgeIndicators/ExitIndicator"]
+color = Color(1, 0.94, 0.52, 1)
+polygon = PackedVector2Array(0, -6, 2, -2, 6, 0, 2, 2, 0, 6, -2, 2, -6, 0, -2, -2)
+
+[node name="Arrow" type="Node2D" parent="EdgeIndicators/ExitIndicator"]
+
+[node name="Fill" type="Polygon2D" parent="EdgeIndicators/ExitIndicator/Arrow"]
+polygon = PackedVector2Array(14, 0, 8.5, -3.5, 10, 0, 8.5, 3.5)
+
+[node name="Outline" type="Line2D" parent="EdgeIndicators/ExitIndicator/Arrow"]
+points = PackedVector2Array(14, 0, 8.5, -3.5, 10, 0, 8.5, 3.5)
+closed = true
+width = 1.0
+default_color = Color(0.09, 0.11, 0.15, 0.95)
+
 [node name="EscapeePill" type="PanelContainer" parent="." unique_id=931353735]
 anchors_preset = 3
 anchor_left = 1.0
@@ -602,6 +622,34 @@ theme_override_colors/font_color = Color(0.95, 0.52, 0.52, 1)
 theme_override_fonts/font = ExtResource("9_m5x7")
 theme_override_font_sizes/font_size = 16
 text = "0"
+vertical_alignment = 1
+
+[node name="TimeDivider" type="ColorRect" parent="EscapeePill/HBox"]
+custom_minimum_size = Vector2(1, 14)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.35, 0.38, 0.48, 0.65)
+
+[node name="TimeBox" type="HBoxContainer" parent="EscapeePill/HBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="TimeLabel" type="Label" parent="EscapeePill/HBox/TimeBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.76, 0.84, 0.82)
+theme_override_fonts/font = ExtResource("9_m5x7")
+theme_override_font_sizes/font_size = 16
+text = "00:00"
+vertical_alignment = 1
+
+[node name="TierLabel" type="Label" parent="EscapeePill/HBox/TimeBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.36, 0.85)
+theme_override_fonts/font = ExtResource("12_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "GOLD"
 vertical_alignment = 1
 
 [node name="BossBar" type="PanelContainer" parent="."]

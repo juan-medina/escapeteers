@@ -46,6 +46,7 @@
 [ext_resource type="AudioStreamWAV" path="res://data/assets/sounds/Event_Start.wav" id="44_event_start"]
 [ext_resource type="AudioStreamWAV" path="res://data/assets/sounds/Event_Clear.wav" id="45_event_clear"]
 [ext_resource type="AudioStreamOggVorbis" path="res://data/assets/music/Three Red Hearts - Pixel War 2.ogg" id="46_boss_music"]
+[ext_resource type="AudioStreamOggVorbis" path="res://data/assets/music/Ludum Dare 38 09.ogg" id="47_victory_music"]
 
 [sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_spike_trap"]
 playback_mode = 0
@@ -142,6 +143,10 @@ bus = &"Music"
 
 [node name="BossMusic" type="AudioStreamPlayer" parent="Music"]
 stream = ExtResource("46_boss_music")
+bus = &"Music"
+
+[node name="VictoryMusic" type="AudioStreamPlayer" parent="Music"]
+stream = ExtResource("47_victory_music")
 bus = &"Music"
 
 [node name="UI" type="Node" parent="."]

@@ -349,6 +349,11 @@ visible = false
 color = Color(1, 0.35, 0.35, 1)
 polygon = PackedVector2Array(0, -20, 20, 0, 0, 20, -20, 0)
 
+[node name="ExitMarker" type="Polygon2D" parent="FrameMargin/VBox/MapFrame/MapViewport/Chunks"]
+visible = false
+color = Color(1, 0.92, 0.48, 1)
+polygon = PackedVector2Array(0, -26, 8, -8, 26, 0, 8, 8, 0, 26, -8, 8, -26, 0, -8, -8)
+
 [node name="RoomLabels" type="Node2D" parent="FrameMargin/VBox/MapFrame/MapViewport" unique_id=652157232]
 
 [node name="EscapeeMarkers" type="Node2D" parent="FrameMargin/VBox/MapFrame/MapViewport" unique_id=454102017]

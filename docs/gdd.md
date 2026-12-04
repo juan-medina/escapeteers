@@ -8,7 +8,7 @@
 ---
 
 ## 1. High Concept
-Lead an auto-battling fellowship of survivors through a procedurally generated dungeon divided into four color-gated wings. Choose your starting leader, steer your growing party through themed encounter chambers and optional special event rooms, draft new heroes (including secret allies), collect dungeon potions and Reroll Coins, upgrade hero classes with battle XP, log discoveries in the Dungeon Codex, survive wandering patrols and localized spike hazards, hunt down color-coded keys to unlock wing doors, and confront optional Wing Boss Lairs.
+Lead an auto-battling fellowship of survivors through a procedurally generated dungeon divided into a central hub and four color-gated wings. Choose your starting leader, steer your growing party through themed encounter chambers and optional special event rooms, draft new heroes (including secret allies), collect dungeon potions and Reroll Coins, upgrade hero classes with battle XP, log discoveries in the Dungeon Codex, survive wandering patrols and localized spike hazards, hunt down color-coded keys to unlock wing doors, confront optional Wing Boss Lairs, and reach Wing 4's sunlit Exit Door to break free for high scores.
 
 ---
 
@@ -25,7 +25,7 @@ Lead an auto-battling fellowship of survivors through a procedurally generated d
 ## 3. World & Level Design
 The dungeon is procedurally generated as an ascending labyrinth of interconnected rooms and corridors structured around directional progression, exploration, and lock-and-key advancement:
 
-- **Ascending Northward Progression (4 Color-Gated Wings):** The party begins at the southern base in a compact starting chamber scaled to an initial small squad. Pushing northward ascends deeper across four wing tiers—gated by **Green**, **Yellow**, **Blue**, and **Red** keys and doors—where enemy stats, encounter quotas, and room threats scale up while east/west branches offer recruitment, potions, Reroll Coins, and optional bosses.
+- **Hub-and-Wings Progression (4 Color-Gated Wings):** The party begins in a central hub chamber scaled to an initial small squad. Exploring outward unlocks four color-gated quadrant wings—sealed by **Blue**, **Green**, **Yellow**, and **Red** keys and doors in randomized order—where enemy stats, encounter quotas, and room threats scale up toward depth 15 while side branches offer recruitment, potions, Reroll Coins, optional Boss Lairs, and Wing 4's open **Exit Door**.
 - **Themed Room Encounters & Wandering Patrols:** Each encounter room draws from eight chamber themes (**Slime Pit**, **Bone Swarm**, **Archer Garrison**, **Necro Crypt**, **Armored Orc Barracks**, **Hellhound Kennel**, **Hellbat Roost**, **Ghostfire Sanctum**) without repeating adjacent themes. Cleared rooms remain dynamic over time via **Wandering Patrols** that can reclaim explored territory.
 - **Four Optional Special Event Chambers:** Marked by a central Cursed Chest (skippable if untouched):
   - **Blood Spike Arena (Trap Arena):** Outer blood spike rings erupt inward toward the center (dealing heavy HP damage to heroes while leaving monsters unharmed) until all spawned enemies are defeated to disarm the spikes and unlock the chest.
@@ -194,10 +194,12 @@ Future tuning, hero/enemy additions, and simulator sweeps must preserve these co
 2. **Draft, Loot & Upgrade:** Rescue stranded survivors to draft new allies (spending Reroll Coins to refresh poor rolls), scoop up Potions for instant tempo or recovery, and spend battle XP to level active hero classes.
 3. **Engage Specialized Threats & Optional Events:** Out-position kiting Skeleton Archers, Ghostfires, and Necromancers, blunt flanking Hellhounds and Iron-Bulwark Orcs, and decide whether to trigger optional Cursed Chest event rooms.
 4. **Navigate Hazards & Secrets:** Take wide corners around floor spikes, find hidden wall levers inside key rooms for shortcuts, and uncover secrets like dormant torches.
-5. **Unlock Sectors & Challenge Boss Lairs:** Collect Green, Yellow, Blue, and Red keys to advance deeper north and optionally raid each wing's Boss Lair before Enrage overwhelms the squad.
+5. **Unlock Sectors & Challenge Boss Lairs:** Collect the four colored keys to unlock deeper wings, and optionally raid each wing's Boss Lair before Enrage overwhelms the squad.
+6. **Escape Through the Sunlit Exit Door:** Reach the open **Exit Door** set into the north wall of a deep Wing 4 room (daylight pouring inward) and walk in to lead the surviving squad out.
 
 ---
 
 ## 8. Win & Lose Conditions
-- **Victory Goal:** Collect all color-coded wing keys, unlock every sector gate deeper north, and clear the dungeon / rescue all escapees and defeat wing threats.
+- **Victory Goal:** Unlock the four color-gated wings to reach Wing 4's sunlit **Exit Door** (not locked behind defeating optional bosses) and step inside—the whole surviving squad marches through the bright doorway into freedom, triggering the **Victory ("Escaped!")** screen.
+- **Victory Scoring & Arcade Rank:** Escaping awards a flat **Dungeon Escaped** bonus plus a **3-Tier Speed Bonus** (`Gold`, `Silver`, `Bronze`, floored at `0` beyond the Bronze par time—clock paused during Recruit, Level-Up, Map, and Pause screens), combined with **Escapees Rescued**, **Dungeon Explored %**, **Bosses Defeated**, and **Fallen Companions** into an **Arcade Rank (`C / B / A / S / S+`)** and persistent personal records (`Best Escape Score`, `Fastest Escape Time`, `Highest Rescue %`, and boss kill records). This lets speedrunners, boss hunters, and 100% completionists all compete on distinct strategies.
 - **Lose Condition:** The run ends immediately if the player's lead character falls in battle. Fallen companions leave tombstones and are permanently lost for the run, though surviving chambers still harbor unrecruited survivors to rebuild numbers.

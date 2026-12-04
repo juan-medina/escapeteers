@@ -39,6 +39,11 @@ func open_game_over(stats: RunStats, score: RunScore) -> void:
 	_open_panel(_game_over_dialog)
 
 
+func open_victory(stats: RunStats, score: RunScore) -> void:
+	_game_over_dialog.populate(stats, score)
+	_open_panel(_game_over_dialog)
+
+
 func _open_panel(panel: UiPanel) -> void:
 	get_tree().paused = true
 	set_host_alpha(0.0)
