@@ -25,15 +25,18 @@ const BEAM_TICK_INTERVAL: float = 0.55
 const BEAM_KNOCKBACK: float = 80.0
 const BEAM_CHARGE_FRAME: int = 1
 
+const POST_BEAM_SLAM_DELAY: float = 2.4
+const POST_SLAM_BEAM_DELAY: float = 2.0
+
 const SLAM_TRIGGER_RADIUS: float = 104.0
-const SLAM_IMPACT_RADIUS: float = 74.0
-const ENRAGED_SLAM_IMPACT_RADIUS: float = 82.0
-const SLAM_WINDUP_TIME: float = 1.10
-const ENRAGED_SLAM_WINDUP_TIME: float = 0.95
+const SLAM_IMPACT_RADIUS: float = 66.0
+const ENRAGED_SLAM_IMPACT_RADIUS: float = 72.0
+const SLAM_WINDUP_TIME: float = 1.35
+const ENRAGED_SLAM_WINDUP_TIME: float = 1.25
 const SLAM_BRACE_FRAME: int = 4
 const SLAM_RELEASE_FRAME: int = 5
 const SLAM_KNOCKBACK: float = 220.0
-const SLAM_MAX_DURATION: float = 1.75
+const SLAM_MAX_DURATION: float = 2.05
 
 const LASH_TRIGGER_RADIUS: float = 56.0
 const LASH_HIT_RADIUS: float = 64.0
@@ -114,7 +117,8 @@ func _on_boss_awakened() -> void:
 
 
 func _on_boss_enraged() -> void:
-	_beam_timer = minf(_beam_timer, 0.7)
+	_beam_timer = minf(_beam_timer, 1.2)
+	_slam_timer = maxf(_slam_timer, POST_BEAM_SLAM_DELAY)
 
 
 func _is_uninterruptible() -> bool:
@@ -145,11 +149,11 @@ func _process_boss_ai(delta: float) -> void:
 		return
 
 	if _beam_timer <= 0.0 and _has_living_hero():
-		_start_beam(cd_scale)
+		_start_beam()
 		return
 
 	if _slam_timer <= 0.0 and _has_hero_within(SLAM_TRIGGER_RADIUS):
-		_start_slam(cd_scale)
+		_start_slam()
 		return
 
 	if _lash_timer <= 0.0:
@@ -227,11 +231,13 @@ func _process_beam_sweep(delta: float) -> void:
 		var ray_dir: Vector2 = primary_dir
 		if _beam_is_twin and (hero_pos - beam_origin).dot(primary_dir) < 0.0:
 			ray_dir = -primary_dir
-		var tangent: Vector2 = Vector2(-ray_dir.y, ray_dir.x) * _beam_sweep_dir
-		hero.apply_knockback(tangent * BEAM_KNOCKBACK)
+		var behind_tangent: Vector2 = Vector2(-ray_dir.y, ray_dir.x) * (-_beam_sweep_dir)
+		hero.apply_knockback(behind_tangent * BEAM_KNOCKBACK)
 		attacked.emit(hero, dmg)
 
 	if _beam_sweep_remaining <= 0.0:
+		_beam_timer = _beam_cooldown * enrage_cooldown_mult
+		_slam_timer = maxf(_slam_timer, POST_BEAM_SLAM_DELAY)
 		_beam_telegraph.finish()
 		_finish_attack_state()
 
@@ -260,7 +266,7 @@ func _process_lash() -> void:
 		_finish_attack_state()
 
 
-func _start_beam(cd_scale: float) -> void:
+func _start_beam() -> void:
 	var aim_hero: Hero = target if CombatAction.is_valid_target(target) else _find_nearest_active_hero()
 	var aim_dir: Vector2 = Vector2.RIGHT
 	if aim_hero != null:
@@ -277,7 +283,6 @@ func _start_beam(cd_scale: float) -> void:
 	_attack_elapsed = 0.0
 	var windup: float = ENRAGED_BEAM_WINDUP_TIME if is_enraged else BEAM_WINDUP_TIME
 	_beam_windup_remaining = windup
-	_beam_timer = _beam_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
 	_beam_hero_tick_timers.clear()
 
@@ -298,7 +303,7 @@ func _begin_beam_sweep() -> void:
 	boss_shake_requested.emit(2.8, 0.25)
 
 
-func _start_slam(cd_scale: float) -> void:
+func _start_slam() -> void:
 	if CombatAction.is_valid_target(target):
 		CombatAction.face_target(self, target, 2.0)
 	_attack_state = AttackState.SLAM
@@ -307,7 +312,6 @@ func _start_slam(cd_scale: float) -> void:
 	_slam_impacted = false
 	var windup: float = ENRAGED_SLAM_WINDUP_TIME if is_enraged else SLAM_WINDUP_TIME
 	_slam_windup_remaining = windup
-	_slam_timer = _slam_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
 	_slam_telegraph.radius = ENRAGED_SLAM_IMPACT_RADIUS if is_enraged else SLAM_IMPACT_RADIUS
 	_slam_telegraph.start(windup, minf(0.28, windup * 0.28))
@@ -317,6 +321,8 @@ func _start_slam(cd_scale: float) -> void:
 
 
 func _execute_slam_impact() -> void:
+	_slam_timer = _slam_cooldown * enrage_cooldown_mult
+	_beam_timer = maxf(_beam_timer, POST_SLAM_BEAM_DELAY)
 	_slam_telegraph.finish()
 	play(ANIM_ATTACK_MELEE1)
 	frame = SLAM_RELEASE_FRAME

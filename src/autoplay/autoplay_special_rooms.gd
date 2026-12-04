@@ -164,7 +164,7 @@ static func _orbit_rightbigeye_beam(bot: AutoplayBot, map: Map, leader: Hero, rb
 	var radial: Vector2 = leader.global_position - center
 	var dist: float = radial.length()
 	var out_dir: Vector2 = radial / dist if dist > 1.0 else Vector2.RIGHT
-	var correction: float = clampf((96.0 - dist) / 28.0, -1.0, 1.0)
+	var correction: float = clampf((140.0 - dist) / 28.0, -1.0, 1.0)
 	var tangent: Vector2 = Vector2(-out_dir.y, out_dir.x) * rbe._beam_sweep_dir
 	var step_dir: Vector2 = (tangent + out_dir * correction).normalized()
 	if bot._is_step_walkable(map, leader.global_position + step_dir * AutoplayTactics.STEP_PROBE):
@@ -226,7 +226,10 @@ static func _decide_sharnrisu_dodge(map: Map, room: Rect2i, game: Game, leader: 
 static func _decide_rightbigeye_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, rbe: RightBigEye) -> Vector2:
 	if rbe._attack_state == RightBigEye.AttackState.SLAM and not rbe._slam_impacted:
 		return _pick_circle_dodge(map, room, game, leader, rbe._slam_telegraph.global_position, rbe._slam_telegraph.radius)
-	if rbe._attack_state == RightBigEye.AttackState.BEAM_WINDUP or rbe._attack_state == RightBigEye.AttackState.BEAM_SWEEP:
+	if (
+		(rbe._attack_state == RightBigEye.AttackState.BEAM_WINDUP and rbe._beam_telegraph.is_locked)
+		or rbe._attack_state == RightBigEye.AttackState.BEAM_SWEEP
+	):
 		return _pick_rightbigeye_beam_orbit(map, room, leader, rbe)
 	return Vector2.ZERO
 
@@ -250,7 +253,7 @@ static func _pick_rightbigeye_beam_orbit(map: Map, room: Rect2i, leader: Hero, r
 
 	var best_pos: Vector2 = Vector2.ZERO
 	var best_score: float = -INF
-	for rad: float in [96.0, 76.0, 118.0]:
+	for rad: float in [140.0, 118.0, 162.0]:
 		for ang_off: float in [1.10, 1.45, 1.80]:
 			var cand_angle: float = base_angle + rbe._beam_sweep_dir * ang_off
 			var raw_pt: Vector2 = (origin + Vector2.from_angle(cand_angle) * rad).clamp(min_w, max_w)
@@ -261,7 +264,7 @@ static func _pick_rightbigeye_beam_orbit(map: Map, room: Rect2i, leader: Hero, r
 			var mid_in_beam: bool = beam.is_point_in_beam((leader.global_position + cand) * 0.5, 8.0)
 			var score: float = (-240.0 if in_beam else 140.0) + (-140.0 if mid_in_beam else 0.0)
 			score -= leader.global_position.distance_to(cand) * 0.35
-			score -= absf(cand.distance_to(origin) - 96.0) * 0.4
+			score -= absf(cand.distance_to(origin) - 140.0) * 0.4
 			if score > best_score:
 				best_score = score
 				best_pos = cand
