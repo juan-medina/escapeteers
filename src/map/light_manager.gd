@@ -4,7 +4,7 @@
 class_name LightManager
 extends Node2D
 
-const MAX_ENABLED_LIGHTS: int = 16
+const MAX_ENABLED_LIGHTS: int = 36
 const CULL_HALF_WIDTH: float = 500.0
 const CULL_HALF_HEIGHT: float = 360.0
 const FLICKER_SPEED: float = 8.0
