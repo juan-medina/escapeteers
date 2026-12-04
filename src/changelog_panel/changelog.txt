@@ -1,6 +1,6 @@
 [center][color=#ffffff][b]Escapeteers - Changelog[/b][/color][/center]
 
-[color=#ffffff][b]v0.9.0 - WIP[/b][/color]
+[color=#ffffff][b]v0.9.0 - 2026-12-04[/b][/color]
 
 [color=#e0e0e0][b]Added[/b][/color]
 - [color=#ffffff][b]Four New Foes:[/b][/color] Armored Orc, Hellhound, Hellbat, and Ghostfire patrol deeper wings.
@@ -13,6 +13,9 @@
 - [color=#ffffff][b]Swordsman Damage:[/b][/color] Stronger slashes and faster blade flurries.
 - [color=#ffffff][b]Priest Cooldown:[/b][/color] Slightly slower Divine Heal rhythm.
 - [color=#ffffff][b]Dungeon Combat:[/b][/color] Harder-hitting monsters in deeper wings.
+
+[color=#e0e0e0][b]Fixed[/b][/color]
+- [color=#ffffff][b]Deep-Dungeon Performance:[/b][/color] Smoother framerates and eliminated late-run slowdowns.
 
 [color=#ffffff][b]v0.8.1 - 2026-11-28[/b][/color]
 
