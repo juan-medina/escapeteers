@@ -24,6 +24,7 @@ const TELEPORT_FLASH_COLOR: Color = Color(1.4, 1.6, 2.0, 0.25)
 const TELEPORT_VFX_DURATION: float = 0.20
 const KNOCKBACK_DECAY: float = 680.0
 const MAX_KNOCKBACK_SPEED: float = 250.0
+const FEET_COLLISION_OFFSET: Vector2 = Vector2(0.0, 3.0)
 const _GROUP_HEROES: StringName = &"heroes"
 
 static var active_heroes: Array[Hero] = []
@@ -154,6 +155,7 @@ func _process(delta: float) -> void:
 		move_and_slide()
 		if kb.length_squared() > 1.0:
 			resolve_knockback_collision(prev_pos, map)
+		_enforce_leader_bounds(prev_pos)
 		_ground_indicator.facing_direction = move_direction
 		update_visuals(velocity * delta)
 	else:
@@ -163,6 +165,7 @@ func _process(delta: float) -> void:
 		move_and_slide()
 		if kb.length_squared() > 1.0:
 			resolve_knockback_collision(prev_pos, map)
+		_enforce_leader_bounds(prev_pos)
 		update_visuals(Vector2.ZERO)
 
 
@@ -432,6 +435,8 @@ func _check_auto_attack() -> void:
 
 
 func _is_valid_enemy_target(enemy: Enemy) -> bool:
+	if enemy is Boss and not (enemy as Boss).is_awakened:
+		return false
 	return CombatAction.is_valid_target(enemy) and enemy.visible
 
 
@@ -771,3 +776,40 @@ func _update_level_display() -> void:
 		return
 	var is_recruited: bool = is_player or squad_member != null
 	_health_bar.set_level(level if (is_recruited and not is_dead) else 0)
+
+
+func _is_leader_pos_valid(world_pos: Vector2, locked_room: Rect2i) -> bool:
+	var feet_cell: Vector2i = map.local_to_map(world_pos + FEET_COLLISION_OFFSET)
+	if not map.plan.is_floor(feet_cell):
+		return false
+	if locked_room != Rect2i() and not locked_room.has_point(feet_cell):
+		return false
+	var chunk: Vector2i = map.streamer.get_chunk_coord(feet_cell)
+	if map.streamer.is_chunk_loaded(chunk) and not map.is_cell_walkable(feet_cell):
+		return false
+	return true
+
+
+func _enforce_leader_bounds(prev_pos: Vector2) -> void:
+	if map == null:
+		return
+	var locked_room: Rect2i = map.barriers.get_locked_room()
+	if _is_leader_pos_valid(global_position, locked_room):
+		return
+	var slide_x: Vector2 = Vector2(global_position.x, prev_pos.y)
+	if _is_leader_pos_valid(slide_x, locked_room):
+		global_position = slide_x
+		return
+	var slide_y: Vector2 = Vector2(prev_pos.x, global_position.y)
+	if _is_leader_pos_valid(slide_y, locked_room):
+		global_position = slide_y
+		return
+	if _is_leader_pos_valid(prev_pos, locked_room):
+		global_position = prev_pos
+	else:
+		var feet_cell: Vector2i = map.local_to_map(prev_pos + FEET_COLLISION_OFFSET)
+		var safe_cell: Vector2i = map.nav_window.find_closest_walkable_cell(feet_cell)
+		if locked_room != Rect2i() and not locked_room.has_point(safe_cell):
+			safe_cell = map.nav_window.find_closest_walkable_cell(locked_room.get_center())
+		global_position = map.map_to_local(safe_cell) - FEET_COLLISION_OFFSET
+	clear_knockback()

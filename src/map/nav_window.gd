@@ -106,7 +106,7 @@ func find_closest_walkable_cell(target_cell: Vector2i, require_nav_bounds: bool 
 func _is_walkable_candidate(cell: Vector2i, require_nav_bounds: bool) -> bool:
 	if require_nav_bounds:
 		return _astar.is_in_boundsv(cell) and not _astar.is_point_solid(cell)
-	return _walkable_cells.has(cell)
+	return _walkable_cells.get(cell, false)
 
 
 func _recenter(new_center: Vector2i) -> void:

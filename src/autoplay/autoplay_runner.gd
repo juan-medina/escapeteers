@@ -312,9 +312,11 @@ func _finish_current_run(reason: String) -> void:
 
 	if not summary.is_empty():
 		var gate_tag: String = _bot.get_gate_progress_tag(_game, _map)
+		var oob_ev: int = summary.get(&"oob_events", 0)
+		var oob_tag: String = (" OOB=%d" % oob_ev) if oob_ev > 0 else ""
 		var fmt: String = (
 			"[Autoplay %d/%d] seed=%d %s|%s[%s] -> depth=%d cleared=%d explored=%d%% (%d/%d) "
-			+ "rescued=%d/%d boss=%d/4 squad=%d lv=%d time=%.1fs score=%d reason=%s %s"
+			+ "rescued=%d/%d boss=%d/4 squad=%d lv=%d time=%.1fs score=%d reason=%s %s%s"
 		)
 		print(
 			(
@@ -340,6 +342,7 @@ func _finish_current_run(reason: String) -> void:
 					summary[&"score"],
 					reason,
 					gate_tag,
+					oob_tag,
 				]
 			)
 		)

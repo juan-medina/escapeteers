@@ -1,5 +1,13 @@
 [center][color=#ffffff][b]Escapeteers - Changelog[/b][/color][/center]
 
+[color=#ffffff][b]v1.0.0 - WIP[/b][/color]
+
+[color=#e0e0e0][b]Changed[/b][/color]
+- [color=#ffffff][b]Leader-Only Triggers:[/b][/color] Only your leader collects pickups and activates rooms.
+
+[color=#e0e0e0][b]Fixed[/b][/color]
+- [color=#ffffff][b]Wall Clipping:[/b][/color] Leader can no longer clip through walls or doors.
+
 [color=#ffffff][b]v0.9.0 - 2026-12-04[/b][/color]
 
 [color=#e0e0e0][b]Added[/b][/color]

@@ -466,6 +466,35 @@ def aggregate_door_funnel(runs: list[dict]) -> dict[str, int]:
     return funnel
 
 
+def aggregate_oob(runs: list[dict]) -> dict:
+    runs_with_oob = 0
+    total_events = 0
+    total_frames = 0
+    by_kind: dict[str, int] = {}
+    samples: list[dict] = []
+
+    for r in runs:
+        ev_count = int(r.get("oob_events", 0))
+        fr_count = int(r.get("oob_frames", 0))
+        if ev_count > 0:
+            runs_with_oob += 1
+        total_events += ev_count
+        total_frames += fr_count
+        for s in r.get("oob_samples", []):
+            k = str(s.get("kind", "unknown"))
+            by_kind[k] = by_kind.get(k, 0) + 1
+            if len(samples) < 20:
+                samples.append(s)
+
+    return {
+        "runs_with_oob": runs_with_oob,
+        "total_events": total_events,
+        "total_frames": total_frames,
+        "by_kind": by_kind,
+        "samples": samples,
+    }
+
+
 def print_class_table(classes: list[dict], title: str) -> None:
     if not classes:
         return
@@ -549,6 +578,22 @@ def print_report(report: dict, title: str) -> None:
         f"Exploration: 100% Explored={ex['full_explore']}/{ex['total']}"
         f"  All Rooms={ex['full_rooms']}/{ex['total']}  All Rescued={ex['full_rescues']}/{ex['total']}"
     )
+    oob = report.get("oob", {})
+    by_kind = oob.get("by_kind", {})
+    kinds_str = ", ".join(f"{k}={v}" for k, v in by_kind.items()) if by_kind else "none"
+    print(
+        f"Out-Of-Bounds Check (Leader): runs={oob.get('runs_with_oob', 0)}"
+        f" events={oob.get('total_events', 0)}"
+        f" frames={oob.get('total_frames', 0)} kinds={kinds_str}"
+    )
+    for s in oob.get("samples", [])[:10]:
+        cell = s.get("cell", [0, 0])
+        print(
+            f"  [OOB Sample] seed={s.get('seed', 0)} t={float(s.get('time', 0.0)):.2f}s"
+            f" leader({s.get('hero', '')}) kind={s.get('kind', '')}"
+            f" cell=({cell[0]},{cell[1]}) ctx={s.get('room_type', '')}"
+            f" boss={s.get('boss_id', '')} shape={s.get('room_shape', '')}"
+        )
 
     if report.get("profiles"):
         print("\nESCAPE CLEAR TIMES BY PROFILE:")
@@ -694,9 +739,11 @@ def main() -> int:
                     wins = sum(1 for r in runs if r.get("won"))
                     avg_d = sum(float(r.get("max_depth", 0)) for r in runs) / float(max(1, len(runs)))
                     avg_doors = sum(float(r.get("doors_unlocked", 0)) for r in runs) / float(max(1, len(runs)))
+                    total_oob = sum(int(r.get("oob_events", 0)) for r in runs)
+                    oob_tag = f" OOB={total_oob}" if total_oob > 0 else ""
                     print(
                         f"  [{done_count}/{len(tasks)}] {task['label']:<28s} wins={wins}/{len(runs)} "
-                        f"avgD={avg_d:.1f} doors={avg_doors:.1f} ({res['elapsed']:.1f}s)",
+                        f"avgD={avg_d:.1f} doors={avg_doors:.1f}{oob_tag} ({res['elapsed']:.1f}s)",
                         flush=True,
                     )
 
@@ -722,6 +769,7 @@ def main() -> int:
         "death_causes": aggregate_death_causes(all_runs),
         "door_funnel": aggregate_door_funnel(all_runs),
         "exploration": aggregate_exploration(all_runs),
+        "oob": aggregate_oob(all_runs),
         "classes": aggregate_classes(all_runs),
         "classes_balanced": aggregate_classes([r for r in all_runs if r.get("build") == "balanced"]),
         "classes_mono": aggregate_classes([r for r in all_runs if str(r.get("build", "")).startswith("mono:")]),

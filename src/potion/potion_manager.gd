@@ -75,7 +75,7 @@ func check_pickups(squad: Array[Hero], leader: Hero, xp_required: float) -> void
 	var i: int = _potions.size() - 1
 	while i >= 0:
 		var potion: PotionPickup = _potions[i]
-		if is_squad_touching(squad, potion.position, PotionPickup.PICKUP_DISTANCE):
+		if is_hero_touching(leader, potion.position, PotionPickup.PICKUP_DISTANCE):
 			var potion_type: PotionPickup.PotionType = potion.potion_type
 			_potions.remove_at(i)
 			potion.queue_free()
@@ -128,12 +128,8 @@ func get_speed_multiplier() -> float:
 	return PotionPickup.HASTE_SPEED_MULTIPLIER if _haste_timer > 0.0 else 1.0
 
 
-static func is_squad_touching(squad: Array[Hero], pos: Vector2, dist: float) -> bool:
-	var dist_sq: float = dist * dist
-	for member: Hero in squad:
-		if not member.is_dead and pos.distance_squared_to(member.position) <= dist_sq:
-			return true
-	return false
+static func is_hero_touching(hero: Hero, pos: Vector2, dist: float) -> bool:
+	return not hero.is_dead and pos.distance_squared_to(hero.position) <= dist * dist
 
 
 func _apply_effect(potion_type: PotionPickup.PotionType, squad: Array[Hero], leader: Hero, xp_required: float) -> void:

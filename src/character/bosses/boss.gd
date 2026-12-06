@@ -136,10 +136,8 @@ func awaken(initial_target: Hero) -> void:
 
 
 func take_damage(amount: float, flash_hurt: bool = true) -> void:
-	if is_dead or not visible:
+	if is_dead or not visible or not is_awakened:
 		return
-	if not is_awakened:
-		awaken(_find_nearest_active_hero())
 	super.take_damage(amount, flash_hurt)
 	_health_bar.visible = show_individual_health_bar and not is_dead
 	boss_health_changed.emit(health, max_health)

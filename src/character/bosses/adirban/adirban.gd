@@ -186,10 +186,8 @@ func get_unborn_hp() -> float:
 
 
 func take_damage(amount: float, flash_hurt: bool = true) -> void:
-	if is_dead or not visible:
+	if is_dead or not visible or not is_awakened:
 		return
-	if not is_awakened:
-		awaken(_find_nearest_active_hero())
 	if health - amount <= 0.0 and split_tier < MAX_SPLIT_TIER and not _has_split:
 		_trigger_split()
 	super.take_damage(amount, flash_hurt)

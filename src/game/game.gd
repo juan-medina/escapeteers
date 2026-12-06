@@ -238,7 +238,7 @@ func _process(delta: float) -> void:
 	_update_spike_hazards(delta)
 	_check_recruitment()
 	_check_pickups()
-	_map.update_gates(_squad, _collected_keys, delta)
+	_map.update_gates(_character, _collected_keys, delta)
 	_update_enemies()
 	_process_pending_spawns()
 
@@ -330,7 +330,7 @@ func _check_pickups() -> void:
 		return
 	for i: int in range(_coins.size() - 1, -1, -1):
 		var coin: Coin = _coins[i]
-		if PotionManager.is_squad_touching(_squad, coin.position, Coin.PICKUP_DISTANCE):
+		if PotionManager.is_hero_touching(_character, coin.position, Coin.PICKUP_DISTANCE):
 			_coins.remove_at(i)
 			coin.queue_free()
 			_reroll_coins += 1
@@ -341,7 +341,7 @@ func _check_pickups() -> void:
 
 	for j: int in range(_keys.size() - 1, -1, -1):
 		var key_node: KeyPickup = _keys[j]
-		if PotionManager.is_squad_touching(_squad, key_node.position, KeyPickup.PICKUP_DISTANCE):
+		if PotionManager.is_hero_touching(_character, key_node.position, KeyPickup.PICKUP_DISTANCE):
 			var color: WorldPlan.KeyColor = key_node.key_color
 			_keys.remove_at(j)
 			key_node.queue_free()
@@ -771,22 +771,19 @@ func _check_recruitment() -> void:
 
 	while i >= 0:
 		var candidate: Unknown = _unrecruited_characters[i]
-		for member: Hero in _squad:
-			if member.is_dead:
-				continue
-			if candidate.is_touching(member):
-				_unrecruited_characters.remove_at(i)
-				var recruit_pos: Vector2 = candidate.position
-				_run_tracker.begin_recruit(candidate)
-				var forced_id: StringName = candidate.forced_hero_id
-				var starter_idx: int = _starter_recruits.find(candidate)
-				if starter_idx != -1:
-					_starter_recruits.remove_at(starter_idx)
-					if _starter_recruits.is_empty():
-						_map.cancel_secret_torches()
-				candidate.queue_free()
-				_open_recruit_panel(recruit_pos, forced_id)
-				return
+		if candidate.is_touching(_character):
+			_unrecruited_characters.remove_at(i)
+			var recruit_pos: Vector2 = candidate.position
+			_run_tracker.begin_recruit(candidate)
+			var forced_id: StringName = candidate.forced_hero_id
+			var starter_idx: int = _starter_recruits.find(candidate)
+			if starter_idx != -1:
+				_starter_recruits.remove_at(starter_idx)
+				if _starter_recruits.is_empty():
+					_map.cancel_secret_torches()
+			candidate.queue_free()
+			_open_recruit_panel(recruit_pos, forced_id)
+			return
 
 		i -= 1
 

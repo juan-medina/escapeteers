@@ -143,7 +143,7 @@ func get_enemy_spawn_positions_for_room(room: Rect2i, count: int) -> Array[Vecto
 
 
 func is_cell_walkable(cell: Vector2i) -> bool:
-	return _walkable_cells.has(cell)
+	return _walkable_cells.get(cell, false)
 
 
 func clamp_to_walkable(world_pos: Vector2) -> Vector2:
@@ -362,30 +362,26 @@ func cancel_secret_torches() -> void:
 		_secret_torch_index = _secret_torch_cells.size()
 
 
-func update_gates(squad: Array[Hero], collected_keys: Dictionary[WorldPlan.KeyColor, bool], delta: float) -> void:
+func update_gates(leader: Hero, collected_keys: Dictionary[WorldPlan.KeyColor, bool], delta: float) -> void:
 	_locked_door_toast_timer = maxf(0.0, _locked_door_toast_timer - delta)
+	if leader.is_dead:
+		return
 
+	var leader_pos: Vector2 = leader.global_position
 	for shortcut: ShortcutTunnelPlanner.LocalShortcut in plan.local_shortcuts:
-		if not shortcut.opened and _is_squad_near(squad, _floor.map_to_local(shortcut.lever_cell), LEVER_TRIGGER_DIST_SQ):
+		if not shortcut.opened and leader_pos.distance_squared_to(_floor.map_to_local(shortcut.lever_cell)) <= LEVER_TRIGGER_DIST_SQ:
 			_activate_local_shortcut(shortcut)
 			return
 
 	for gate: SectorGatePlanner.SectorGate in plan.sector_gates:
 		if not gate.door_unlocked:
 			var door_center: Vector2 = (_floor.map_to_local(gate.door_cells[0]) + _floor.map_to_local(gate.door_cells[1])) * 0.5
-			if _is_squad_near(squad, door_center, DOOR_TRIGGER_DIST_SQ):
+			if leader_pos.distance_squared_to(door_center) <= DOOR_TRIGGER_DIST_SQ:
 				if collected_keys.has(gate.color):
 					_unlock_door(gate)
 				elif _locked_door_toast_timer <= 0.0:
 					_locked_door_toast_timer = LOCKED_DOOR_TOAST_COOLDOWN
 					locked_door_bumped.emit(gate.color)
-
-
-static func _is_squad_near(squad: Array[Hero], target_pos: Vector2, max_dist_sq: float) -> bool:
-	for member: Hero in squad:
-		if not member.is_dead and member.global_position.distance_squared_to(target_pos) <= max_dist_sq:
-			return true
-	return false
 
 
 func _unlock_door(gate: SectorGatePlanner.SectorGate) -> void:

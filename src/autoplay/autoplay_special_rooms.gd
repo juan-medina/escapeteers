@@ -186,6 +186,8 @@ static func _decide_active_boss_move(
 ) -> Vector2:
 	if not active_boss.is_awakened and bot.tactics.wants_boss_topup(game, leader, delta):
 		return bot.tactics.compute_regroup_move(bot, game, map, leader, room, delta)
+	if not active_boss.is_awakened:
+		return bot._steer_toward(map, leader, active_boss.global_position, delta)
 	# Never regroup-retreat mid-fight against Mardelock: push him down fast before skeleton waves flood the room.
 	if active_boss.is_awakened and not (active_boss is Mardelock) and bot.tactics.is_regrouping():
 		var heal_pot: Vector2 = bot._find_nearest_potion(game, map, leader, true)

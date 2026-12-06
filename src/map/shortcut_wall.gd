@@ -7,7 +7,7 @@ extends StaticBody2D
 
 const ROW_HEIGHT: float = 32.0
 const HALF_SIZE: float = 16.0
-const SLAB_THICKNESS: float = 8.0
+const SLAB_THICKNESS: float = 16.0
 const RUMBLE_DURATION: float = 0.06
 const RETRACT_DURATION: float = 0.40
 

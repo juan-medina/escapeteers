@@ -38,6 +38,7 @@ var _cur_class_stats: Dictionary[StringName, Dictionary] = {}
 var _hooked_heroes: Dictionary[int, bool] = {}
 var _hooked_enemies: Dictionary[int, bool] = {}
 var _last_attacker_by_hero: Dictionary[int, StringName] = {}
+var _oob: AutoplayOob = AutoplayOob.new()
 
 
 func reset_session() -> void:
@@ -59,6 +60,7 @@ func begin_run(game: Game, map: Map, seed_val: int, leader_id: StringName, build
 	_hooked_heroes.clear()
 	_hooked_enemies.clear()
 	_last_attacker_by_hero.clear()
+	_oob.reset()
 
 	if not game._characters.child_entered_tree.is_connected(_on_character_child_entered):
 		game._characters.child_entered_tree.connect(_on_character_child_entered)
@@ -74,6 +76,7 @@ func update(game: Game, map: Map, delta: float) -> void:
 	_cur_sim_time += delta
 	_track_unit_uptime(game, delta)
 	_track_rooms(game, map)
+	_oob.update(game, map, _cur_sim_time, _cur_seed, _cur_active_room)
 
 
 func finish_run(bot: AutoplayBot, game: Game, map: Map, reason: String = "") -> Dictionary:
@@ -170,6 +173,7 @@ func finish_run(bot: AutoplayBot, game: Game, map: Map, reason: String = "") -> 
 		&"classes": final_class_stats,
 		&"rooms": room_list,
 	}
+	_oob.write_summary(summary)
 	if not map.plan.rooms.is_empty():
 		summary[&"dungeon_rooms"] = map.plan.rooms.size()
 	_runs.append(summary)
@@ -186,6 +190,7 @@ func build_report_dict() -> Dictionary:
 		&"death_causes": _aggregate_death_causes(_runs),
 		&"door_funnel": _aggregate_door_funnel(_runs),
 		&"exploration": AutoplayTiming.aggregate_exploration(_runs),
+		&"oob": AutoplayOob.aggregate(_runs),
 		&"classes": _aggregate_classes(_runs),
 		&"classes_balanced": _aggregate_classes(_filter_runs_by_build("balanced", false)),
 		&"classes_mono": _aggregate_classes(_filter_runs_by_build("mono:", true)),
@@ -205,6 +210,7 @@ func print_balance_report(title: String = "AUTOPLAY BALANCE REPORT") -> void:
 	print(&"\n================ %s ================" % title)
 	print(&"Runs Completed: %d" % _runs.size())
 	_print_summary_blocks(report[&"reasons"], report[&"death_causes"], report[&"door_funnel"], report[&"exploration"])
+	AutoplayOob.print_summary(report[&"oob"])
 	AutoplayTiming.print_profile_timing_table(report[&"profiles"])
 	_print_build_table(report[&"builds"])
 	if not classes_bal.is_empty() and not classes_mono.is_empty():

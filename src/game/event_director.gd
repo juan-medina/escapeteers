@@ -340,16 +340,6 @@ func _start_boss_fight(game: Game, room: Rect2i) -> void:
 		return
 	enc.is_triggered = true
 	var interior: Rect2i = room.grow(-1)
-	var player_cell: Vector2i = game._map.local_to_map(game._character.global_position)
-	if interior.size.x > 0 and interior.size.y > 0 and not interior.has_point(player_cell):
-		var clamped_cell: Vector2i = Vector2i(
-			clampi(player_cell.x, interior.position.x, interior.end.x - 1),
-			clampi(player_cell.y, interior.position.y, interior.end.y - 1),
-		)
-		game._character.position = game._map.clamp_to_walkable(game._map.map_to_local(clamped_cell))
-		game._character.velocity = Vector2.ZERO
-		game._character.clear_knockback()
-		game._character.record_step(0.0)
 	for i: int in range(1, game._squad.size()):
 		var follower: Hero = game._squad[i]
 		if not follower.is_dead and not interior.has_point(game._map.local_to_map(follower.global_position)):
@@ -508,7 +498,7 @@ func update_events(game: Game, delta: float) -> void:
 	for i: int in range(_cursed_chests.size() - 1, -1, -1):
 		var chest: CursedChest = _cursed_chests[i]
 		if chest.state == CursedChest.ChestState.WAITING:
-			if PotionManager.is_squad_touching(game._squad, chest.position, CursedChest.TRIGGER_DISTANCE):
+			if PotionManager.is_hero_touching(game._character, chest.position, CursedChest.TRIGGER_DISTANCE):
 				var ev_type: WorldPlan.RoomEventType = game._map.plan.room_event_types.get(chest.room, WorldPlan.RoomEventType.NONE)
 				if ev_type == WorldPlan.RoomEventType.WAVE_AMBUSH:
 					_start_wave_ambush(game, chest)
@@ -518,7 +508,7 @@ func update_events(game: Game, delta: float) -> void:
 					_start_obelisk_encounter(game, chest)
 				elif ev_type == WorldPlan.RoomEventType.RUNE_PLATES:
 					_start_rune_encounter(game, chest)
-		elif chest.can_claim_reward() and PotionManager.is_squad_touching(game._squad, chest.position, CursedChest.TRIGGER_DISTANCE):
+		elif chest.can_claim_reward() and PotionManager.is_hero_touching(game._character, chest.position, CursedChest.TRIGGER_DISTANCE):
 			_claim_chest_reward(game, chest)
 
 	if not _active_obelisk_rooms.is_empty():
@@ -543,7 +533,13 @@ func update_events(game: Game, delta: float) -> void:
 		if boss_enc != null and not boss_enc.is_triggered and not boss_enc.is_cleared:
 			var dormant_boss: Boss = _bosses_by_room[game._current_room]
 			if is_instance_valid(dormant_boss) and not dormant_boss.is_dead:
-				if PotionManager.is_squad_touching(game._squad, dormant_boss.global_position, Boss.WAKE_TRIGGER_RADIUS):
+				var feet_cell: Vector2i = game._map.local_to_map(game._character.global_position + Vector2(0.0, 3.0))
+				var interior: Rect2i = game._current_room.grow(-1)
+				if (
+					interior.has_point(feet_cell)
+					and game._map.plan.is_floor(feet_cell)
+					and PotionManager.is_hero_touching(game._character, dormant_boss.global_position, Boss.WAKE_TRIGGER_RADIUS)
+				):
 					_start_boss_fight(game, game._current_room)
 
 	if _active_ambush == null:

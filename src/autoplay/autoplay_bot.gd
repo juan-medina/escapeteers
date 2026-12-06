@@ -943,9 +943,12 @@ func _update_stuck_recovery(map: Map, leader: Hero, move_dir: Vector2, delta: fl
 			_cached_path = PackedVector2Array()
 		else:
 			unstick_pos = map.clamp_to_walkable(leader.global_position + move_dir * 24.0)
+		var unstick_cell: Vector2i = map.local_to_map(unstick_pos + Hero.FEET_COLLISION_OFFSET)
+		if not map.plan.is_floor(unstick_cell) or not map.is_cell_walkable(unstick_cell):
+			unstick_pos = map.map_to_local(map.nav_window.find_closest_walkable_cell(unstick_cell)) - Hero.FEET_COLLISION_OFFSET
 		var locked: Rect2i = map.barriers.get_locked_room()
-		if locked != Rect2i() and not locked.has_point(map.local_to_map(unstick_pos)):
-			unstick_pos = map.clamp_to_walkable(map.map_to_local(locked.get_center()))
+		if locked != Rect2i() and not locked.has_point(map.local_to_map(unstick_pos + Hero.FEET_COLLISION_OFFSET)):
+			unstick_pos = map.map_to_local(map.nav_window.find_closest_walkable_cell(locked.get_center())) - Hero.FEET_COLLISION_OFFSET
 		leader.global_position = unstick_pos
 		_anchor_pos = leader.global_position
 
