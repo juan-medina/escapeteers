@@ -3,6 +3,7 @@
 [color=#ffffff][b]v1.0.0 - WIP[/b][/color]
 
 [color=#e0e0e0][b]Changed[/b][/color]
+- [color=#ffffff][b]Boss Lair Entry:[/b][/color] Extra breathing room before boss fights lock in.
 - [color=#ffffff][b]Leader-Only Triggers:[/b][/color] Only your leader collects pickups and activates rooms.
 
 [color=#e0e0e0][b]Fixed[/b][/color]

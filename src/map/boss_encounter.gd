@@ -7,6 +7,10 @@ extends RefCounted
 
 const WING_COUNT: int = 4
 const NO_PROP_CENTER_RADIUS: int = 3
+const MIN_PREFERRED_AXIS_TILES: int = 24
+const MIN_COMFORTABLE_EXIT_TILES: float = 12.0
+const SPAWN_EXIT_OFFSET_TILES: int = 4
+const SPAWN_WALL_MARGIN_TILES: int = 6
 
 var room: Rect2i = Rect2i()
 var wing_index: int = 1
@@ -59,7 +63,7 @@ static func plan_wing_boss_lairs(plan: WorldPlan) -> void:
 		enc.depth = plan.get_room_depth(chosen_room)
 		enc.boss_id = pool[(wing_idx - 1) % pool.size()]
 		enc.exits = WaveAmbush._collect_exit_openings(plan, chosen_room)
-		enc.spawn_cell = _pick_spawn_cell(plan, chosen_room)
+		enc.spawn_cell = _pick_spawn_cell(plan, chosen_room, enc.exits)
 
 		plan.room_event_types[chosen_room] = WorldPlan.RoomEventType.BOSS_LAIR
 		plan.boss_encounters[chosen_room] = enc
@@ -118,6 +122,8 @@ static func _pick_wing_lair_room(
 
 		var deg: int = SectorGatePlanner._get_sector_degree(plan, r, wing_rooms)
 		var shape: WorldPlan.RoomShape = plan._room_shapes.get(r, WorldPlan.RoomShape.RECTANGLE)
+		var candidate_spawn: Vector2i = _pick_spawn_cell(plan, r, exits_list)
+		var min_exit_dist: float = _min_exit_distance_tiles(exits_list, candidate_spawn)
 		var score: int = 0
 		if deg <= 1:
 			score += 2000
@@ -127,8 +133,14 @@ static func _pick_wing_lair_room(
 			score += 900
 		if shape == WorldPlan.RoomShape.RECTANGLE or shape == WorldPlan.RoomShape.CUT_CORNERS:
 			score += 500
-		if mini(r.size.x, r.size.y) >= 22:
-			score += 200
+		var min_axis: int = mini(r.size.x, r.size.y)
+		if min_axis >= MIN_PREFERRED_AXIS_TILES:
+			score += 400
+		elif min_axis < 22:
+			score -= 300
+		score += mini(int(roundf(min_exit_dist)), 20) * 30
+		if min_exit_dist < MIN_COMFORTABLE_EXIT_TILES:
+			score -= 600
 		score += hop_dists.get(r, 1) * 40
 		if score > best_score:
 			best_score = score
@@ -194,23 +206,86 @@ static func _add_edge(adj: Dictionary[Rect2i, Array], room_a: Rect2i, room_b: Re
 		adj[room_b].append(room_a)
 
 
-static func _pick_spawn_cell(plan: WorldPlan, room_rect: Rect2i) -> Vector2i:
+static func _pick_spawn_cell(plan: WorldPlan, room_rect: Rect2i, room_exits: Array[WaveAmbush.ExitOpening]) -> Vector2i:
 	var center: Vector2i = room_rect.get_center()
-	if plan.is_floor(center) and plan.is_floor(center + Vector2i(0, -1)):
-		return center
-	var best: Vector2i = center
-	var best_dist_sq: int = 2147483647
+	var away_dir: Vector2 = Vector2.ZERO
+	for ex: WaveAmbush.ExitOpening in room_exits:
+		if ex.cells.is_empty():
+			continue
+		var ex_center: Vector2 = _exit_midpoint(ex.cells)
+		var delta: Vector2 = Vector2(center) - ex_center
+		if delta.length_squared() > 0.001:
+			away_dir += delta.normalized()
+
+	var target: Vector2i = center
+	if away_dir.length_squared() > 0.01:
+		var offset: Vector2 = away_dir.normalized() * float(SPAWN_EXIT_OFFSET_TILES)
+		target = center + Vector2i(roundi(offset.x), roundi(offset.y))
+		var safe_rect: Rect2i = room_rect.grow(-SPAWN_WALL_MARGIN_TILES)
+		if safe_rect.size.x > 0 and safe_rect.size.y > 0:
+			target.x = clampi(target.x, safe_rect.position.x, safe_rect.end.x - 1)
+			target.y = clampi(target.y, safe_rect.position.y, safe_rect.end.y - 1)
+
+	if _is_valid_boss_spawn_cell(plan, target):
+		return target
+
 	var inner: Rect2i = room_rect.grow(-2)
+	var best: Vector2i = target
+	var best_dist_sq: int = 2147483647
+	var found_valid: bool = false
+	for y: int in range(inner.position.y, inner.end.y):
+		for x: int in range(inner.position.x, inner.end.x):
+			var c: Vector2i = Vector2i(x, y)
+			if not _is_valid_boss_spawn_cell(plan, c):
+				continue
+			var d_sq: int = c.distance_squared_to(target)
+			if d_sq < best_dist_sq:
+				best_dist_sq = d_sq
+				best = c
+				found_valid = true
+	if found_valid:
+		return best
+
+	var fallback: Vector2i = center
+	var fallback_dist_sq: int = 2147483647
 	for y: int in range(inner.position.y, inner.end.y):
 		for x: int in range(inner.position.x, inner.end.x):
 			var c: Vector2i = Vector2i(x, y)
 			if not plan.is_floor(c) or not plan.is_floor(c + Vector2i(0, -1)):
 				continue
 			var d_sq: int = c.distance_squared_to(center)
+			if d_sq < fallback_dist_sq:
+				fallback_dist_sq = d_sq
+				fallback = c
+	return fallback
+
+
+static func _exit_midpoint(cells: Array[Vector2i]) -> Vector2:
+	var sum: Vector2 = Vector2.ZERO
+	for c: Vector2i in cells:
+		sum += Vector2(c)
+	return sum / float(maxi(1, cells.size()))
+
+
+static func _min_exit_distance_tiles(room_exits: Array[WaveAmbush.ExitOpening], origin_cell: Vector2i) -> float:
+	var spawn_vec: Vector2 = Vector2(origin_cell)
+	var best_dist_sq: float = INF
+	for ex: WaveAmbush.ExitOpening in room_exits:
+		for c: Vector2i in ex.cells:
+			var d_sq: float = spawn_vec.distance_squared_to(Vector2(c))
 			if d_sq < best_dist_sq:
 				best_dist_sq = d_sq
-				best = c
-	return best
+	if best_dist_sq == INF:
+		return 0.0
+	return sqrt(best_dist_sq)
+
+
+static func _is_valid_boss_spawn_cell(plan: WorldPlan, cell: Vector2i) -> bool:
+	for dy: int in range(-1, 2):
+		for dx: int in range(-1, 2):
+			if not plan.is_floor(cell + Vector2i(dx, dy)):
+				return false
+	return true
 
 
 func clear() -> void:

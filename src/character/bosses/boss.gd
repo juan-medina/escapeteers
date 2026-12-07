@@ -15,7 +15,7 @@ signal boss_enraged(stacks: int)
 @warning_ignore("unused_signal")
 signal boss_split_requested(parent_boss: Boss, children_specs: Array[Dictionary])
 
-const WAKE_TRIGGER_RADIUS: float = 112.0
+const WAKE_TRIGGER_RADIUS: float = 68.0
 const BOSS_KNOCKBACK_RESISTANCE: float = 0.92
 const STUN_DURATION_MULT: float = 0.35
 const STUN_IMMUNITY_COOLDOWN: float = 4.5

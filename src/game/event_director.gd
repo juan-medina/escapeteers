@@ -14,6 +14,7 @@ const EVENT_CLEAR_COLOR: Color = Color(1.0, 0.85, 0.35, 1.0)
 const CURSED_CHEST_SCENE: PackedScene = preload("res://cursed_chest/cursed_chest.tscn")
 const CURSED_OBELISK_SCENE: PackedScene = preload("res://cursed_obelisk/cursed_obelisk.tscn")
 const RUNE_PLATE_SCENE: PackedScene = preload("res://rune_plate/rune_plate.tscn")
+const BOSS_WAKE_ROOM_INSET: int = 3
 
 var _hud: Hud
 var _fog: Fog
@@ -534,7 +535,7 @@ func update_events(game: Game, delta: float) -> void:
 			var dormant_boss: Boss = _bosses_by_room[game._current_room]
 			if is_instance_valid(dormant_boss) and not dormant_boss.is_dead:
 				var feet_cell: Vector2i = game._map.local_to_map(game._character.global_position + Vector2(0.0, 3.0))
-				var interior: Rect2i = game._current_room.grow(-1)
+				var interior: Rect2i = game._current_room.grow(-BOSS_WAKE_ROOM_INSET)
 				if (
 					interior.has_point(feet_cell)
 					and game._map.plan.is_floor(feet_cell)
