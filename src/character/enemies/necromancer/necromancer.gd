@@ -51,8 +51,15 @@ func _emit_summons() -> void:
 	var base_angle: float = randf() * TAU
 	var count: int = maxi(1, summon_count)
 	var step_angle: float = TAU / float(count)
+	var restrict_to_room: bool = (
+		home_room != Rect2i()
+		and (_is_in_active_event_room() or map.barriers.get_locked_room() == home_room or home_room.has_point(map.local_to_map(global_position)))
+	)
 	for i: int in range(count):
 		var angle: float = base_angle + float(i) * step_angle + randf_range(-0.35, 0.35)
 		var dist: float = randf_range(SUMMON_RADIUS_MIN, SUMMON_RADIUS_MAX)
-		var candidate_pos: Vector2 = map.clamp_to_walkable(global_position + Vector2.from_angle(angle) * dist)
+		var raw_pos: Vector2 = global_position + Vector2.from_angle(angle) * dist
+		var candidate_pos: Vector2 = (
+			map.clamp_to_walkable(raw_pos, home_room, 1, global_position) if restrict_to_room else map.clamp_to_walkable(raw_pos)
+		)
 		minion_summon_requested.emit(candidate_pos, home_room, level)

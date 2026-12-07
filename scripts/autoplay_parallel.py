@@ -582,7 +582,7 @@ def print_report(report: dict, title: str) -> None:
     by_kind = oob.get("by_kind", {})
     kinds_str = ", ".join(f"{k}={v}" for k, v in by_kind.items()) if by_kind else "none"
     print(
-        f"Out-Of-Bounds Check (Leader): runs={oob.get('runs_with_oob', 0)}"
+        f"Out-Of-Bounds Check (Leader & Locked Events): runs={oob.get('runs_with_oob', 0)}"
         f" events={oob.get('total_events', 0)}"
         f" frames={oob.get('total_frames', 0)} kinds={kinds_str}"
     )

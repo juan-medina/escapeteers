@@ -146,12 +146,36 @@ func is_cell_walkable(cell: Vector2i) -> bool:
 	return _walkable_cells.get(cell, false)
 
 
-func clamp_to_walkable(world_pos: Vector2) -> Vector2:
-	var cell: Vector2i = _floor.local_to_map(world_pos)
-	if is_cell_walkable(cell):
-		return world_pos
-	var closest_cell: Vector2i = nav_window.find_closest_walkable_cell(cell)
-	return _floor.map_to_local(closest_cell)
+func clamp_to_walkable(
+	world_pos: Vector2,
+	room: Rect2i = Rect2i(),
+	inset: int = 1,
+	fallback_pos: Vector2 = Vector2.INF,
+) -> Vector2:
+	if room.size.x <= 0 or room.size.y <= 0:
+		var raw_cell: Vector2i = _floor.local_to_map(world_pos)
+		if is_cell_walkable(raw_cell):
+			return world_pos
+		var raw_closest: Vector2i = nav_window.find_closest_walkable_cell(raw_cell)
+		return _floor.map_to_local(raw_closest)
+	var clamp_rect: Rect2i = room.grow(-inset) if inset > 0 else room
+	if clamp_rect.size.x <= 0 or clamp_rect.size.y <= 0:
+		clamp_rect = room
+	var min_pt: Vector2 = _floor.map_to_local(clamp_rect.position)
+	var max_pt: Vector2 = _floor.map_to_local(clamp_rect.end - Vector2i.ONE)
+	var clamped_world: Vector2 = world_pos.clamp(min_pt, max_pt)
+	var cell: Vector2i = _floor.local_to_map(clamped_world)
+	if room.has_point(cell) and is_cell_walkable(cell):
+		return clamped_world
+	var closest_cell: Vector2i = nav_window.find_closest_walkable_cell(cell, false, room)
+	if room.has_point(closest_cell) and is_cell_walkable(closest_cell):
+		return _floor.map_to_local(closest_cell)
+	if fallback_pos.is_finite():
+		var fb_cell: Vector2i = _floor.local_to_map(fallback_pos)
+		if room.has_point(fb_cell) and is_cell_walkable(fb_cell):
+			return fallback_pos
+	var center_cell: Vector2i = nav_window.find_closest_walkable_cell(room.get_center(), false, room)
+	return _floor.map_to_local(center_cell)
 
 
 func get_navigation_path(from_pos: Vector2, to_pos: Vector2) -> PackedVector2Array:
@@ -736,12 +760,7 @@ func _find_pickup_cell_for_room(room: Rect2i, seed_offset: int, avoid_cell: Vect
 
 
 func _clamp_world_to_room(world_pos: Vector2, room: Rect2i) -> Vector2:
-	var inner: Rect2i = room.grow(-2)
-	if inner.size.x > 0 and inner.size.y > 0:
-		var min_pt: Vector2 = _floor.map_to_local(inner.position)
-		var max_pt: Vector2 = _floor.map_to_local(inner.end - Vector2i.ONE)
-		world_pos = world_pos.clamp(min_pt, max_pt)
-	return clamp_to_walkable(world_pos)
+	return clamp_to_walkable(world_pos, room, 2)
 
 
 func _is_valid_coin_cell(cell: Vector2i, center: Vector2i, companions: Array) -> bool:

@@ -652,12 +652,7 @@ func _trigger_split() -> void:
 func _clamp_point_in_room(world_pt: Vector2) -> Vector2:
 	if map == null:
 		return world_pt
-	var inner: Rect2i = home_room.grow(-2)
-	if inner.size.x > 0 and inner.size.y > 0:
-		var min_w: Vector2 = map.map_to_local(inner.position)
-		var max_w: Vector2 = map.map_to_local(inner.end - Vector2i.ONE)
-		return map.clamp_to_walkable(world_pt.clamp(min_w, max_w))
-	return map.clamp_to_walkable(world_pt)
+	return map.clamp_to_walkable(world_pt, home_room, 2, global_position)
 
 
 func _refresh_boss_target() -> void:

@@ -19,6 +19,7 @@ const MAX_OOB_SAMPLES_PER_RUN: int = 25
 var _events: int = 0
 var _frames: int = 0
 var _active_kind: StringName = &""
+var _active_enemy_oob: Dictionary[int, bool] = {}
 var _samples: Array[Dictionary] = []
 
 
@@ -26,6 +27,7 @@ func reset() -> void:
 	_events = 0
 	_frames = 0
 	_active_kind = &""
+	_active_enemy_oob.clear()
 	_samples.clear()
 
 
@@ -50,13 +52,46 @@ func update(game: Game, map: Map, sim_time: float, seed_val: int, active_room: R
 
 	if kind == &"":
 		_active_kind = &""
+	else:
+		_frames += 1
+		if kind != _active_kind:
+			_active_kind = kind
+			_events += 1
+			var hero_id: String = String(leader.hero_data.id) if leader.hero_data != null else "unknown"
+			_record_incident(hero_id, leader.global_position, cell, kind, locked_room, map, sim_time, seed_val, active_room)
+
+	if locked_room == Rect2i():
+		_active_enemy_oob.clear()
 		return
 
-	_frames += 1
-	if kind != _active_kind:
-		_active_kind = kind
-		_events += 1
-		_record_incident(leader, cell, kind, locked_room, map, sim_time, seed_val, active_room)
+	var current_enemy_oob: Dictionary[int, bool] = {}
+	var any_enemy_oob: bool = false
+	for enemy: Enemy in game._enemies:
+		if not is_instance_valid(enemy) or enemy.is_dead or enemy.home_room != locked_room:
+			continue
+		var e_cell: Vector2i = map.local_to_map(enemy.global_position)
+		if locked_room.has_point(e_cell) and map.plan.is_floor(e_cell):
+			continue
+		any_enemy_oob = true
+		var eid: int = enemy.get_instance_id()
+		current_enemy_oob[eid] = true
+		if not _active_enemy_oob.has(eid):
+			_events += 1
+			var enemy_label: String = "enemy:%s" % String(enemy.enemy_id)
+			_record_incident(
+				enemy_label,
+				enemy.global_position,
+				e_cell,
+				&"enemy_outside_locked_room",
+				locked_room,
+				map,
+				sim_time,
+				seed_val,
+				locked_room,
+			)
+	if any_enemy_oob and kind == &"":
+		_frames += 1
+	_active_enemy_oob = current_enemy_oob
 
 
 func write_summary(summary: Dictionary) -> void:
@@ -66,7 +101,8 @@ func write_summary(summary: Dictionary) -> void:
 
 
 func _record_incident(
-	leader: Hero,
+	subject_label: String,
+	world_pos: Vector2,
 	cell: Vector2i,
 	kind: StringName,
 	locked_room: Rect2i,
@@ -89,7 +125,6 @@ func _record_incident(
 			boss_id = String(enc.boss_id) if enc != null else ""
 		var shape_enum: WorldPlan.RoomShape = map.plan._room_shapes.get(ctx_room, WorldPlan.RoomShape.RECTANGLE)
 		room_shape = String(ROOM_SHAPE_NAMES.get(shape_enum, &"RECTANGLE"))
-	var hero_id: String = String(leader.hero_data.id) if leader.hero_data != null else "unknown"
 	var locked: bool = locked_room != Rect2i()
 	if _samples.size() < MAX_OOB_SAMPLES_PER_RUN:
 		(
@@ -99,9 +134,9 @@ func _record_incident(
 					&"seed": seed_val,
 					&"time": snappedf(sim_time, 0.01),
 					&"kind": String(kind),
-					&"hero": hero_id,
+					&"hero": subject_label,
 					&"cell": [cell.x, cell.y],
-					&"pos": [snappedf(leader.global_position.x, 0.1), snappedf(leader.global_position.y, 0.1)],
+					&"pos": [snappedf(world_pos.x, 0.1), snappedf(world_pos.y, 0.1)],
 					&"room_type": room_type,
 					&"boss_id": boss_id,
 					&"room_shape": room_shape,
@@ -112,18 +147,18 @@ func _record_incident(
 	var log_args: Array = [
 		seed_val,
 		sim_time,
-		hero_id,
+		subject_label,
 		String(kind),
 		cell.x,
 		cell.y,
-		leader.global_position.x,
-		leader.global_position.y,
+		world_pos.x,
+		world_pos.y,
 		room_type,
 		boss_id,
 		room_shape,
 		str(locked),
 	]
-	print(&"[Autoplay OOB] seed=%d t=%.2fs leader(%s) kind=%s cell=(%d,%d) pos=(%.1f,%.1f) ctx=%s boss=%s shape=%s locked=%s" % log_args)
+	print(&"[Autoplay OOB] seed=%d t=%.2fs actor(%s) kind=%s cell=(%d,%d) pos=(%.1f,%.1f) ctx=%s boss=%s shape=%s locked=%s" % log_args)
 
 
 static func aggregate(runs: Array[Dictionary]) -> Dictionary:
@@ -170,7 +205,7 @@ static func print_summary(oob: Dictionary) -> void:
 		oob.get(&"total_frames", 0),
 		kinds_str,
 	]
-	print(&"Out-Of-Bounds Check (Leader): runs=%d events=%d frames=%d kinds=%s" % summary_args)
+	print(&"Out-Of-Bounds Check (Leader & Locked Events): runs=%d events=%d frames=%d kinds=%s" % summary_args)
 	var samples: Array = oob.get(&"samples", [])
 	var max_print: int = mini(samples.size(), 10)
 	for i: int in range(max_print):

@@ -87,8 +87,13 @@ func get_path(from_pos: Vector2, to_pos: Vector2) -> PackedVector2Array:
 	return world_path
 
 
-func find_closest_walkable_cell(target_cell: Vector2i, require_nav_bounds: bool = false) -> Vector2i:
-	if _is_walkable_candidate(target_cell, require_nav_bounds):
+func find_closest_walkable_cell(
+	target_cell: Vector2i,
+	require_nav_bounds: bool = false,
+	bounds: Rect2i = Rect2i(),
+) -> Vector2i:
+	var has_bounds: bool = bounds.size.x > 0 and bounds.size.y > 0
+	if (not has_bounds or bounds.has_point(target_cell)) and _is_walkable_candidate(target_cell, require_nav_bounds):
 		return target_cell
 
 	for r: int in range(1, 6):
@@ -97,6 +102,8 @@ func find_closest_walkable_cell(target_cell: Vector2i, require_nav_bounds: bool 
 				if absi(dx) != r and absi(dy) != r:
 					continue
 				var candidate: Vector2i = target_cell + Vector2i(dx, dy)
+				if has_bounds and not bounds.has_point(candidate):
+					continue
 				if _is_walkable_candidate(candidate, require_nav_bounds):
 					return candidate
 

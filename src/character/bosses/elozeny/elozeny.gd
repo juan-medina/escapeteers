@@ -332,12 +332,9 @@ func _pick_barrage_point(anchor_pos: Vector2, jitter_radius: float, existing: Ar
 
 
 func _clamp_barrage_to_room(world_pos: Vector2) -> Vector2:
-	var clamped: Vector2 = world_pos
-	if home_room != Rect2i() and map != null:
-		clamped = _clamp_to_home_room(world_pos)
-	if map != null:
-		clamped = map.clamp_to_walkable(clamped)
-	return clamped
+	if map == null:
+		return world_pos
+	return map.clamp_to_walkable(world_pos, home_room, 1, global_position)
 
 
 func _start_blast(close_hero: Hero, cd_scale: float) -> void:

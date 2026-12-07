@@ -616,14 +616,24 @@ func _on_enemy_minion_summon_requested(pos: Vector2, room: Rect2i, enemy_level: 
 	var hp_mult: float = (0.55 + float(maxi(0, enc.wing_index - 1)) * 0.18) if enc != null else 0.4
 	if _enemies.size() >= MAX_ENEMIES or summoned >= room_cap or (spawned + summoned) >= MAX_ALIVE_FOR_SUMMON:
 		return
-	if not _map.is_cell_walkable(_map.local_to_map(pos)):
+	var spawn_pos: Vector2 = pos
+	var spawn_cell: Vector2i = _map.local_to_map(spawn_pos)
+	var is_event_or_locked: bool = room != Rect2i() and (room == _map.active_event_room or room == _map.barriers.get_locked_room())
+	if is_event_or_locked and (not room.has_point(spawn_cell) or not _map.is_cell_walkable(spawn_cell)):
+		spawn_pos = _map.clamp_to_walkable(spawn_pos, room, 1)
+		spawn_cell = _map.local_to_map(spawn_pos)
+		if not room.has_point(spawn_cell):
+			return
+	if not _map.is_cell_walkable(spawn_cell):
 		return
 	var pentagram: Projectile = Projectile.acquire(SUMMON_PENTAGRAM_SCENE)
-	pentagram.global_position = pos
+	pentagram.global_position = spawn_pos
 	pentagram.launch()
 	_room_summoned_enemies[room] = summoned + 1
 	var minion_scene: PackedScene = SKELETON_ARCHER_SCENE if randf() < 0.30 else SKELETON_SCENE
-	_spawn_enemy_at(pos, room, minion_scene, enemy_level, true, false, hp_mult)
+	_spawn_enemy_at(spawn_pos, room, minion_scene, enemy_level, true, false, hp_mult)
+	if is_event_or_locked:
+		_enemies[_enemies.size() - 1].stay_in_home_room = true
 
 
 func _on_enemy_died(enemy: Enemy) -> void:

@@ -606,6 +606,7 @@ func _start_closing_spikes(game: Game, chest: CursedChest) -> void:
 		game._on_projectile_spawn_requested(pentagram)
 		var enemy_scene: PackedScene = game._pick_enemy_scene_for_room(room, depth)
 		game._spawn_enemy_at(pos, room, enemy_scene, depth, false, false)
+		game._enemies[game._enemies.size() - 1].stay_in_home_room = true
 	if not cells.is_empty():
 		Audio.play_sfx(Audio.Sfx.NECRO_SUMMON)
 	game._room_remaining_enemies[room] = cells.size()
@@ -920,6 +921,7 @@ func _materialize_ambush_wave(game: Game, ambush: WaveAmbush) -> void:
 		var pos: Vector2 = entry[&"pos"]
 		var enemy_id: StringName = entry[&"id"]
 		game._spawn_enemy_at(pos, room, _scene_for_enemy_id(enemy_id), enemy_level, false, false)
+		game._enemies[game._enemies.size() - 1].stay_in_home_room = true
 		game._room_spawned_enemies[room] = game._room_spawned_enemies.get(room, 0) + 1
 		spawned_count += 1
 	ambush.activate_wave(spawned_count)
