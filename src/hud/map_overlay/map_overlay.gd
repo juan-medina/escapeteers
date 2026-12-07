@@ -84,6 +84,7 @@ const HUD_ON_SCREEN_PAD: float = 8.0
 @export_range(1, 8) var pixels_per_tile: int = 2
 @export_range(1, 16) var reveal_chunk_radius: int = 8
 @export_range(1, 8) var explore_chunk_radius: int = 2
+@export var key_textures: Array[Texture2D] = []
 
 var map_scale: float = 0.0
 
@@ -130,6 +131,7 @@ var _fov_chunks: Dictionary[Vector2i, bool] = {}
 
 @onready var _zoom_label: Label = $FrameMargin/VBox/HeaderBar/ZoomLabel
 @onready var _summary_label: Label = $FrameMargin/VBox/SummaryBar/SummaryLabel
+@onready var _held_key_pill: PanelContainer = $FrameMargin/VBox/SummaryBar/HeldKeyPill
 @onready var _controls_hint: Label = $FrameMargin/VBox/FooterBar/ControlsHint
 @onready var _map_viewport: Control = $FrameMargin/VBox/MapFrame/MapViewport
 @onready var _chunks_container: Node2D = $FrameMargin/VBox/MapFrame/MapViewport/Chunks
@@ -162,6 +164,7 @@ func _ready() -> void:
 	set_process(false)
 	_chunk_meshes.bind_layers(_unexplored_floor_mesh, _explored_floor_mesh, _walls_mesh)
 	_run_markers.bind_ui(_summary_label, _escapee_markers_container, _tombstone_markers_container, _exit_marker)
+	_run_markers.bind_held_key_ui(_held_key_pill, key_textures)
 	InputManager.input_mode_changed.connect(_on_input_mode_changed)
 	_update_controls_hint(InputManager.current_mode)
 
@@ -342,8 +345,8 @@ func mark_room_discovered(room: Rect2i) -> void:
 		_refresh_discovered_labels()
 
 
-func set_run_counts(rescued: int, total: int, fallen: int) -> void:
-	_run_markers.set_run_counts(rescued, total, fallen)
+func set_run_counts(rescued: int, total: int, fallen: int, bosses_defeated: int = 0, bosses_total: int = BossEncounter.WING_COUNT) -> void:
+	_run_markers.set_run_counts(rescued, total, fallen, bosses_defeated, bosses_total)
 
 
 func set_run_time(elapsed_seconds: float) -> void:
@@ -382,11 +385,12 @@ func set_squad_level(squad_level: int) -> void:
 		_refresh_discovered_labels()
 
 
-func set_key_state(color: WorldPlan.KeyColor, collected: bool, _used: bool) -> void:
+func set_key_state(color: WorldPlan.KeyColor, collected: bool, used: bool) -> void:
 	if collected:
 		_collected_keys[color] = true
 	else:
 		_collected_keys.erase(color)
+	_run_markers.set_key_state(color, collected, used)
 	_update_gate_markers_visibility()
 
 
@@ -395,6 +399,8 @@ func notify_door_unlocked(gate: SectorGatePlanner.SectorGate) -> void:
 		_visibility.open_door(gate)
 		_visited_fov_chunks.clear()
 		_last_revealed_chunk = Vector2i(2147483647, 2147483647)
+		if _plan.are_all_doors_unlocked(gate.color):
+			_run_markers.clear_held_key(gate.color)
 	_update_gate_markers_visibility()
 
 

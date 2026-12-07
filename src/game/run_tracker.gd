@@ -17,6 +17,7 @@ var _pending_recruit_room: Rect2i = Rect2i()
 var _tombstone_cell_counts: Dictionary[Vector2i, int] = {}
 var _last_reported_run_second: int = -1
 var _escape_exit: EscapeExit = null
+var _total_bosses: int = BossEncounter.WING_COUNT
 
 
 func start_run(map: Map, hud: Hud, leader_id: StringName) -> void:
@@ -26,13 +27,14 @@ func start_run(map: Map, hud: Hud, leader_id: StringName) -> void:
 	_pending_recruit_room = Rect2i()
 	_tombstone_cell_counts.clear()
 	_last_reported_run_second = -1
+	_total_bosses = map.plan.boss_encounters.size()
 
 	var total_escapees: int = 0
 	for escapee_count: int in _room_remaining_escapees.values():
 		total_escapees += escapee_count
 
 	stats.reset(total_escapees, map.plan.rooms.size() + 1, leader_id)
-	hud.setup_run_tracker(total_escapees, _room_remaining_escapees)
+	hud.setup_run_tracker(total_escapees, _room_remaining_escapees, _total_bosses)
 	hud.update_run_time(0.0)
 
 
@@ -53,7 +55,7 @@ func complete_rescue(hud: Hud) -> void:
 	var prev_remaining: int = _room_remaining_escapees.get(_pending_recruit_room, 0)
 	var remaining: int = maxi(0, prev_remaining - 1)
 	_room_remaining_escapees[_pending_recruit_room] = remaining
-	hud.update_escapee_progress(stats.escapees_rescued, stats.total_escapees, stats.fallen_companions, true, false)
+	hud.update_run_progress(stats.escapees_rescued, stats.total_escapees, stats.fallen_companions, stats.bosses_defeated, _total_bosses, true)
 	hud.set_room_unrescued_escapees(_pending_recruit_room, remaining)
 
 
@@ -74,15 +76,18 @@ func record_companion_death(hero: Hero, map: Map, characters_container: Node2D, 
 
 	stats.record_companion_death(hero.hero_data.id)
 	hud.add_fallen_marker(tile_pos, hero.hero_data.color)
-	hud.update_escapee_progress(stats.escapees_rescued, stats.total_escapees, stats.fallen_companions, false, true)
+	hud.update_run_progress(stats.escapees_rescued, stats.total_escapees, stats.fallen_companions, stats.bosses_defeated, _total_bosses, false, true)
 
 
 func record_trap_damage(amount: float) -> void:
 	stats.record_trap_damage(amount)
 
 
-func record_boss_defeated(boss_id: StringName) -> void:
+func record_boss_defeated(boss_id: StringName, hud: Hud) -> void:
 	stats.record_boss_defeated(boss_id)
+	hud.update_run_progress(
+		stats.escapees_rescued, stats.total_escapees, stats.fallen_companions, stats.bosses_defeated, _total_bosses, false, false, true
+	)
 
 
 func get_room_entry_title(map: Map, event_director: EventDirector, room: Rect2i) -> String:

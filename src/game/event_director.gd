@@ -313,7 +313,7 @@ func handle_boss_died(game: Game, boss: Boss) -> bool:
 	if _active_boss_room == room:
 		_active_boss_room = Rect2i()
 	_hud.set_boss_bar(false)
-	game._run_tracker.record_boss_defeated(boss.boss_id)
+	game._run_tracker.record_boss_defeated(boss.boss_id, _hud)
 
 	_spawn_chest_at(game._map, game._characters, room, enc.spawn_cell)
 	var chest: CursedChest = _chests_by_room.get(room, null)

@@ -41,6 +41,12 @@ var _summary_label: Label = null
 var _escapee_container: Node2D = null
 var _tombstone_container: Node2D = null
 var _exit_marker: Polygon2D = null
+var _held_key_pill: PanelContainer = null
+var _held_key_icon: TextureRect = null
+var _held_key_label: Label = null
+var _held_key_pill_style: StyleBoxFlat = null
+var _held_key_textures: Array[Texture2D] = []
+var _held_keys: Array[WorldPlan.KeyColor] = []
 var _hud_exit_indicator: Node2D = null
 var _hud_exit_arrow: Node2D = null
 var _has_exit: bool = false
@@ -54,6 +60,8 @@ var _tombstone_entries: Array[TombstoneMarkerEntry] = []
 var _summary_rescued: int = 0
 var _summary_total: int = 0
 var _summary_fallen: int = 0
+var _summary_bosses_defeated: int = 0
+var _summary_bosses_total: int = BossEncounter.WING_COUNT
 var _summary_explored_pct: int = 0
 var _summary_elapsed_secs: float = 0.0
 var _total_floor_chunks: int = 0
@@ -69,6 +77,16 @@ func bind_ui(summary_label: Label, escapee_container: Node2D, tombstone_containe
 	_escapee_container = escapee_container
 	_tombstone_container = tombstone_container
 	_exit_marker = exit_marker
+
+
+func bind_held_key_ui(pill: PanelContainer, key_textures: Array[Texture2D]) -> void:
+	_held_key_pill = pill
+	_held_key_icon = pill.get_node("HBox/Icon") as TextureRect
+	_held_key_label = pill.get_node("HBox/Label") as Label
+	_held_key_textures = key_textures
+	_held_key_pill_style = (_held_key_pill.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	_held_key_pill.add_theme_stylebox_override(&"panel", _held_key_pill_style)
+	_refresh_held_key_pill()
 
 
 func set_hud_exit_indicator(indicator: Node2D, arrow: Node2D) -> void:
@@ -93,8 +111,12 @@ func reset() -> void:
 	_summary_rescued = 0
 	_summary_total = 0
 	_summary_fallen = 0
+	_summary_bosses_defeated = 0
+	_summary_bosses_total = BossEncounter.WING_COUNT
 	_summary_explored_pct = 0
 	_summary_elapsed_secs = 0.0
+	_held_keys.clear()
+	_refresh_held_key_pill()
 	_total_floor_chunks = 0
 	_explored_floor_chunks.clear()
 	_room_chunks.clear()
@@ -212,11 +234,50 @@ func get_explored_percent() -> int:
 	return clampi(roundi((float(_explored_floor_chunks.size()) / float(_total_floor_chunks)) * 100.0), 1, 99)
 
 
-func set_run_counts(rescued: int, total: int, fallen: int) -> void:
+func set_run_counts(
+	rescued: int,
+	total: int,
+	fallen: int,
+	bosses_defeated: int = 0,
+	bosses_total: int = BossEncounter.WING_COUNT,
+) -> void:
 	_summary_rescued = rescued
 	_summary_total = total
 	_summary_fallen = fallen
+	_summary_bosses_defeated = bosses_defeated
+	_summary_bosses_total = bosses_total
 	_update_summary_label()
+
+
+func set_key_state(color: WorldPlan.KeyColor, collected: bool, used: bool) -> void:
+	if collected and not used:
+		if not _held_keys.has(color):
+			_held_keys.append(color)
+	else:
+		_held_keys.erase(color)
+	_refresh_held_key_pill()
+
+
+func clear_held_key(color: WorldPlan.KeyColor) -> void:
+	_held_keys.erase(color)
+	_refresh_held_key_pill()
+
+
+func _refresh_held_key_pill() -> void:
+	if _held_key_pill == null:
+		return
+	var active_key: WorldPlan.KeyColor = _held_keys[0] if not _held_keys.is_empty() else WorldPlan.KeyColor.NONE
+	if active_key == WorldPlan.KeyColor.NONE:
+		_held_key_pill.visible = false
+		return
+	var idx: int = int(active_key)
+	if idx >= 0 and idx < _held_key_textures.size():
+		_held_key_icon.texture = _held_key_textures[idx]
+	var display_color: Color = KeyPickup.get_display_color(active_key)
+	_held_key_label.text = &"%s Key" % KeyPickup.get_color_name(active_key)
+	_held_key_label.add_theme_color_override(&"font_color", display_color)
+	_held_key_pill_style.border_color = display_color
+	_held_key_pill.visible = true
 
 
 func set_run_time(elapsed_seconds: float) -> void:
@@ -418,13 +479,15 @@ func _update_summary_label() -> void:
 	if tier != RunScore.SpeedTier.NONE:
 		var tier_name: String = RunScore.get_speed_tier_name(tier)
 		var cutoff: String = RunStats.format_duration(RunScore.get_speed_tier_cutoff(tier))
-		tier_suffix = "  [%s < %s]" % [tier_name, cutoff]
+		tier_suffix = " [%s < %s]" % [tier_name, cutoff]
 	_summary_label.text = (
-		&"Escapees: %d / %d  |  Fallen: %d  |  Explored: %d%%  |  %s%s"
+		&"Escapees: %d/%d | Fallen: %d | Bosses: %d/%d | Explored: %d%% | %s%s"
 		% [
 			_summary_rescued,
 			_summary_total,
 			_summary_fallen,
+			_summary_bosses_defeated,
+			_summary_bosses_total,
 			_summary_explored_pct,
 			RunStats.format_duration(_summary_elapsed_secs),
 			tier_suffix,

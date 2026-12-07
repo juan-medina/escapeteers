@@ -2,9 +2,13 @@
 
 [color=#ffffff][b]v1.0.0 - WIP[/b][/color]
 
+[color=#e0e0e0][b]Added[/b][/color]
+- [color=#ffffff][b]Boss Kill Counter:[/b][/color] Track defeated wing bosses on HUD and map.
+
 [color=#e0e0e0][b]Changed[/b][/color]
 - [color=#ffffff][b]Boss Lair Entry:[/b][/color] Extra breathing room before boss fights lock in.
 - [color=#ffffff][b]Leader-Only Triggers:[/b][/color] Only your leader collects pickups and activates rooms.
+- [color=#ffffff][b]Held Key Display:[/b][/color] Clearer key badge on HUD and dungeon map.
 
 [color=#e0e0e0][b]Fixed[/b][/color]
 - [color=#ffffff][b]Wall Clipping:[/b][/color] Leader can no longer clip through walls or doors.

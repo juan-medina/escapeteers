@@ -4,6 +4,39 @@
 [ext_resource type="FontFile" uid="uid://bst61g6fxq6sj" path="res://data/assets/pixel_ui_theme/m6x11.ttf" id="4_m6x11"]
 [ext_resource type="FontFile" uid="uid://dlxxgod8ydjxc" path="res://data/assets/pixel_ui_theme/m3x6.ttf" id="5_m3x6"]
 [ext_resource type="FontFile" uid="uid://coftxjtdkqsnn" path="res://data/assets/pixel_ui_theme/m5x7.ttf" id="6_m5x7"]
+[ext_resource type="Texture2D" uid="uid://bew3b5nrsmhiw" path="res://data/assets/map/tiles/Tileset.png" id="7_tileset"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_blue_key"]
+atlas = ExtResource("7_tileset")
+region = Rect2(160, 464, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_green_key"]
+atlas = ExtResource("7_tileset")
+region = Rect2(128, 480, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yellow_key"]
+atlas = ExtResource("7_tileset")
+region = Rect2(112, 480, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_red_key"]
+atlas = ExtResource("7_tileset")
+region = Rect2(144, 464, 16, 16)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_held_key_pill"]
+content_margin_left = 5.0
+content_margin_top = 1.0
+content_margin_right = 6.0
+content_margin_bottom = 1.0
+bg_color = Color(0.06, 0.06, 0.1, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.72, 1, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_map_frame"]
 content_margin_left = 1.0
@@ -27,6 +60,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_overlay")
+key_textures = Array[Texture2D]([SubResource("AtlasTexture_blue_key"), SubResource("AtlasTexture_green_key"), SubResource("AtlasTexture_yellow_key"), SubResource("AtlasTexture_red_key")])
 
 [node name="Backdrop" type="ColorRect" parent="." unique_id=905847352]
 layout_mode = 1
@@ -277,13 +311,49 @@ text = "Fallen"
 [node name="SummaryBar" type="HBoxContainer" parent="FrameMargin/VBox" unique_id=746204825]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 8
 
 [node name="SummaryLabel" type="Label" parent="FrameMargin/VBox/SummaryBar" unique_id=686943098]
 layout_mode = 2
+size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.84, 0.9, 0.98, 1)
 theme_override_fonts/font = ExtResource("6_m5x7")
 theme_override_font_sizes/font_size = 16
-text = "Escapees: 0 / 0  |  Fallen: 0  |  Explored: 0%  |  00:00"
+text = "Escapees: 0/0 | Fallen: 0 | Bosses: 0/4 | Explored: 0% | 00:00"
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="FrameMargin/VBox/SummaryBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="HeldKeyPill" type="PanelContainer" parent="FrameMargin/VBox/SummaryBar"]
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_held_key_pill")
+
+[node name="HBox" type="HBoxContainer" parent="FrameMargin/VBox/SummaryBar/HeldKeyPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="FrameMargin/VBox/SummaryBar/HeldKeyPill/HBox"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("AtlasTexture_blue_key")
+stretch_mode = 3
+
+[node name="Label" type="Label" parent="FrameMargin/VBox/SummaryBar/HeldKeyPill/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.72, 1, 1)
+theme_override_fonts/font = ExtResource("6_m5x7")
+theme_override_font_sizes/font_size = 16
+text = "Blue Key"
+vertical_alignment = 1
 
 [node name="MapFrame" type="PanelContainer" parent="FrameMargin/VBox" unique_id=1541659874]
 layout_mode = 2

@@ -16,14 +16,24 @@ const EVENT_BANNER_FADE_IN: float = 0.14
 const EVENT_BANNER_FLASH_STEP: float = 0.12
 const EVENT_BANNER_HOLD: float = 1.6
 const EVENT_BANNER_FADE_OUT: float = 0.4
-const KEY_COLLECTED_COLOR: Color = Color(1.0, 1.0, 1.0, 1.0)
-const KEY_USED_COLOR: Color = Color(0.45, 0.48, 0.52, 0.20)
+const KEY_FLASH_MODULATE: Color = Color(1.45, 1.45, 1.45, 1.0)
+const BOSS_FLASH_MODULATE: Color = Color(1.65, 1.25, 0.55, 1.0)
+const BOSS_PILL_DEFAULT_BORDER_COLOR: Color = Color(0.2, 0.22, 0.3, 0.6)
+const BOSS_ICON_COLOR: Color = Color(1.0, 0.48, 0.42, 1.0)
+const BOSS_COUNT_TEXT_COLOR: Color = Color(1.0, 0.84, 0.82, 1.0)
+const BOSS_ALL_CLEARED_COLOR: Color = Color(1.0, 0.86, 0.36, 1.0)
+const BOSS_ALL_CLEARED_BORDER_COLOR: Color = Color(1.0, 0.86, 0.36, 0.85)
 const RESCUE_FLASH_MODULATE: Color = Color(0.55, 1.60, 0.85, 1.0)
 const FALLEN_FLASH_MODULATE: Color = Color(1.70, 0.45, 0.45, 1.0)
 const PILL_POP_SCALE: Vector2 = Vector2(1.30, 1.30)
 const PILL_POP_SCALE_DURATION: float = 0.36
 const PILL_FLASH_HOLD: float = 0.28
 const PILL_FLASH_FADE: float = 0.65
+
+@export var blue_key_texture: Texture2D
+@export var green_key_texture: Texture2D
+@export var yellow_key_texture: Texture2D
+@export var red_key_texture: Texture2D
 
 var _current_level: int = 1
 var _target_xp: float = 0.0
@@ -43,6 +53,11 @@ var _boss_target_hp: float = 0.0
 var _boss_display_hp: float = 0.0
 var _boss_display_max_hp: float = 1.0
 var _boss_base_title: String = ""
+var _key_pill_style: StyleBoxFlat = null
+var _key_pop_tween: Tween = null
+var _held_keys: Array[WorldPlan.KeyColor] = []
+var _boss_pill_style: StyleBoxFlat = null
+var _boss_pop_tween: Tween = null
 
 @onready var _damage_meter: DamageMeter = $DamageMeter
 @onready var _squad_grid: SquadGrid = $SquadGrid
@@ -56,15 +71,21 @@ var _boss_base_title: String = ""
 @onready var _fury_badge: HBoxContainer = $Margin/HBox/BuffBar/FuryBadge
 @onready var _fury_label: Label = $Margin/HBox/BuffBar/FuryBadge/TimerLabel
 @onready var _xp_badge: HBoxContainer = $Margin/HBox/BuffBar/XpBadge
-@onready var _map_hint: Label = $MapHint
+@onready var _key_pill: PanelContainer = $BottomLeftStack/KeyPill
+@onready var _key_icon: TextureRect = $BottomLeftStack/KeyPill/HBox/Icon
+@onready var _key_label: Label = $BottomLeftStack/KeyPill/HBox/Label
+@onready var _map_hint: Label = $BottomLeftStack/MapHint
 @onready var _movement_hint: Label = $MovementHint
-@onready var _rescue_box: HBoxContainer = $EscapeePill/HBox/RescueBox
-@onready var _rescue_label: Label = $EscapeePill/HBox/RescueBox/Label
-@onready var _escapee_divider: ColorRect = $EscapeePill/HBox/Divider
-@onready var _fallen_box: HBoxContainer = $EscapeePill/HBox/FallenBox
-@onready var _fallen_label: Label = $EscapeePill/HBox/FallenBox/Label
-@onready var _time_label: Label = $EscapeePill/HBox/TimeBox/TimeLabel
-@onready var _tier_label: Label = $EscapeePill/HBox/TimeBox/TierLabel
+@onready var _boss_pill: PanelContainer = $BottomRightStack/BossPill
+@onready var _boss_icon: TextureRect = $BottomRightStack/BossPill/HBox/Icon
+@onready var _boss_count_label: Label = $BottomRightStack/BossPill/HBox/Label
+@onready var _rescue_box: HBoxContainer = $BottomRightStack/EscapeePill/HBox/RescueBox
+@onready var _rescue_label: Label = $BottomRightStack/EscapeePill/HBox/RescueBox/Label
+@onready var _escapee_divider: ColorRect = $BottomRightStack/EscapeePill/HBox/Divider
+@onready var _fallen_box: HBoxContainer = $BottomRightStack/EscapeePill/HBox/FallenBox
+@onready var _fallen_label: Label = $BottomRightStack/EscapeePill/HBox/FallenBox/Label
+@onready var _time_label: Label = $BottomRightStack/EscapeePill/HBox/TimeBox/TimeLabel
+@onready var _tier_label: Label = $BottomRightStack/EscapeePill/HBox/TimeBox/TierLabel
 @onready var _notification_stack: VBoxContainer = $NotificationStack
 @onready var _event_banner: PanelContainer = $NotificationStack/EventBanner
 @onready var _event_tag_label: Label = $NotificationStack/EventBanner/VBox/TagLabel
@@ -79,12 +100,6 @@ var _boss_base_title: String = ""
 	$NotificationStack/Toast0/Label,
 	$NotificationStack/Toast1/Label,
 	$NotificationStack/Toast2/Label,
-]
-@onready var _key_icons: Array[TextureRect] = [
-	$Margin/HBox/KeyBar/BlueKey,
-	$Margin/HBox/KeyBar/GreenKey,
-	$Margin/HBox/KeyBar/YellowKey,
-	$Margin/HBox/KeyBar/RedKey,
 ]
 @onready var _door_edge_indicators: Array[Node2D] = [
 	$EdgeIndicators/BlueDoorIndicator,
@@ -124,6 +139,10 @@ func _ready() -> void:
 	_event_banner.add_theme_stylebox_override(&"panel", _event_banner_style)
 	_boss_bar_style = (_boss_bar.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
 	_boss_bar.add_theme_stylebox_override(&"panel", _boss_bar_style)
+	_key_pill_style = (_key_pill.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	_key_pill.add_theme_stylebox_override(&"panel", _key_pill_style)
+	_boss_pill_style = (_boss_pill.get_theme_stylebox(&"panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	_boss_pill.add_theme_stylebox_override(&"panel", _boss_pill_style)
 	_map_overlay.set_hud_edge_indicators(_door_edge_indicators, _door_edge_arrows, _key_edge_indicators, _key_edge_arrows)
 	_map_overlay.set_hud_exit_indicator(_exit_edge_indicator, _exit_edge_arrow)
 	InputManager.input_mode_changed.connect(_on_input_mode_changed)
@@ -222,29 +241,46 @@ func setup_map(plan: WorldPlan, target: Hero) -> void:
 	_map_overlay.setup(plan, target)
 
 
-func setup_run_tracker(total_escapees: int, room_escapees: Dictionary[Rect2i, int]) -> void:
+func setup_run_tracker(total_escapees: int, room_escapees: Dictionary[Rect2i, int], total_bosses: int = BossEncounter.WING_COUNT) -> void:
 	_map_overlay.set_room_escapee_counts(room_escapees)
-	update_escapee_progress(0, total_escapees, 0, false, false)
+	update_run_progress(0, total_escapees, 0, 0, total_bosses)
 
 
-func update_escapee_progress(
+func update_run_progress(
 	rescued: int,
-	total: int,
+	total_escapees: int,
 	fallen: int,
+	bosses_defeated: int,
+	total_bosses: int,
 	pop_rescue: bool = false,
 	pop_fallen: bool = false,
+	pop_boss: bool = false,
 ) -> void:
-	_rescue_label.text = &"%d/%d" % [rescued, total]
+	_rescue_label.text = &"%d/%d" % [rescued, total_escapees]
 	var show_fallen: bool = fallen > 0
 	_escapee_divider.visible = show_fallen
 	_fallen_box.visible = show_fallen
 	_fallen_label.text = &"%d" % fallen
-	_map_overlay.set_run_counts(rescued, total, fallen)
+	_map_overlay.set_run_counts(rescued, total_escapees, fallen, bosses_defeated, total_bosses)
 
 	if pop_rescue:
 		_rescue_pop_tween = _play_pill_pop(_rescue_pop_tween, _rescue_box, RESCUE_FLASH_MODULATE)
 	if pop_fallen and show_fallen:
 		_fallen_pop_tween = _play_pill_pop(_fallen_pop_tween, _fallen_box, FALLEN_FLASH_MODULATE)
+
+	_update_boss_progress(bosses_defeated, total_bosses, pop_boss)
+
+
+func _update_boss_progress(defeated: int, total: int, pop: bool) -> void:
+	_boss_pill.visible = total > 0
+	_boss_count_label.text = &"%d/%d" % [defeated, total]
+	var all_cleared: bool = total > 0 and defeated >= total
+	_boss_icon.modulate = BOSS_ALL_CLEARED_COLOR if all_cleared else BOSS_ICON_COLOR
+	_boss_count_label.add_theme_color_override(&"font_color", BOSS_ALL_CLEARED_COLOR if all_cleared else BOSS_COUNT_TEXT_COLOR)
+	_boss_pill_style.border_color = BOSS_ALL_CLEARED_BORDER_COLOR if all_cleared else BOSS_PILL_DEFAULT_BORDER_COLOR
+
+	if pop and total > 0:
+		_boss_pop_tween = _play_pill_pop(_boss_pop_tween, _boss_pill, BOSS_FLASH_MODULATE)
 
 
 func update_run_time(elapsed_seconds: float) -> void:
@@ -282,7 +318,8 @@ func _play_pill_pop(
 ) -> Tween:
 	if active_tween != null and active_tween.is_valid():
 		active_tween.kill()
-	box.pivot_offset = box.size * 0.5
+	var ref_size: Vector2 = box.size if box.size != Vector2.ZERO else box.get_combined_minimum_size()
+	box.pivot_offset = ref_size * 0.5
 	box.scale = PILL_POP_SCALE
 	box.modulate = flash_modulate
 	var tween: Tween = create_tween()
@@ -311,18 +348,20 @@ func update_potion_buffs(haste_remaining: float, fury_remaining: float, heal_act
 
 
 func set_key_state(color: WorldPlan.KeyColor, collected: bool, used: bool) -> void:
-	var idx: int = int(color)
-	if idx >= 0 and idx < _key_icons.size():
-		_key_icons[idx].visible = collected or used
-		_key_icons[idx].modulate = KEY_USED_COLOR if used else KEY_COLLECTED_COLOR
+	if collected and not used:
+		if not _held_keys.has(color):
+			_held_keys.append(color)
+		_refresh_held_key_display(true)
+	else:
+		_held_keys.erase(color)
+		_refresh_held_key_display(false)
 	_map_overlay.set_key_state(color, collected, used)
 
 
 func notify_door_unlocked(gate: SectorGatePlanner.SectorGate, all_color_doors_unlocked: bool) -> void:
-	var idx: int = int(gate.color)
-	if idx >= 0 and idx < _key_icons.size():
-		_key_icons[idx].visible = true
-		_key_icons[idx].modulate = KEY_USED_COLOR if all_color_doors_unlocked else KEY_COLLECTED_COLOR
+	if all_color_doors_unlocked:
+		_held_keys.erase(gate.color)
+		_refresh_held_key_display(false)
 	_map_overlay.notify_door_unlocked(gate)
 
 
@@ -423,9 +462,35 @@ func notify_room_entered(room: Rect2i, title: String) -> void:
 
 
 func _reset_keys() -> void:
-	for icon: TextureRect in _key_icons:
-		icon.visible = false
-		icon.modulate = KEY_COLLECTED_COLOR
+	_held_keys.clear()
+	_refresh_held_key_display(false)
+
+
+func _refresh_held_key_display(pop: bool) -> void:
+	var active_key: WorldPlan.KeyColor = _held_keys[0] if not _held_keys.is_empty() else WorldPlan.KeyColor.NONE
+	if active_key == WorldPlan.KeyColor.NONE:
+		_key_pill.visible = false
+	else:
+		var color: Color = KeyPickup.get_display_color(active_key)
+		_key_icon.texture = _get_key_texture(active_key)
+		_key_label.text = &"%s Key" % KeyPickup.get_color_name(active_key)
+		_key_label.add_theme_color_override(&"font_color", color)
+		_key_pill_style.border_color = color
+		_key_pill.visible = true
+		if pop:
+			_key_pop_tween = _play_pill_pop(_key_pop_tween, _key_pill, KEY_FLASH_MODULATE)
+
+
+func _get_key_texture(color: WorldPlan.KeyColor) -> Texture2D:
+	match color:
+		WorldPlan.KeyColor.GREEN:
+			return green_key_texture
+		WorldPlan.KeyColor.YELLOW:
+			return yellow_key_texture
+		WorldPlan.KeyColor.RED:
+			return red_key_texture
+		_:
+			return blue_key_texture
 
 
 func _show_toast(title: String, color: Color) -> void:

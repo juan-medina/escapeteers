@@ -45,6 +45,10 @@ region = Rect2(112, 480, 16, 16)
 atlas = ExtResource("6_tileset")
 region = Rect2(144, 464, 16, 16)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_boss_skull"]
+atlas = ExtResource("6_tileset")
+region = Rect2(80, 464, 16, 16)
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_event_banner"]
 content_margin_left = 10.0
 content_margin_top = 3.0
@@ -85,6 +89,22 @@ corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_key_pill"]
+content_margin_left = 6.0
+content_margin_top = 2.0
+content_margin_right = 7.0
+content_margin_bottom = 2.0
+bg_color = Color(0.06, 0.06, 0.1, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.72, 1, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_panel"]
 content_margin_left = 8.0
 content_margin_top = 4.0
@@ -115,6 +135,10 @@ bg_color = Color(0.92, 0.22, 0.2, 1)
 [node name="Hud" type="CanvasLayer" unique_id=1849182746]
 layer = 10
 script = ExtResource("1_hud")
+blue_key_texture = SubResource("AtlasTexture_blue_key")
+green_key_texture = SubResource("AtlasTexture_green_key")
+yellow_key_texture = SubResource("AtlasTexture_yellow_key")
+red_key_texture = SubResource("AtlasTexture_red_key")
 
 [node name="Margin" type="MarginContainer" parent="." unique_id=741029384]
 anchors_preset = 10
@@ -226,38 +250,6 @@ theme_override_fonts/font = ExtResource("5_m6x11")
 theme_override_font_sizes/font_size = 16
 text = "+XP"
 
-[node name="KeyBar" type="HBoxContainer" parent="Margin/HBox" unique_id=700547941]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="BlueKey" type="TextureRect" parent="Margin/HBox/KeyBar" unique_id=174957298]
-visible = false
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-texture = SubResource("AtlasTexture_blue_key")
-stretch_mode = 3
-
-[node name="GreenKey" type="TextureRect" parent="Margin/HBox/KeyBar" unique_id=966596379]
-visible = false
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-texture = SubResource("AtlasTexture_green_key")
-stretch_mode = 3
-
-[node name="YellowKey" type="TextureRect" parent="Margin/HBox/KeyBar" unique_id=335764658]
-visible = false
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-texture = SubResource("AtlasTexture_yellow_key")
-stretch_mode = 3
-
-[node name="RedKey" type="TextureRect" parent="Margin/HBox/KeyBar" unique_id=729289707]
-visible = false
-custom_minimum_size = Vector2(16, 16)
-layout_mode = 2
-texture = SubResource("AtlasTexture_red_key")
-stretch_mode = 3
-
 [node name="DamageMeter" parent="." unique_id=113990778 instance=ExtResource("2_meter")]
 anchors_preset = 1
 anchor_left = 1.0
@@ -267,15 +259,50 @@ offset_right = -16.0
 
 [node name="SquadGrid" parent="." unique_id=324483417 instance=ExtResource("4_squad_grid")]
 
-[node name="MapHint" type="Label" parent="." unique_id=581938210]
+[node name="BottomLeftStack" type="VBoxContainer" parent="."]
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -24.0
+offset_top = -52.0
 offset_right = 260.0
 offset_bottom = -8.0
 grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 2
+
+[node name="KeyPill" type="PanelContainer" parent="BottomLeftStack"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_key_pill")
+
+[node name="HBox" type="HBoxContainer" parent="BottomLeftStack/KeyPill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="BottomLeftStack/KeyPill/HBox"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("AtlasTexture_blue_key")
+stretch_mode = 3
+
+[node name="Label" type="Label" parent="BottomLeftStack/KeyPill/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.72, 1, 1)
+theme_override_fonts/font = ExtResource("9_m5x7")
+theme_override_font_sizes/font_size = 16
+text = "Blue Key"
+vertical_alignment = 1
+
+[node name="MapHint" type="Label" parent="BottomLeftStack" unique_id=581938210]
+layout_mode = 2
+size_flags_horizontal = 0
 theme_override_colors/font_color = Color(0.75, 0.75, 0.75, 0.8)
 text = "Press TAB / M for map"
 
@@ -553,32 +580,67 @@ closed = true
 width = 1.0
 default_color = Color(0.09, 0.11, 0.15, 0.95)
 
-[node name="EscapeePill" type="PanelContainer" parent="." unique_id=931353735]
+[node name="BottomRightStack" type="VBoxContainer" parent="."]
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -84.0
-offset_top = -30.0
+offset_left = -220.0
+offset_top = -56.0
 offset_right = -16.0
 offset_bottom = -8.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 2
+
+[node name="BossPill" type="PanelContainer" parent="BottomRightStack"]
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_escapee_pill")
 
-[node name="HBox" type="HBoxContainer" parent="EscapeePill" unique_id=141906112]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="RescueBox" type="HBoxContainer" parent="EscapeePill/HBox" unique_id=165330611]
+[node name="HBox" type="HBoxContainer" parent="BottomRightStack/BossPill"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 3
 
-[node name="Icon" type="TextureRect" parent="EscapeePill/HBox/RescueBox" unique_id=963934297]
+[node name="Icon" type="TextureRect" parent="BottomRightStack/BossPill/HBox"]
+modulate = Color(1, 0.48, 0.42, 1)
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("AtlasTexture_boss_skull")
+stretch_mode = 3
+
+[node name="Label" type="Label" parent="BottomRightStack/BossPill/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.82, 1)
+theme_override_fonts/font = ExtResource("9_m5x7")
+theme_override_font_sizes/font_size = 16
+text = "0/4"
+vertical_alignment = 1
+
+[node name="EscapeePill" type="PanelContainer" parent="BottomRightStack" unique_id=931353735]
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_escapee_pill")
+
+[node name="HBox" type="HBoxContainer" parent="BottomRightStack/EscapeePill" unique_id=141906112]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="RescueBox" type="HBoxContainer" parent="BottomRightStack/EscapeePill/HBox" unique_id=165330611]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+
+[node name="Icon" type="TextureRect" parent="BottomRightStack/EscapeePill/HBox/RescueBox" unique_id=963934297]
 custom_minimum_size = Vector2(12, 18)
 layout_mode = 2
 size_flags_vertical = 4
@@ -586,7 +648,7 @@ mouse_filter = 2
 texture = ExtResource("10_unknown")
 stretch_mode = 3
 
-[node name="Label" type="Label" parent="EscapeePill/HBox/RescueBox" unique_id=1642569892]
+[node name="Label" type="Label" parent="BottomRightStack/EscapeePill/HBox/RescueBox" unique_id=1642569892]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
 theme_override_fonts/font = ExtResource("9_m5x7")
@@ -594,7 +656,7 @@ theme_override_font_sizes/font_size = 16
 text = "0/0"
 vertical_alignment = 1
 
-[node name="Divider" type="ColorRect" parent="EscapeePill/HBox" unique_id=1034003307]
+[node name="Divider" type="ColorRect" parent="BottomRightStack/EscapeePill/HBox" unique_id=1034003307]
 visible = false
 custom_minimum_size = Vector2(1, 14)
 layout_mode = 2
@@ -602,13 +664,13 @@ size_flags_vertical = 4
 mouse_filter = 2
 color = Color(0.35, 0.38, 0.48, 0.65)
 
-[node name="FallenBox" type="HBoxContainer" parent="EscapeePill/HBox" unique_id=948413236]
+[node name="FallenBox" type="HBoxContainer" parent="BottomRightStack/EscapeePill/HBox" unique_id=948413236]
 visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 3
 
-[node name="Icon" type="TextureRect" parent="EscapeePill/HBox/FallenBox" unique_id=2083139571]
+[node name="Icon" type="TextureRect" parent="BottomRightStack/EscapeePill/HBox/FallenBox" unique_id=2083139571]
 custom_minimum_size = Vector2(16, 16)
 layout_mode = 2
 size_flags_vertical = 4
@@ -616,7 +678,7 @@ mouse_filter = 2
 texture = ExtResource("11_tombstone")
 stretch_mode = 3
 
-[node name="Label" type="Label" parent="EscapeePill/HBox/FallenBox" unique_id=1043033445]
+[node name="Label" type="Label" parent="BottomRightStack/EscapeePill/HBox/FallenBox" unique_id=1043033445]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.52, 0.52, 1)
 theme_override_fonts/font = ExtResource("9_m5x7")
@@ -624,19 +686,19 @@ theme_override_font_sizes/font_size = 16
 text = "0"
 vertical_alignment = 1
 
-[node name="TimeDivider" type="ColorRect" parent="EscapeePill/HBox"]
+[node name="TimeDivider" type="ColorRect" parent="BottomRightStack/EscapeePill/HBox"]
 custom_minimum_size = Vector2(1, 14)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 color = Color(0.35, 0.38, 0.48, 0.65)
 
-[node name="TimeBox" type="HBoxContainer" parent="EscapeePill/HBox"]
+[node name="TimeBox" type="HBoxContainer" parent="BottomRightStack/EscapeePill/HBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 3
 
-[node name="TimeLabel" type="Label" parent="EscapeePill/HBox/TimeBox"]
+[node name="TimeLabel" type="Label" parent="BottomRightStack/EscapeePill/HBox/TimeBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.72, 0.76, 0.84, 0.82)
 theme_override_fonts/font = ExtResource("9_m5x7")
@@ -644,7 +706,7 @@ theme_override_font_sizes/font_size = 16
 text = "00:00"
 vertical_alignment = 1
 
-[node name="TierLabel" type="Label" parent="EscapeePill/HBox/TimeBox"]
+[node name="TierLabel" type="Label" parent="BottomRightStack/EscapeePill/HBox/TimeBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.86, 0.36, 0.85)
 theme_override_fonts/font = ExtResource("12_m3x6")
