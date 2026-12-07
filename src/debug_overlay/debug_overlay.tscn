@@ -156,6 +156,10 @@ text = "Clear Room Enemies"
 layout_mode = 2
 text = "Grant All Keys"
 
+[node name="AddCoinsBtn" type="Button" parent="Center/Panel/VBox/ColumnsRow/ToolsCol"]
+layout_mode = 2
+text = "+10 Coins"
+
 [node name="BossPickBtn" type="Button" parent="Center/Panel/VBox/ColumnsRow/ToolsCol"]
 layout_mode = 2
 text = "Boss: Any"
@@ -187,5 +191,6 @@ text = "Close (F9)"
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/ToolsCol/RevealMapBtn" to="." method="_on_reveal_map_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/ToolsCol/ClearRoomBtn" to="." method="_on_clear_room_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/ToolsCol/GrantKeysBtn" to="." method="_on_grant_keys_pressed"]
+[connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/ToolsCol/AddCoinsBtn" to="." method="_on_add_coins_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/ColumnsRow/ToolsCol/BossPickBtn" to="." method="_on_boss_pick_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/CloseBtn" to="." method="_on_close_pressed"]

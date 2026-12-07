@@ -26,8 +26,8 @@ const SPIKE_STAY_UP_TIME: float = 1.10
 const SPIKE_DOWN_2_TIME: float = 0.10
 const SPIKE_DOWN_1_TIME: float = 0.10
 const SPIKE_CYCLE_DURATION: float = 3.80
-const COIN_ROOM_CHANCE: float = 0.30
-const POTION_ROOM_CHANCE: float = 0.30
+const COIN_ROOM_CHANCE: float = 0.15
+const POTION_ROOM_CHANCE: float = 0.15
 const SHORTCUT_WALL_SCENE: PackedScene = preload("res://map/shortcut_wall.tscn")
 
 var plan: WorldPlan = WorldPlan.new()
@@ -683,27 +683,16 @@ func get_room_pickups(room: Rect2i, include_event_reward: bool = false, drop_anc
 		if include_event_reward:
 			var base_world: Vector2 = drop_anchor if drop_anchor.is_finite() else _floor.map_to_local(room.get_center())
 			var event_type: WorldPlan.RoomEventType = plan.room_event_types.get(room, WorldPlan.RoomEventType.NONE)
-			if event_type == WorldPlan.RoomEventType.WAVE_AMBUSH:
-				coins.append(_clamp_world_to_room(base_world + Vector2(-18.0, -8.0), room))
-				coins.append(_clamp_world_to_room(base_world + Vector2(18.0, -8.0), room))
-				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(-12.0, 10.0), room), &"type": PotionPickup.PotionType.HEALTH})
-				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(12.0, 10.0), room), &"type": _roll_potion_type(room, 53, 89)})
-			elif event_type == WorldPlan.RoomEventType.CURSED_OBELISKS or event_type == WorldPlan.RoomEventType.RUNE_PLATES:
-				coins.append(_clamp_world_to_room(base_world + Vector2(-14.0, -6.0), room))
-				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(14.0, -6.0), room), &"type": PotionPickup.PotionType.HEALTH})
-				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(0.0, 10.0), room), &"type": _roll_potion_type(room, 41, 79)})
-			elif event_type == WorldPlan.RoomEventType.BOSS_LAIR:
+			if event_type == WorldPlan.RoomEventType.BOSS_LAIR:
 				coins.append(_clamp_world_to_room(base_world + Vector2(-22.0, -10.0), room))
 				coins.append(_clamp_world_to_room(base_world + Vector2(0.0, -14.0), room))
 				coins.append(_clamp_world_to_room(base_world + Vector2(22.0, -10.0), room))
-				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(-18.0, 10.0), room), &"type": PotionPickup.PotionType.HEALTH})
-				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(0.0, 14.0), room), &"type": PotionPickup.PotionType.XP})
-				var buff_roll: int = TileClassifier.cell_hash(plan.run_seed, room.position.x + 61, room.position.y + 97) % 2
-				var buff_type: PotionPickup.PotionType = PotionPickup.PotionType.FURY if buff_roll == 0 else PotionPickup.PotionType.HASTE
-				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(18.0, 10.0), room), &"type": buff_type})
+				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(-14.0, 12.0), room), &"type": PotionPickup.PotionType.XP})
+				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(14.0, 12.0), room), &"type": PotionPickup.PotionType.XP})
 			else:
-				coins.append(_clamp_world_to_room(base_world + Vector2(-12.0, 0.0), room))
-				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(12.0, 0.0), room), &"type": _roll_potion_type(room, 37, 71)})
+				coins.append(_clamp_world_to_room(base_world + Vector2(-18.0, -6.0), room))
+				coins.append(_clamp_world_to_room(base_world + Vector2(18.0, -6.0), room))
+				potions.append({&"pos": _clamp_world_to_room(base_world + Vector2(0.0, 10.0), room), &"type": PotionPickup.PotionType.XP})
 		return {&"coins": coins, &"potions": potions}
 
 	var coin_roll: int = TileClassifier.cell_hash(plan.run_seed, room.position.x, room.position.y) % 100
@@ -723,12 +712,8 @@ func get_room_pickups(room: Rect2i, include_event_reward: bool = false, drop_anc
 
 func _roll_potion_type(room: Rect2i, seed_x_off: int, seed_y_off: int) -> PotionPickup.PotionType:
 	var type_roll: int = TileClassifier.cell_hash(plan.run_seed, room.position.x + seed_x_off, room.position.y + seed_y_off) % 100
-	if type_roll < 35:
-		return PotionPickup.PotionType.HEALTH
-	if type_roll < 55:
+	if type_roll < 65:
 		return PotionPickup.PotionType.HASTE
-	if type_roll < 75:
-		return PotionPickup.PotionType.FURY
 	return PotionPickup.PotionType.XP
 
 

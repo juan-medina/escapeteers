@@ -66,6 +66,7 @@ func setup(
 	build_policy = policy
 	strategy_profile = profile
 	recruiter.build_policy = policy
+	recruiter.strategy_profile = profile
 	target_max_depth = max_depth
 	rush_deep = rush_deep_mode
 	max_depth_reached = 0

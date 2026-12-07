@@ -25,6 +25,7 @@ const TELEPORT_VFX_DURATION: float = 0.20
 const KNOCKBACK_DECAY: float = 680.0
 const MAX_KNOCKBACK_SPEED: float = 250.0
 const FEET_COLLISION_OFFSET: Vector2 = Vector2(0.0, 3.0)
+const LEADER_Z_INDEX: int = 4
 const _GROUP_HEROES: StringName = &"heroes"
 
 static var active_heroes: Array[Hero] = []
@@ -38,6 +39,7 @@ static var god_mode: bool = false
 @export var is_player: bool = false:
 	set(value):
 		is_player = value
+		_update_layering()
 		_update_collision_mode()
 		_update_player_light()
 		_update_ground_indicator()
@@ -117,6 +119,7 @@ func _ready() -> void:
 	hurtbox.setup(self, PLAYER_HURTBOX_RADIUS if is_player else COMPANION_HURTBOX_RADIUS, Vector2(0.0, 2.0), 64)
 	_hero_vfx.head_y = _health_bar.position.y + 2.0
 
+	_update_layering()
 	_update_collision_mode()
 	_update_player_light()
 	_update_ground_indicator()
@@ -694,6 +697,11 @@ func _update_player_light() -> void:
 	if not is_inside_tree():
 		return
 	_player_light.enabled = is_player and not is_dead
+
+
+func _update_layering() -> void:
+	z_as_relative = not is_player
+	z_index = LEADER_Z_INDEX if is_player else 0
 
 
 func _update_collision_mode() -> void:

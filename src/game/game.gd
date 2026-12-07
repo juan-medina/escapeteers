@@ -112,6 +112,7 @@ var _run_tracker: RunTracker = RunTracker.new()
 
 @onready var _camera: Camera2D = $Camera2D
 @onready var _characters: Node2D = $Characters
+@onready var _pickups: Node2D = $Pickups
 @onready var _map: Map = $Map
 @onready var _projectiles: Node2D = $Projectiles
 @onready var _hud: Hud = $Hud
@@ -146,7 +147,7 @@ func _ready() -> void:
 	_event_director.setup(_hud, _fog, _camera)
 	_map.event_room_armed.connect(_event_director.handle_map_event_armed.bind(self))
 	_map.event_room_disarmed.connect(_event_director.on_event_disarmed)
-	_potion_manager.setup(_characters, _projectiles, _hud, HEAL_EFFECT_SCENE)
+	_potion_manager.setup(_pickups, _projectiles, _hud, HEAL_EFFECT_SCENE)
 	await _map.generate_map()
 	_patrol_manager.setup(_map, _room_remaining_enemies, _room_spawned_enemies)
 
@@ -180,7 +181,7 @@ func _ready() -> void:
 		_projectile_pool.prewarm(scene, 15)
 	_spawn_initial_characters()
 	_check_recruitment()
-	_check_pickups()
+	_check_pickups(0.0)
 	_register_and_populate_rooms(_map.companion_rooms)
 	while not _pending_spawns.is_empty():
 		var req: PendingSpawn = _pending_spawns.pop_back()
@@ -237,7 +238,7 @@ func _process(delta: float) -> void:
 	_update_followers(delta)
 	_update_spike_hazards(delta)
 	_check_recruitment()
-	_check_pickups()
+	_check_pickups(delta)
 	_map.update_gates(_character, _collected_keys, delta)
 	_update_enemies()
 	_process_pending_spawns()
@@ -290,7 +291,7 @@ func _spawn_initial_characters() -> void:
 		if not gate.has_key:
 			continue
 		var key_node: KeyPickup = KEY_PICKUP_SCENE.instantiate() as KeyPickup
-		_characters.add_child(key_node)
+		_pickups.add_child(key_node)
 		key_node.position = _map.map_to_local(gate.key_cell)
 		key_node.setup(gate.color)
 		_keys.append(key_node)
@@ -322,25 +323,19 @@ func _spawn_recruit_at(pos: Vector2, room: Rect2i) -> Unknown:
 
 
 func _spawn_pickups_for_room(room: Rect2i, include_event_reward: bool = false, drop_anchor: Vector2 = Vector2.INF) -> void:
-	_potion_manager.spawn_pickups(_map.get_room_pickups(room, include_event_reward, drop_anchor), _coins)
+	_potion_manager.spawn_pickups(_map.get_room_pickups(room, include_event_reward, drop_anchor), _coins, include_event_reward)
 
 
-func _check_pickups() -> void:
+func _check_pickups(delta: float = 0.0) -> void:
 	if _character.is_dead:
 		return
-	for i: int in range(_coins.size() - 1, -1, -1):
-		var coin: Coin = _coins[i]
-		if PotionManager.is_hero_touching(_character, coin.position, Coin.PICKUP_DISTANCE):
-			_coins.remove_at(i)
-			coin.queue_free()
-			_reroll_coins += 1
-			Codex.discover(Codex.Category.ITEMS, &"reroll_coin")
-			Audio.play_sfx(Audio.Sfx.COIN_PICKUP)
-
-	_potion_manager.check_pickups(_squad, _character, _xp_required)
+	_reroll_coins += _potion_manager.check_coin_pickups(_coins, _character, delta)
+	_potion_manager.check_pickups(_squad, _character, _xp_required, delta)
 
 	for j: int in range(_keys.size() - 1, -1, -1):
 		var key_node: KeyPickup = _keys[j]
+		if delta > 0.0:
+			PotionManager.apply_magnet(key_node, _character, delta, Coin.MAGNET_DISTANCE, Coin.MAGNET_MIN_SPEED, Coin.MAGNET_MAX_SPEED)
 		if PotionManager.is_hero_touching(_character, key_node.position, KeyPickup.PICKUP_DISTANCE):
 			var color: WorldPlan.KeyColor = key_node.key_color
 			_keys.remove_at(j)
@@ -660,6 +655,8 @@ func _on_enemy_died(enemy: Enemy) -> void:
 				if not _event_director.handle_event_room_enemies_cleared(self, room):
 					_patrol_manager.schedule_respawn(room)
 		_decrement_room_count(_room_spawned_enemies, room)
+	if not (enemy is Boss) and not enemy.is_minion:
+		_potion_manager.try_spawn_enemy_drop(enemy, room, _enemies, _room_remaining_enemies, _squad, _map)
 	_add_squad_xp(enemy.xp_value)
 	_reset_combat_cooldown()
 
@@ -807,13 +804,14 @@ func _open_recruit_panel(recruit_pos: Vector2, forced_hero_id: StringName = &"")
 
 
 func _on_recruit_reroll_requested() -> void:
-	if _reroll_coins <= 0:
+	if _reroll_coins < Coin.REROLL_COST:
 		return
-	_reroll_coins -= 1
+	_reroll_coins -= Coin.REROLL_COST
 	_recruit_panel.reroll_choices(_class_levels, _get_squad_unit_counts(), _reroll_coins)
 
 
-func _on_hero_recruited(hero_data: HeroData) -> void:
+func _on_hero_recruited(hero_data: HeroData, coin_cost: int = 0) -> void:
+	_reroll_coins = maxi(0, _reroll_coins - coin_cost)
 	get_tree().paused = false
 	_spawn_hero(hero_data, _pending_recruit_pos, false)
 	_rebalance_escort_slots()
@@ -871,13 +869,14 @@ func _open_next_level_up() -> void:
 
 
 func _on_level_up_reroll_requested() -> void:
-	if _reroll_coins <= 0:
+	if _reroll_coins < Coin.REROLL_COST:
 		return
-	_reroll_coins -= 1
+	_reroll_coins -= Coin.REROLL_COST
 	_level_up_panel.reroll_choices(_class_levels, _get_squad_unit_counts(), _reroll_coins)
 
 
-func _on_class_leveled_up(hero_data: HeroData) -> void:
+func _on_class_leveled_up(hero_data: HeroData, coin_cost: int = 0) -> void:
+	_reroll_coins = maxi(0, _reroll_coins - coin_cost)
 	var new_level: int = _class_levels.get(hero_data.id, 1) + 1
 	_class_levels[hero_data.id] = new_level
 

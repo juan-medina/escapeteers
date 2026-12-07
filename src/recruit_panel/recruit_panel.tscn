@@ -83,10 +83,12 @@ theme_override_font_sizes/font_size = 18
 text = "Choose a Companion"
 horizontal_alignment = 1
 
-[node name="CardsContainer" type="HBoxContainer" parent="Center/Panel/VBox"]
+[node name="CardsContainer" type="GridContainer" parent="Center/Panel/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 12
-alignment = 1
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 6
+columns = 3
 
 [node name="ArcherCard" parent="Center/Panel/VBox/CardsContainer" instance=ExtResource("2_card")]
 visible = false
@@ -160,9 +162,20 @@ theme_override_font_sizes/font_size = 16
 text = "Coins: 0"
 
 [node name="RerollButton" type="Button" parent="Center/Panel/VBox/RerollRow"]
+custom_minimum_size = Vector2(92, 26)
+layout_mode = 2
+text = "Reroll (2)"
+
+[node name="ChooseButton" type="Button" parent="Center/Panel/VBox/RerollRow"]
 custom_minimum_size = Vector2(96, 26)
 layout_mode = 2
-text = "Reroll (1)"
+text = "Choose (6)"
+
+[node name="CancelButton" type="Button" parent="Center/Panel/VBox/RerollRow"]
+visible = false
+custom_minimum_size = Vector2(72, 26)
+layout_mode = 2
+text = "Back"
 
 [connection signal="chosen" from="Center/Panel/VBox/CardsContainer/ArcherCard" to="." method="_on_card_chosen"]
 [connection signal="inspected" from="Center/Panel/VBox/CardsContainer/ArcherCard" to="." method="_on_card_inspected"]
@@ -183,3 +196,5 @@ text = "Reroll (1)"
 [connection signal="chosen" from="Center/Panel/VBox/CardsContainer/TorcheroCard" to="." method="_on_card_chosen"]
 [connection signal="inspected" from="Center/Panel/VBox/CardsContainer/TorcheroCard" to="." method="_on_card_inspected"]
 [connection signal="pressed" from="Center/Panel/VBox/RerollRow/RerollButton" to="." method="_on_reroll_pressed"]
+[connection signal="pressed" from="Center/Panel/VBox/RerollRow/ChooseButton" to="." method="_on_choose_pressed"]
+[connection signal="pressed" from="Center/Panel/VBox/RerollRow/CancelButton" to="." method="_on_cancel_pressed"]

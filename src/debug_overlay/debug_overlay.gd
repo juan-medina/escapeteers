@@ -9,6 +9,7 @@ const TANK_IDS: Array[StringName] = [&"knight"]
 const MELEE_IDS: Array[StringName] = [&"swordsman", &"armored_axeman", &"knight_templar"]
 const RANGED_IDS: Array[StringName] = [&"archer", &"wizard", &"soldier"]
 const HEALER_IDS: Array[StringName] = [&"priest"]
+const DEBUG_COIN_GRANT: int = 10
 
 static var _selected_boss_id: StringName = &""
 
@@ -96,7 +97,7 @@ func _refresh_status() -> void:
 		elif HEALER_IDS.has(cid):
 			healers += 1
 	_status_label.text = (
-		"Depth: %d | Squad: %d (T:%d M:%d R:%d H:%d) | Lv: %d | God: %s"
+		"Depth: %d | Squad: %d (T:%d M:%d R:%d H:%d) | Lv: %d | Coins: %d | God: %s"
 		% [
 			room_depth,
 			alive,
@@ -105,6 +106,7 @@ func _refresh_status() -> void:
 			rangeds,
 			healers,
 			_game._squad_level,
+			_game._reroll_coins,
 			god_str,
 		]
 	)
@@ -417,6 +419,12 @@ func _on_grant_keys_pressed() -> void:
 			key_node.queue_free()
 	_game._keys.clear()
 	_game._hud.show_event_toast(&"All Keys Granted", Color(1.0, 0.85, 0.35, 1.0))
+
+
+func _on_add_coins_pressed() -> void:
+	_game._reroll_coins += DEBUG_COIN_GRANT
+	Audio.play_sfx(Audio.Sfx.COIN_PICKUP)
+	_refresh_status()
 
 
 func _on_god_mode_pressed() -> void:

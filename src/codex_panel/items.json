@@ -5,11 +5,11 @@
 		"color": "#ffcf40",
 		"scene_path": "res://coin/coin.tscn",
 		"anim_name": "idle",
-		"description": "A gleaming dungeon coin spent to refresh hero draft offers.",
-		"where_found": "Scattered sparingly in dungeon chambers, with one guaranteed near the entrance.",
-		"effect_title": "Draft Reroll",
-		"effect_desc": "Spend on the Recruit or Level-Up screen to roll a fresh set of hero choices.",
-		"unlock_hint": "Undiscovered item. Explore dungeon chambers to find this pickup."
+		"description": "A gleaming dungeon coin spent to reroll drafts or directly pick any hero.",
+		"where_found": "Awarded by Special Event and Boss Lair chests, with scarce spawns in rooms and corridors.",
+		"effect_title": "Draft Reroll / Direct Pick",
+		"effect_desc": "Spend 2 coins on Recruit or Level-Up to reroll (2 guaranteed new), or 6 coins to choose any hero directly.",
+		"unlock_hint": "Undiscovered item. Explore dungeon chambers or clear event and boss chests to find this pickup."
 	},
 	"potion_health": {
 		"name": "Health Potion",
@@ -18,10 +18,10 @@
 		"scene_path": "res://potion/potion_pickup.tscn",
 		"anim_name": "health",
 		"description": "A ruby flask that knits wounds across the entire fellowship.",
-		"where_found": "Scattered across dungeon chambers.",
+		"where_found": "Dropped by defeated enemies during combat when your squad is injured.",
 		"effect_title": "Healing Surge",
-		"effect_desc": "Restores 40% max HP to all living squad members across 4 rapid waves on walk-over.",
-		"unlock_hint": "Undiscovered item. Explore dungeon chambers to find this flask."
+		"effect_desc": "Restores 44% max HP to all living squad members across 4 rapid waves on walk-over.",
+		"unlock_hint": "Undiscovered item. Defeat enemies while injured to find this flask."
 	},
 	"potion_haste": {
 		"name": "Speed Potion",
@@ -30,10 +30,10 @@
 		"scene_path": "res://potion/potion_pickup.tscn",
 		"anim_name": "haste",
 		"description": "An azure elixir that accelerates both footing and strikes.",
-		"where_found": "Scattered across dungeon chambers and waiting inside every opened shortcut tunnel.",
+		"where_found": "Found across dungeon chambers and corridors.",
 		"effect_title": "Squad Haste",
 		"effect_desc": "Boosts movement speed by 40% and attack speed by 30% for 12 seconds.",
-		"unlock_hint": "Undiscovered item. Explore dungeon chambers or opened shortcuts to find this flask."
+		"unlock_hint": "Undiscovered item. Explore dungeon chambers and corridors to find this flask."
 	},
 	"potion_fury": {
 		"name": "Fury Potion",
@@ -42,10 +42,10 @@
 		"scene_path": "res://potion/potion_pickup.tscn",
 		"anim_name": "fury",
 		"description": "A golden draught that empowers every blade, arrow, and spell.",
-		"where_found": "Scattered across dungeon chambers.",
+		"where_found": "Dropped by defeated enemies mid-fight while foes still remain.",
 		"effect_title": "Squad Fury",
 		"effect_desc": "Increases all squad attack damage by 35% for 12 seconds.",
-		"unlock_hint": "Undiscovered item. Explore dungeon chambers to find this flask."
+		"unlock_hint": "Undiscovered item. Defeat enemies in active skirmishes to find this flask."
 	},
 	"potion_xp": {
 		"name": "XP Elixir",
@@ -54,9 +54,9 @@
 		"scene_path": "res://potion/potion_pickup.tscn",
 		"anim_name": "xp",
 		"description": "A violet flask brimming with distilled battle wisdom.",
-		"where_found": "Scattered across dungeon chambers.",
+		"where_found": "Guaranteed from Special Event and Boss Lair chests, and found rarely in chambers.",
 		"effect_title": "Experience Surge",
 		"effect_desc": "Pours 35% of a level's XP into your squad bar across 5 rapid pulses.",
-		"unlock_hint": "Undiscovered item. Explore dungeon chambers to find this flask."
+		"unlock_hint": "Undiscovered item. Clear Special Events or Boss Lairs to find this flask."
 	}
 }

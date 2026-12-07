@@ -41,6 +41,10 @@ static func get_hero(hero_id: StringName) -> HeroData:
 	return _heroes.get(hero_id, null)
 
 
+static func get_standard_heroes() -> Array[HeroData]:
+	return _heroes_by_role.duplicate()
+
+
 static func get_random_choices(count: int, unit_counts: Dictionary[StringName, int] = {}, excluded_ids: Array[StringName] = []) -> Array[HeroData]:
 	var candidates: Array[HeroData] = []
 	for hero: HeroData in _heroes_by_role:
@@ -49,12 +53,44 @@ static func get_random_choices(count: int, unit_counts: Dictionary[StringName, i
 	if candidates.size() < count:
 		candidates = _heroes_by_role.duplicate()
 
+	var weights: Array[float] = _build_recruit_weights(candidates, unit_counts)
+	return pick_weighted_choices(candidates, weights, count)
+
+
+static func get_reroll_choices(
+	count: int,
+	guaranteed_new: int,
+	unit_counts: Dictionary[StringName, int] = {},
+	previous_ids: Array[StringName] = [],
+) -> Array[HeroData]:
+	var fresh: Array[HeroData] = []
+	for hero: HeroData in _heroes_by_role:
+		if not previous_ids.has(hero.id):
+			fresh.append(hero)
+
+	var fresh_weights: Array[float] = _build_recruit_weights(fresh, unit_counts)
+	var choices: Array[HeroData] = pick_weighted_choices(fresh, fresh_weights, mini(guaranteed_new, count))
+
+	var remaining: Array[HeroData] = []
+	for hero: HeroData in _heroes_by_role:
+		if not choices.has(hero):
+			remaining.append(hero)
+
+	if choices.size() < count and not remaining.is_empty():
+		var rem_weights: Array[float] = _build_recruit_weights(remaining, unit_counts)
+		choices.append_array(pick_weighted_choices(remaining, rem_weights, count - choices.size()))
+
+	choices.shuffle()
+	return choices
+
+
+static func _build_recruit_weights(candidates: Array[HeroData], unit_counts: Dictionary[StringName, int]) -> Array[float]:
 	var weights: Array[float] = []
 	for hero: HeroData in candidates:
 		var raw_owned: int = unit_counts.get(hero.id, 0)
 		var owned: int = maxi(raw_owned, 0)
 		weights.append(1.0 / float(owned + 1))
-	return pick_weighted_choices(candidates, weights, count)
+	return weights
 
 
 static func pick_weighted_choices(candidates: Array[HeroData], weights: Array[float], count: int) -> Array[HeroData]:

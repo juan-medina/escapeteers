@@ -10,7 +10,7 @@ const CORRIDOR_LOOT_INTERVAL: int = 20
 const CORRIDOR_MAX_LOOT_PER_SEG: int = 3
 const CORRIDOR_LOOT_CHANCE: float = 0.28
 const CORRIDOR_LONG_BONUS_CHANCE: float = 0.12
-const COIN_RATIO: float = 0.60
+const COIN_RATIO: float = 0.55
 const MIN_PICKUP_SPACING_SQ: int = 25
 const SPIKE_AVOID_SQ: int = 4
 const ALONG_OFFSETS: Array[int] = [0, 1, -1, 2, -2, 3, -3]
@@ -116,11 +116,6 @@ static func _is_valid_corridor_loot_cell(
 
 
 static func _roll_potion_type(rng: RandomNumberGenerator) -> PotionPickup.PotionType:
-	var roll: float = rng.randf()
-	if roll < 0.35:
-		return PotionPickup.PotionType.HEALTH
-	if roll < 0.55:
+	if rng.randf() < 0.75:
 		return PotionPickup.PotionType.HASTE
-	if roll < 0.75:
-		return PotionPickup.PotionType.FURY
 	return PotionPickup.PotionType.XP

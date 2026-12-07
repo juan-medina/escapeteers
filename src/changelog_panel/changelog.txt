@@ -4,11 +4,14 @@
 
 [color=#e0e0e0][b]Added[/b][/color]
 - [color=#ffffff][b]Boss Kill Counter:[/b][/color] Track defeated wing bosses on HUD and map.
+- [color=#ffffff][b]Direct Hero Pick:[/b][/color] Spend 6 coins to choose any hero.
 
 [color=#e0e0e0][b]Changed[/b][/color]
 - [color=#ffffff][b]Boss Lair Entry:[/b][/color] Extra breathing room before boss fights lock in.
 - [color=#ffffff][b]Leader-Only Triggers:[/b][/color] Only your leader collects pickups and activates rooms.
 - [color=#ffffff][b]Held Key Display:[/b][/color] Clearer key badge on HUD and dungeon map.
+- [color=#ffffff][b]Loot & Combat Drops:[/b][/color] Foes drop Fury/Health; chests drop Coins and XP.
+- [color=#ffffff][b]Pickup Visibility & Magnet:[/b][/color] Items and leader draw upfront with magnetic grab.
 
 [color=#e0e0e0][b]Fixed[/b][/color]
 - [color=#ffffff][b]Wall Clipping:[/b][/color] Leader can no longer clip through walls or doors.

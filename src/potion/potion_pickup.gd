@@ -11,7 +11,10 @@ enum PotionType {
 	XP,
 }
 
-const PICKUP_DISTANCE: float = 18.0
+const PICKUP_DISTANCE: float = 20.0
+const MAGNET_DISTANCE: float = 56.0
+const MAGNET_MIN_SPEED: float = 130.0
+const MAGNET_MAX_SPEED: float = 280.0
 const BASE_SPRITE_Y: float = -3.0
 const BOB_AMPLITUDE: float = 1.5
 const BOB_SPEED: float = 4.0
@@ -30,8 +33,10 @@ const XP_TICK_COUNT: int = 5
 const XP_TICK_INTERVAL: float = 0.22
 
 var potion_type: PotionType = PotionType.HEALTH
+var is_combat_drop: bool = false
 
 var _bob_elapsed: float = 0.0
+var _pop_y_offset: float = 0.0
 
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var _indicator: GroundIndicator = $GroundIndicator
@@ -43,7 +48,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_bob_elapsed += delta
-	_sprite.position.y = BASE_SPRITE_Y + sin(_bob_elapsed * BOB_SPEED) * BOB_AMPLITUDE
+	_sprite.position.y = BASE_SPRITE_Y + _pop_y_offset + sin(_bob_elapsed * BOB_SPEED) * BOB_AMPLITUDE
+
+
+func play_drop_pop() -> void:
+	scale = Vector2(0.35, 0.35)
+	_pop_y_offset = -10.0
+	var tween: Tween = create_tween().set_parallel(true)
+	tween.tween_property(self, ^"scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, ^"_pop_y_offset", 0.0, 0.30).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 
 func setup(type: PotionType) -> void:
