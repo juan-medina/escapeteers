@@ -31,6 +31,9 @@ const TIER_LEAP_ARC_HEIGHTS: Array[float] = [44.0, 34.0, 24.0]
 const LEAP_TRIGGER_RADIUS: float = 320.0
 const LEAP_MIN_DIST: float = 48.0
 const LEAP_MAX_DIST: float = 260.0
+const LEAP_RAY_STEP: float = 8.0
+const LEAP_WALL_MARGIN_PAD: float = 4.0
+const COLLISION_FEET_OFFSET: Vector2 = Vector2(0.0, 8.0)
 const LEAP_WINDUP_TIME: float = 1.05
 const ENRAGED_LEAP_WINDUP_TIME: float = 0.88
 const LEAP_SPEED: float = 290.0
@@ -154,6 +157,7 @@ func configure_split(boss_level: int, spec: Dictionary) -> void:
 	_spawn_target_pos = target_pos
 	global_position = _spawn_origin_pos
 	_spawn_pop_timer = SPAWN_POP_DURATION
+	collision_mask = DASH_COLLISION_MASK
 	var target_scale: Vector2 = Vector2(boss_scale, boss_scale)
 	_animated_sprite.scale = target_scale * 0.45
 	var tween: Tween = create_tween()
@@ -267,12 +271,21 @@ func _on_boss_stunned() -> void:
 
 func _process_boss_ai(delta: float) -> void:
 	if _spawn_pop_timer > 0.0:
+		var prev_t: float = 1.0 - (_spawn_pop_timer / maxf(0.01, SPAWN_POP_DURATION))
 		_spawn_pop_timer = maxf(0.0, _spawn_pop_timer - delta)
 		var t: float = 1.0 - (_spawn_pop_timer / maxf(0.01, SPAWN_POP_DURATION))
+		var prev_eased: float = 1.0 - (1.0 - prev_t) * (1.0 - prev_t)
 		var eased: float = 1.0 - (1.0 - t) * (1.0 - t)
-		global_position = _clamp_point_in_room(_spawn_origin_pos.lerp(_spawn_target_pos, eased))
-		_animated_sprite.position.y = -4.0 * SPLIT_POP_ARC_HEIGHT * t * (1.0 - t) if _spawn_pop_timer > 0.0 else 0.0
-		velocity = Vector2.ZERO
+		var step_delta: Vector2 = (_spawn_target_pos - _spawn_origin_pos) * (eased - prev_eased)
+		velocity = step_delta / maxf(delta, 0.0001)
+		move_and_slide()
+		_enforce_home_room_bounds()
+		if _spawn_pop_timer <= 0.0:
+			collision_mask = NORMAL_COLLISION_MASK
+			_animated_sprite.position.y = 0.0
+			velocity = Vector2.ZERO
+		else:
+			_animated_sprite.position.y = -4.0 * SPLIT_POP_ARC_HEIGHT * t * (1.0 - t)
 		update_visuals(Vector2.ZERO)
 		return
 
@@ -289,8 +302,7 @@ func _process_boss_ai(delta: float) -> void:
 
 	if _leap_timer <= 0.0 and _can_start_room_leap():
 		var leap_target: Hero = _pick_leap_target()
-		if leap_target != null:
-			_start_leap(leap_target, cd_scale)
+		if leap_target != null and _start_leap(leap_target, cd_scale):
 			return
 
 	if _slam_timer <= 0.0 and _has_hero_within(SLAM_TRIGGER_RADIUS):
@@ -403,13 +415,17 @@ func _process_leap_windup(delta: float) -> void:
 		_begin_leap_dash()
 
 
-func _process_leap_dash(_delta: float) -> void:
+func _process_leap_dash(delta: float) -> void:
+	var prev_t: float = clampf((_attack_elapsed - delta) / maxf(0.05, _leap_duration), 0.0, 1.0)
 	var t: float = clampf(_attack_elapsed / maxf(0.05, _leap_duration), 0.0, 1.0)
-	velocity = Vector2.ZERO
-	global_position = _clamp_point_in_room(_leap_start_pos.lerp(_leap_target_pos, t))
+	var step_delta: Vector2 = (_leap_target_pos - _leap_start_pos) * (t - prev_t)
+	velocity = step_delta / maxf(delta, 0.0001)
+	move_and_slide()
+	_enforce_home_room_bounds()
 	_animated_sprite.position.y = -4.0 * TIER_LEAP_ARC_HEIGHTS[split_tier] * t * (1.0 - t)
 	if t >= 1.0:
 		_animated_sprite.position.y = 0.0
+		velocity = Vector2.ZERO
 		_execute_leap_impact()
 
 
@@ -470,11 +486,14 @@ func _pick_leap_target() -> Hero:
 	return best_unclaimed if best_unclaimed != null else best_fallback
 
 
-func _start_leap(leap_target: Hero, cd_scale: float) -> void:
+func _start_leap(leap_target: Hero, cd_scale: float) -> bool:
 	var diff: Vector2 = leap_target.global_position - global_position
-	var dist: float = clampf(diff.length(), LEAP_MIN_DIST, LEAP_MAX_DIST)
+	var raw_dist: float = clampf(diff.length(), LEAP_MIN_DIST, LEAP_MAX_DIST)
 	var dir: Vector2 = (diff / diff.length()) if diff.length_squared() > 1.0 else (Vector2.LEFT if flip_h else Vector2.RIGHT)
-	_leap_target_pos = _clamp_point_in_room(global_position + dir * dist)
+	var clear_dist: float = _compute_clear_distance(dir, raw_dist, split_tier)
+	if clear_dist < LEAP_MIN_DIST:
+		return false
+	_leap_target_pos = global_position + dir * clear_dist
 	CombatAction.face_target(self, leap_target, 2.0)
 
 	_attack_state = AttackState.LEAP_WINDUP
@@ -493,6 +512,7 @@ func _start_leap(leap_target: Hero, cd_scale: float) -> void:
 	if split_tier == 0:
 		boss_action_announced.emit(&"Adirban prepares a crimson leap!", ANNOUNCE_COLOR)
 	play(ANIM_ATTACK_MELEE2)
+	return true
 
 
 func _begin_leap_dash() -> void:
@@ -620,10 +640,11 @@ func _trigger_split() -> void:
 		if to_target.length_squared() > 0.01:
 			perp = Vector2(-to_target.y, to_target.x)
 	var alt_axis: Vector2 = Vector2(-perp.y, perp.x)
-	var p_a: Vector2 = _clamp_point_in_room(global_position - perp * SPLIT_OFFSET_DIST)
-	var p_b: Vector2 = _clamp_point_in_room(global_position + perp * SPLIT_OFFSET_DIST)
-	var alt_a: Vector2 = _clamp_point_in_room(global_position - alt_axis * SPLIT_OFFSET_DIST)
-	var alt_b: Vector2 = _clamp_point_in_room(global_position + alt_axis * SPLIT_OFFSET_DIST)
+	var child_tier: int = mini(split_tier + 1, MAX_SPLIT_TIER)
+	var p_a: Vector2 = global_position - perp * _compute_clear_distance(-perp, SPLIT_OFFSET_DIST, child_tier)
+	var p_b: Vector2 = global_position + perp * _compute_clear_distance(perp, SPLIT_OFFSET_DIST, child_tier)
+	var alt_a: Vector2 = global_position - alt_axis * _compute_clear_distance(-alt_axis, SPLIT_OFFSET_DIST, child_tier)
+	var alt_b: Vector2 = global_position + alt_axis * _compute_clear_distance(alt_axis, SPLIT_OFFSET_DIST, child_tier)
 	var chosen_positions: Array[Vector2] = [p_a, p_b]
 	if alt_a.distance_squared_to(alt_b) > p_a.distance_squared_to(p_b):
 		chosen_positions = [alt_a, alt_b]
@@ -647,6 +668,35 @@ func _trigger_split() -> void:
 	boss_action_announced.emit(split_msg, SPLIT_ANNOUNCE_COLOR)
 	Audio.play_sfx(Audio.Sfx.NECRO_SUMMON)
 	boss_shake_requested.emit(4.0, 0.24)
+
+
+func _compute_clear_distance(dir: Vector2, max_dist: float, tier_idx: int) -> float:
+	if map == null:
+		return max_dist
+	var radius: float = TIER_COLLISION_RADII[clampi(tier_idx, 0, MAX_SPLIT_TIER)]
+	var wall_margin: float = radius + LEAP_WALL_MARGIN_PAD
+	var side_offset: Vector2 = Vector2(-dir.y, dir.x) * (radius * 0.75)
+	var interior: Rect2i = home_room.grow(-1) if home_room != Rect2i() else Rect2i()
+	var limit: float = max_dist + wall_margin
+	var max_clear: float = 0.0
+	var step: float = LEAP_RAY_STEP
+	while step <= limit:
+		var center_pos: Vector2 = global_position + dir * step + COLLISION_FEET_OFFSET
+		if not _is_footprint_walkable(center_pos, side_offset, interior):
+			break
+		max_clear = step
+		step += LEAP_RAY_STEP
+	return clampf(max_clear - wall_margin, 0.0, max_dist)
+
+
+func _is_footprint_walkable(center_pos: Vector2, side_offset: Vector2, interior: Rect2i) -> bool:
+	for probe: Vector2 in [center_pos, center_pos + side_offset, center_pos - side_offset]:
+		var cell: Vector2i = map.local_to_map(probe)
+		if interior.size != Vector2i.ZERO and not interior.has_point(cell):
+			return false
+		if not map.is_cell_walkable(cell):
+			return false
+	return true
 
 
 func _clamp_point_in_room(world_pt: Vector2) -> Vector2:
