@@ -12,6 +12,8 @@ enum Role {
 }
 
 const HEROES_JSON_PATH: StringName = &"res://character/heroes/heroes.json"
+const STAT_TAPER_LEVEL: int = 6
+const STAT_TAPER_RATE: float = 0.65
 
 static var _heroes: Dictionary[StringName, HeroData] = {}
 static var _heroes_by_role: Array[HeroData] = []
@@ -119,6 +121,14 @@ static func pick_weighted_choices(candidates: Array[HeroData], weights: Array[fl
 	return choices
 
 
+func eval_character_stat(stat_val: Variant, level: int = 1, default_base: float = 0.0) -> float:
+	return eval_stat(stat_val, level, default_base, STAT_TAPER_LEVEL, STAT_TAPER_RATE)
+
+
+func eval_character_skill(skill: Dictionary, level: int) -> Dictionary:
+	return eval_skill(skill, level, STAT_TAPER_LEVEL, STAT_TAPER_RATE)
+
+
 func apply_to_hero(hero: Hero, level: int = 1) -> void:
 	hero.level = level
 	hero.hero_data = self
@@ -160,8 +170,8 @@ static func _from_dict(dict: Dictionary) -> HeroData:
 	return h
 
 
-static func _apply_skill(hero: Hero, prefix: String, skill: Dictionary, level: int) -> void:
-	var s: Dictionary = eval_skill(skill, level)
+func _apply_skill(hero: Hero, prefix: String, skill: Dictionary, level: int) -> void:
+	var s: Dictionary = eval_character_skill(skill, level)
 	var amount: float = s[&"amount"]
 	var effect_type: CharacterData.EffectType = s[&"effect_type"]
 	var effect_amount: float = s[&"effect_amount"]

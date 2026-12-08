@@ -57,16 +57,27 @@ static func _dict_val(dict: Dictionary, key: StringName) -> Dictionary:
 	return {}
 
 
-static func eval_stat(stat_val: Variant, level: int = 1, default_base: float = 0.0) -> float:
+static func eval_stat(
+	stat_val: Variant,
+	level: int = 1,
+	default_base: float = 0.0,
+	taper_level: int = 0,
+	taper_rate: float = 1.0,
+) -> float:
 	if stat_val is Dictionary:
 		var d: Dictionary = stat_val
 		var base: float = _float_val(d, &"base", default_base)
 		var growth: float = _float_val(d, &"growth", 0.0)
-		var steps: float = float(maxi(1, level) - 1)
+		var clamped_level: int = maxi(1, level)
+		var steps: float = float(clamped_level - 1)
 		if growth < 0.0:
 			return base / (1.0 + steps * absf(growth))
 		if growth > 0.0:
-			return base * pow(1.0 + growth, steps)
+			var scaled: float = base * pow(1.0 + growth, steps)
+			if taper_level > 0 and clamped_level > taper_level:
+				var base_at_taper: float = base * pow(1.0 + growth, float(taper_level - 1))
+				scaled = base_at_taper * (1.0 + float(clamped_level - taper_level) * growth * taper_rate)
+			return scaled
 		return base
 	if stat_val is float:
 		return stat_val
@@ -76,24 +87,29 @@ static func eval_stat(stat_val: Variant, level: int = 1, default_base: float = 0
 	return default_base
 
 
-static func eval_skill(skill: Dictionary, level: int) -> Dictionary:
+static func eval_skill(
+	skill: Dictionary,
+	level: int,
+	taper_level: int = 0,
+	taper_rate: float = 1.0,
+) -> Dictionary:
 	var effect: Dictionary = _dict_val(skill, &"effect")
 	var effect_type: EffectType = EffectType.NONE
 	var effect_amount: float = 0.0
 	var effect_duration: float = 0.0
 	if not effect.is_empty():
 		effect_type = effect[&"type"]
-		effect_amount = eval_stat(effect.get(&"amount"), level, 0.0)
-		effect_duration = eval_stat(effect.get(&"duration"), level, 0.0)
+		effect_amount = eval_stat(effect.get(&"amount"), level, 0.0, taper_level, taper_rate)
+		effect_duration = eval_stat(effect.get(&"duration"), level, 0.0, taper_level, taper_rate)
 	return {
 		&"name": _str_val(skill, &"name"),
 		&"description": _str_val(skill, &"description"),
 		&"type": skill[&"type"],
 		&"hits": int(_float_val(skill, &"hits", 1.0)),
 		&"has_chance": skill.has(&"chance"),
-		&"amount": eval_stat(skill.get(&"amount"), level, 10.0),
-		&"cooldown": eval_stat(skill.get(&"cooldown"), level, 1.0),
-		&"range": eval_stat(skill.get(&"range"), level, 20.0),
+		&"amount": eval_stat(skill.get(&"amount"), level, 10.0, taper_level, taper_rate),
+		&"cooldown": eval_stat(skill.get(&"cooldown"), level, 1.0, taper_level, taper_rate),
+		&"range": eval_stat(skill.get(&"range"), level, 20.0, taper_level, taper_rate),
 		&"min_range": _float_val(skill, &"min_range", 65.0),
 		&"leash": _float_val(skill, &"leash", 96.0),
 		&"chance": _float_val(skill, &"chance", 0.35),
@@ -167,12 +183,20 @@ func parse_base_fields(dict: Dictionary) -> void:
 				skills.append(s)
 
 
+func eval_character_stat(stat_val: Variant, level: int = 1, default_base: float = 0.0) -> float:
+	return eval_stat(stat_val, level, default_base)
+
+
+func eval_character_skill(skill: Dictionary, level: int) -> Dictionary:
+	return eval_skill(skill, level)
+
+
 func get_health(level: int = 1) -> float:
-	return eval_stat(health_stat, level, 100.0)
+	return eval_character_stat(health_stat, level, 100.0)
 
 
 func get_speed(level: int = 1) -> float:
-	return eval_stat(speed_stat, level, 100.0)
+	return eval_character_stat(speed_stat, level, 100.0)
 
 
 func get_active_skills() -> Array[Dictionary]:

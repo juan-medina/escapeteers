@@ -74,7 +74,7 @@
 		"description": "Armored guardian who draws enemy aggro and stuns threats at close range.",
 		"codex": "A steadfast bastion of steel who anchors the frontline and draws enemy aggro away from backline allies. Endures heavy punishment while stunning nearby foes.",
 		"scene_path": "res://character/heroes/knight/knight.tscn",
-		"health": { "base": 300.0, "growth": 0.13 },
+		"health": { "base": 300.0, "growth": 0.11 },
 		"skills": [
 			{
 				"name": "Sword Strike",

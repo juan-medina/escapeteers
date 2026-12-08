@@ -55,9 +55,9 @@ static func _get_default_effect_note(effect_type: CharacterData.EffectType) -> S
 	return &""
 
 
-func display_skill(skill: Dictionary, target_level: int, prev_level: int = 0) -> void:
+func display_skill(data: CharacterData, skill: Dictionary, target_level: int, prev_level: int = 0) -> void:
 	setup_static(skill)
-	update_stats(skill, target_level, prev_level)
+	update_stats(data, skill, target_level, prev_level)
 
 
 func setup_static(skill: Dictionary) -> void:
@@ -103,10 +103,10 @@ func setup_static(skill: Dictionary) -> void:
 			_effect_value.add_theme_color_override(&"font_color", COLOR_SLOW)
 
 
-func update_stats(skill: Dictionary, target_level: int, prev_level: int) -> void:
+func update_stats(data: CharacterData, skill: Dictionary, target_level: int, prev_level: int) -> void:
 	var has_prev: bool = prev_level > 0
-	var cur: Dictionary = CharacterData.eval_skill(skill, target_level)
-	var prev: Dictionary = CharacterData.eval_skill(skill, prev_level) if has_prev else {}
+	var cur: Dictionary = data.eval_character_skill(skill, target_level)
+	var prev: Dictionary = data.eval_character_skill(skill, prev_level) if has_prev else {}
 
 	var cur_amount: float = cur[&"amount"]
 	var prev_amount: float = prev[&"amount"] if has_prev else 0.0

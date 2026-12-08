@@ -40,7 +40,7 @@ func _show_character_details(data: CharacterData, target_level: int, prev_level:
 	if passives.is_empty():
 		_passive_row.visible = false
 	else:
-		var passive_info: Dictionary = CharacterData.eval_skill(passives[0], target_level)
+		var passive_info: Dictionary = data.eval_character_skill(passives[0], target_level)
 		var passive_name: String = passive_info[&"name"]
 		var passive_desc: String = passive_info[&"description"]
 		_passive_name_label.text = "Passive - %s:" % passive_name
@@ -52,10 +52,10 @@ func _show_character_details(data: CharacterData, target_level: int, prev_level:
 	_h_separator.visible = has_skill1
 	_skill1_column.visible = has_skill1
 	if has_skill1:
-		_skill1_column.display_skill(active_skills[0], target_level, prev_level)
+		_skill1_column.display_skill(data, active_skills[0], target_level, prev_level)
 
 	var has_skill2: bool = active_skills.size() > 1
 	_v_separator.visible = has_skill2
 	_skill2_column.visible = has_skill2
 	if has_skill2:
-		_skill2_column.display_skill(active_skills[1], target_level, prev_level)
+		_skill2_column.display_skill(data, active_skills[1], target_level, prev_level)
