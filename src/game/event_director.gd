@@ -757,7 +757,7 @@ func _start_rune_encounter(game: Game, chest: CursedChest) -> void:
 				plate.completed.connect(_on_rune_plate_completed.bind(game, room))
 
 	on_event_armed(room, &"Rune Plates Chamber", &"Hold 3 runes to purge - switching resets progress!")
-	_spawn_rune_enemies(game, encounter, RunePlateEncounter.OPENING_SPAWN_COUNT)
+	_spawn_rune_enemies(game, encounter, encounter.get_opening_spawn_count())
 
 
 func _update_rune_rooms(game: Game, delta: float) -> void:
@@ -804,26 +804,25 @@ func _update_rune_rooms(game: Game, delta: float) -> void:
 			encounter.spawn_timer -= delta
 			if encounter.spawn_timer <= 0.0:
 				encounter.spawn_timer = encounter.get_trickle_interval()
-				var alive_in_room: int = 0
-				for enemy: Enemy in game._enemies:
-					if not enemy.is_dead and enemy.home_room == room:
-						alive_in_room += 1
-				var max_alive: int = encounter.get_max_alive()
-				if alive_in_room < max_alive:
-					_spawn_rune_enemies(game, encounter, mini(RunePlateEncounter.TRICKLE_SPAWN_COUNT, max_alive - alive_in_room))
+				_spawn_rune_enemies(game, encounter, encounter.get_trickle_spawn_count())
 
 
 func _spawn_rune_enemies(game: Game, encounter: RunePlateEncounter, count: int) -> void:
-	if count <= 0:
-		return
 	var room: Rect2i = encounter.room
+	var alive_in_room: int = 0
+	for enemy: Enemy in game._enemies:
+		if not enemy.is_dead and enemy.home_room == room:
+			alive_in_room += 1
+	var capped_count: int = mini(count, encounter.get_max_alive() - alive_in_room)
+	if capped_count <= 0:
+		return
 	var free_slots: int = Game.MAX_ENEMIES - game._enemies.size()
-	if free_slots < count:
+	if free_slots < capped_count:
 		var room_center: Vector2 = game._map.map_to_local(room.get_center())
 		var dist_sq: float = game._character.global_position.distance_squared_to(room_center)
-		game._reclaim_distant_enemies_for_room(room, dist_sq, count - free_slots, game._character.global_position)
+		game._reclaim_distant_enemies_for_room(room, dist_sq, capped_count - free_slots, game._character.global_position)
 
-	var roster: Array[StringName] = encounter.build_spawn_roster(count)
+	var roster: Array[StringName] = encounter.build_spawn_roster(capped_count)
 	var player_cell: Vector2i = game._map.local_to_map(game._character.global_position)
 	var cells: Array[Vector2i] = WaveAmbush.pick_spawn_cells_in_room(game._map.plan, room, roster.size(), player_cell)
 	var depth: int = clampi(encounter.depth, 1, WorldPlan.MAX_DEPTH)
@@ -859,12 +858,14 @@ func _on_rune_plate_completed(plate: RunePlate, game: Game, room: Rect2i) -> voi
 			enemy.apply_knockback(push_dir * RunePlate.SHOCKWAVE_KNOCKBACK)
 	trigger_shake(3.0, 0.22)
 
+	var encounter: RunePlateEncounter = game._map.plan.rune_encounters.get(room, null)
 	var remaining: int = get_active_rune_plates_in_room(room).size()
 	if remaining > 0:
 		_hud.show_event_toast(&"Rune %d / 3 Charged!" % (RunePlateEncounter.PLATE_COUNT - remaining), Color(0.45, 1.0, 0.72, 1.0))
+		if encounter != null and not encounter.is_cleared:
+			_spawn_rune_enemies(game, encounter, encounter.get_plate_surge_count())
 		return
 
-	var encounter: RunePlateEncounter = game._map.plan.rune_encounters.get(room, null)
 	if encounter == null or encounter.is_cleared:
 		return
 	encounter.clear()

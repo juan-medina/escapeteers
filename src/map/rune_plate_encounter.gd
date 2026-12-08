@@ -9,12 +9,23 @@ const MIN_ROOM_DIM: int = 20
 const PLATE_COUNT: int = 3
 const MIN_BAIT_DIST_SQ: int = 25
 const MIN_PLATE_SPACING_SQ: int = 49
-const OPENING_SPAWN_COUNT: int = 4
-const TRICKLE_SPAWN_COUNT: int = 3
-const TRICKLE_INTERVAL_EARLY: float = 4.5
-const TRICKLE_INTERVAL_DEEP: float = 3.5
-const MAX_ALIVE_EARLY: int = 8
-const MAX_ALIVE_DEEP: int = 11
+const DEPTH_MID_MIN: int = 5
+const DEPTH_LATE_MIN: int = 10
+const OPENING_SPAWN_EARLY: int = 5
+const OPENING_SPAWN_MID: int = 7
+const OPENING_SPAWN_LATE: int = 9
+const TRICKLE_SPAWN_EARLY: int = 3
+const TRICKLE_SPAWN_MID: int = 4
+const TRICKLE_SPAWN_LATE: int = 5
+const TRICKLE_INTERVAL_EARLY: float = 4.0
+const TRICKLE_INTERVAL_MID: float = 3.2
+const TRICKLE_INTERVAL_LATE: float = 2.6
+const MAX_ALIVE_EARLY: int = 10
+const MAX_ALIVE_MID: int = 15
+const MAX_ALIVE_LATE: int = 22
+const PLATE_SURGE_EARLY: int = 2
+const PLATE_SURGE_MID: int = 3
+const PLATE_SURGE_LATE: int = 4
 const MAX_XP_GRANTS: int = 10
 
 var room: Rect2i = Rect2i()
@@ -112,12 +123,44 @@ static func _is_open_plate_floor(plan: WorldPlan, c: Vector2i) -> bool:
 	return plan.is_floor(c + Vector2i(0, -2))
 
 
+func get_opening_spawn_count() -> int:
+	if depth >= DEPTH_LATE_MIN:
+		return OPENING_SPAWN_LATE
+	if depth >= DEPTH_MID_MIN:
+		return OPENING_SPAWN_MID
+	return OPENING_SPAWN_EARLY
+
+
+func get_trickle_spawn_count() -> int:
+	if depth >= DEPTH_LATE_MIN:
+		return TRICKLE_SPAWN_LATE
+	if depth >= DEPTH_MID_MIN:
+		return TRICKLE_SPAWN_MID
+	return TRICKLE_SPAWN_EARLY
+
+
 func get_max_alive() -> int:
-	return MAX_ALIVE_EARLY if depth <= 5 else MAX_ALIVE_DEEP
+	if depth >= DEPTH_LATE_MIN:
+		return MAX_ALIVE_LATE
+	if depth >= DEPTH_MID_MIN:
+		return MAX_ALIVE_MID
+	return MAX_ALIVE_EARLY
 
 
 func get_trickle_interval() -> float:
-	return TRICKLE_INTERVAL_EARLY if depth <= 5 else TRICKLE_INTERVAL_DEEP
+	if depth >= DEPTH_LATE_MIN:
+		return TRICKLE_INTERVAL_LATE
+	if depth >= DEPTH_MID_MIN:
+		return TRICKLE_INTERVAL_MID
+	return TRICKLE_INTERVAL_EARLY
+
+
+func get_plate_surge_count() -> int:
+	if depth >= DEPTH_LATE_MIN:
+		return PLATE_SURGE_LATE
+	if depth >= DEPTH_MID_MIN:
+		return PLATE_SURGE_MID
+	return PLATE_SURGE_EARLY
 
 
 func build_spawn_roster(count: int) -> Array[StringName]:
