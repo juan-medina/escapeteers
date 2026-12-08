@@ -14,6 +14,7 @@
 - [color=#ffffff][b]Pickup Visibility & Magnet:[/b][/color] Items and leader draw upfront with magnetic grab.
 - [color=#ffffff][b]Event Chambers:[/b][/color] Rune Plates and Obelisks escalate across deeper wings.
 - [color=#ffffff][b]Hero Scaling:[/b][/color] High-level hero growth tapers smoothly past level six.
+- [color=#ffffff][b]Boss Balance:[/b][/color] Tuned Elozeny, Adirban, and RightBigEye fights.
 
 [color=#e0e0e0][b]Fixed[/b][/color]
 - [color=#ffffff][b]Wall Clipping:[/b][/color] Leader can no longer clip through walls or doors.
