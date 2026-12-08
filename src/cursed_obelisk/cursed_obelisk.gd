@@ -12,8 +12,8 @@ enum ObeliskState {
 }
 
 const AURA_RADIUS: float = 144.0
-const BASE_HEALTH: float = 240.0
-const HEALTH_PER_LEVEL: float = 75.0
+const BASE_HEALTH: float = 260.0
+const HEALTH_GROWTH: float = 0.18
 const DORMANT_MODULATE: Color = Color(0.42, 0.42, 0.52, 1.0)
 const HEALTH_BAR_COLOR: Color = Color(0.75, 0.35, 1.0, 1.0)
 const ACTIVE_RING_COLOR: Color = Color(0.75, 0.35, 1.0, 0.78)
@@ -58,7 +58,7 @@ func activate(obelisk_level: int, custom_aura_radius: float = AURA_RADIUS) -> vo
 	obelisk_state = ObeliskState.ACTIVE
 	aura_radius = custom_aura_radius
 	level = obelisk_level
-	max_health = BASE_HEALTH + float(maxi(0, obelisk_level - 1)) * HEALTH_PER_LEVEL
+	max_health = roundf(BASE_HEALTH * pow(1.0 + HEALTH_GROWTH, float(maxi(0, obelisk_level - 1))))
 	health = max_health
 	is_dead = false
 	_health_bar.set_level(obelisk_level)

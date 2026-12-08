@@ -96,17 +96,28 @@ static func _is_valid_prop_floor(plan: WorldPlan, c: Vector2i) -> bool:
 
 
 func build_guard_roster_for_obelisk(obelisk_idx: int) -> Array[StringName]:
+	var is_even: bool = (obelisk_idx % 2) == 0
+	var roster: Array[StringName] = []
 	if depth <= 3:
-		if (obelisk_idx % 2) == 0:
-			return [&"skeleton", &"skeleton", &"skeleton_archer"]
-		return [&"skeleton", &"skeleton_archer", &"lava_slime"]
-	if depth <= 6:
-		if (obelisk_idx % 2) == 0:
-			return [&"armored_orc", &"hellhound", &"skeleton_archer", &"hellbat"]
-		return [&"skeleton", &"hellhound", &"lava_slime", &"hellbat"]
-	if (obelisk_idx % 2) == 0:
-		return [&"armored_orc", &"hellhound", &"ghostfire", &"hellbat"]
-	return [&"armored_orc", &"hellbat", &"ghostfire", &"lava_slime"]
+		if is_even:
+			roster = [&"skeleton", &"skeleton", &"skeleton_archer"]
+		else:
+			roster = [&"skeleton", &"skeleton_archer", &"lava_slime"]
+	elif depth <= 6:
+		if is_even:
+			roster = [&"armored_orc", &"hellhound", &"skeleton_archer", &"hellbat"]
+		else:
+			roster = [&"skeleton", &"hellhound", &"lava_slime", &"hellbat"]
+	elif depth <= 10:
+		if is_even:
+			roster = [&"armored_orc", &"hellhound", &"ghostfire", &"hellbat", &"skeleton_archer"]
+		else:
+			roster = [&"armored_orc", &"hellbat", &"ghostfire", &"lava_slime", &"hellhound"]
+	elif is_even:
+		roster = [&"armored_orc", &"hellhound", &"ghostfire", &"hellbat", &"skeleton_archer", &"hellhound"]
+	else:
+		roster = [&"armored_orc", &"hellbat", &"ghostfire", &"lava_slime", &"hellhound", &"skeleton_archer"]
+	return roster
 
 
 func pick_guard_cells_around(plan: WorldPlan, obelisk_cell: Vector2i, count: int, used: Dictionary[Vector2i, bool]) -> Array[Vector2i]:
