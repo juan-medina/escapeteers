@@ -57,6 +57,58 @@ static func _dict_val(dict: Dictionary, key: StringName) -> Dictionary:
 	return {}
 
 
+static func req_dict(dict: Dictionary, key: StringName) -> Dictionary:
+	assert(dict.has(key) and dict[key] is Dictionary, "Missing or invalid Dictionary key: %s" % String(key))
+	return dict[key]
+
+
+static func req_array(dict: Dictionary, key: StringName) -> Array:
+	assert(dict.has(key) and dict[key] is Array, "Missing or invalid Array key: %s" % String(key))
+	return dict[key]
+
+
+static func _variant_to_float(val: Variant) -> float:
+	if val is int:
+		var i: int = val
+		return float(i)
+	var f: float = val
+	return f
+
+
+static func req_float(dict: Dictionary, key: StringName) -> float:
+	assert(dict.has(key) and (dict[key] is float or dict[key] is int), "Missing or invalid numeric key: %s" % String(key))
+	return _variant_to_float(dict[key])
+
+
+static func req_int(dict: Dictionary, key: StringName) -> int:
+	assert(dict.has(key) and (dict[key] is float or dict[key] is int), "Missing or invalid integer key: %s" % String(key))
+	var val: Variant = dict[key]
+	if val is float:
+		var f: float = val
+		return int(f)
+	var i: int = val
+	return i
+
+
+static func req_float_array(dict: Dictionary, key: StringName) -> Array[float]:
+	var raw: Array = req_array(dict, key)
+	var result: Array[float] = []
+	for item: Variant in raw:
+		assert(item is float or item is int, "Invalid numeric array element in key: %s" % String(key))
+		result.append(_variant_to_float(item))
+	return result
+
+
+static func req_string_name_array(dict: Dictionary, key: StringName) -> Array[StringName]:
+	var raw: Array = req_array(dict, key)
+	var result: Array[StringName] = []
+	for item: Variant in raw:
+		assert(item is String, "Invalid String array element in key: %s" % String(key))
+		var s: String = item
+		result.append(StringName(s))
+	return result
+
+
 static func eval_stat(
 	stat_val: Variant,
 	level: int = 1,

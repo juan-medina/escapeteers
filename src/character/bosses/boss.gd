@@ -15,18 +15,6 @@ signal boss_enraged(stacks: int)
 @warning_ignore("unused_signal")
 signal boss_split_requested(parent_boss: Boss, children_specs: Array[Dictionary])
 
-const WAKE_TRIGGER_RADIUS: float = 68.0
-const BOSS_KNOCKBACK_RESISTANCE: float = 0.92
-const STUN_DURATION_MULT: float = 0.35
-const STUN_IMMUNITY_COOLDOWN: float = 4.5
-const MIN_SLOW_MULTIPLIER: float = 0.72
-const ENRAGE_HP_THRESHOLD: float = 0.50
-const ENRAGE_STACK_INTERVAL: float = 8.0
-const ENRAGE_DAMAGE_PER_STACK: float = 0.38
-const ENRAGE_COOLDOWN_REDUCTION_PER_STACK: float = 0.12
-const ENRAGE_MIN_COOLDOWN_MULT: float = 0.45
-const ENRAGE_SPEED_PER_STACK: float = 0.08
-const ENRAGE_MAX_SPEED_MULT: float = 1.50
 const ENRAGED_MODULATE: Color = Color(1.25, 0.78, 0.72, 1.0)
 const MAX_ENRAGED_MODULATE: Color = Color(1.60, 0.42, 0.38, 1.0)
 const ENRAGED_COLOR: Color = Color(1.0, 0.42, 0.22, 1.0)
@@ -55,7 +43,7 @@ func _ready() -> void:
 	enemy_id = &""
 	super._ready()
 	enemy_id = boss_id
-	knockback_resistance = BOSS_KNOCKBACK_RESISTANCE
+	knockback_resistance = BossData.shared.knockback_resistance
 	stay_in_home_room = true
 
 	if boss_id != &"":
@@ -141,23 +129,23 @@ func take_damage(amount: float, flash_hurt: bool = true) -> void:
 	super.take_damage(amount, flash_hurt)
 	_health_bar.visible = show_individual_health_bar and not is_dead
 	boss_health_changed.emit(health, max_health)
-	if not uses_shared_enrage and not is_dead and not is_enraged and health <= max_health * ENRAGE_HP_THRESHOLD:
+	if not uses_shared_enrage and not is_dead and not is_enraged and health <= max_health * BossData.shared.enrage_hp_threshold:
 		_trigger_enrage()
 
 
 func apply_stun(duration: float) -> void:
 	if not is_awakened or _stun_immunity_timer > 0.0 or _is_uninterruptible():
 		return
-	var scaled_duration: float = duration * STUN_DURATION_MULT
+	var scaled_duration: float = duration * BossData.shared.stun_duration_mult
 	if scaled_duration <= 0.0:
 		return
-	_stun_immunity_timer = STUN_IMMUNITY_COOLDOWN
+	_stun_immunity_timer = BossData.shared.stun_immunity_cooldown
 	super.apply_stun(scaled_duration)
 	_on_boss_stunned()
 
 
 func apply_slow(factor: float, duration: float) -> void:
-	super.apply_slow(maxf(factor, MIN_SLOW_MULTIPLIER), duration)
+	super.apply_slow(maxf(factor, BossData.shared.min_slow_multiplier), duration)
 
 
 func is_engaged() -> bool:
@@ -218,9 +206,7 @@ func sync_shared_enrage(stacks: int, flash_visual: bool = true) -> void:
 	var was_enraged: bool = is_enraged
 	is_enraged = stacks > 0
 	enrage_stacks = stacks
-	enrage_damage_mult = 1.0 + float(enrage_stacks) * ENRAGE_DAMAGE_PER_STACK
-	enrage_cooldown_mult = maxf(ENRAGE_MIN_COOLDOWN_MULT, 1.0 - float(enrage_stacks) * ENRAGE_COOLDOWN_REDUCTION_PER_STACK)
-	enrage_speed_mult = minf(ENRAGE_MAX_SPEED_MULT, 1.0 + float(enrage_stacks) * ENRAGE_SPEED_PER_STACK)
+	_apply_enrage_multipliers()
 	_update_status_visuals()
 	if flash_visual:
 		_animated_sprite.modulate = Color(2.0, 0.65, 0.55, 1.0)
@@ -233,9 +219,10 @@ func sync_shared_enrage(stacks: int, flash_visual: bool = true) -> void:
 func _update_enrage(delta: float) -> void:
 	if not is_enraged or uses_shared_enrage:
 		return
+	var stack_interval: float = BossData.shared.enrage_stack_interval
 	_enrage_stack_timer += delta
-	while _enrage_stack_timer >= ENRAGE_STACK_INTERVAL:
-		_enrage_stack_timer -= ENRAGE_STACK_INTERVAL
+	while _enrage_stack_timer >= stack_interval:
+		_enrage_stack_timer -= stack_interval
 		_add_enrage_stack()
 
 
@@ -248,9 +235,7 @@ func _trigger_enrage() -> void:
 
 func _add_enrage_stack() -> void:
 	enrage_stacks += 1
-	enrage_damage_mult = 1.0 + float(enrage_stacks) * ENRAGE_DAMAGE_PER_STACK
-	enrage_cooldown_mult = maxf(ENRAGE_MIN_COOLDOWN_MULT, 1.0 - float(enrage_stacks) * ENRAGE_COOLDOWN_REDUCTION_PER_STACK)
-	enrage_speed_mult = minf(ENRAGE_MAX_SPEED_MULT, 1.0 + float(enrage_stacks) * ENRAGE_SPEED_PER_STACK)
+	_apply_enrage_multipliers()
 	_update_status_visuals()
 	_animated_sprite.modulate = Color(2.0, 0.65, 0.55, 1.0)
 	var tween: Tween = create_tween()
@@ -263,6 +248,13 @@ func _add_enrage_stack() -> void:
 		var msg: String = "%s grows fiercer! (ENRAGED x%d)" % [bname, enrage_stacks]
 		boss_action_announced.emit(msg, HIGH_ENRAGED_COLOR if enrage_stacks >= 3 else ENRAGED_COLOR)
 	boss_enraged.emit(enrage_stacks)
+
+
+func _apply_enrage_multipliers() -> void:
+	var shared: BossData.BossSharedConfig = BossData.shared
+	enrage_damage_mult = 1.0 + float(enrage_stacks) * shared.enrage_damage_per_stack
+	enrage_cooldown_mult = maxf(shared.enrage_min_cooldown_mult, 1.0 - float(enrage_stacks) * shared.enrage_cooldown_reduction_per_stack)
+	enrage_speed_mult = minf(shared.enrage_max_speed_mult, 1.0 + float(enrage_stacks) * shared.enrage_speed_per_stack)
 
 
 func _update_status_visuals() -> void:

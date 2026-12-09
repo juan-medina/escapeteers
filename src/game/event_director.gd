@@ -381,7 +381,7 @@ func _on_boss_health_changed(current_hp: float, _max_hp: float, boss: Boss) -> v
 	var total_max: float = state[&"max_hp"]
 	_hud.set_boss_bar(true, "", "", total_cur, total_max)
 	var cur_stacks: int = state[&"stacks"]
-	if boss.uses_shared_enrage and cur_stacks == 0 and total_cur > 0.0 and total_cur <= total_max * Boss.ENRAGE_HP_THRESHOLD:
+	if boss.uses_shared_enrage and cur_stacks == 0 and total_cur > 0.0 and total_cur <= total_max * BossData.shared.enrage_hp_threshold:
 		_advance_shared_boss_enrage(room, boss)
 
 
@@ -523,8 +523,8 @@ func update_events(game: Game, delta: float) -> void:
 		if active_stacks > 0:
 			var next_timer: float = room_state[&"enrage_timer"]
 			next_timer += delta
-			while next_timer >= Boss.ENRAGE_STACK_INTERVAL:
-				next_timer -= Boss.ENRAGE_STACK_INTERVAL
+			while next_timer >= BossData.shared.enrage_stack_interval:
+				next_timer -= BossData.shared.enrage_stack_interval
 				_advance_shared_boss_enrage(_active_boss_room, null)
 			if _boss_room_state.has(_active_boss_room):
 				room_state[&"enrage_timer"] = next_timer
@@ -539,7 +539,7 @@ func update_events(game: Game, delta: float) -> void:
 				if (
 					interior.has_point(feet_cell)
 					and game._map.plan.is_floor(feet_cell)
-					and PotionManager.is_hero_touching(game._character, dormant_boss.global_position, Boss.WAKE_TRIGGER_RADIUS)
+					and PotionManager.is_hero_touching(game._character, dormant_boss.global_position, BossData.shared.wake_trigger_radius)
 				):
 					_start_boss_fight(game, game._current_room)
 
@@ -561,7 +561,7 @@ func update_events(game: Game, delta: float) -> void:
 			game._on_projectile_spawn_requested(pentagram)
 		Audio.play_sfx(Audio.Sfx.NECRO_SUMMON)
 		if _active_ambush.current_wave >= 2:
-			_on_event_wave(_active_ambush.current_wave, WaveAmbush.TOTAL_WAVES)
+			_on_event_wave(_active_ambush.current_wave, EncounterData.wave_ambush.total_waves)
 		_active_ambush.begin_pentagrams(spawns)
 	elif ev[&"ready_to_materialize"]:
 		_materialize_ambush_wave(game, _active_ambush)
@@ -837,7 +837,7 @@ func _spawn_rune_enemies(game: Game, encounter: RunePlateEncounter, count: int) 
 		game._spawn_enemy_at(pos, room, _scene_for_enemy_id(roster[i]), depth, false, false)
 		var spawned_enemy: Enemy = game._enemies[game._enemies.size() - 1]
 		spawned_enemy.stay_in_home_room = true
-		if encounter.total_spawned >= RunePlateEncounter.MAX_XP_GRANTS:
+		if encounter.total_spawned >= EncounterData.rune_plates.max_xp_grants:
 			spawned_enemy.xp_value = 0.0
 		encounter.total_spawned += 1
 	if spawn_count > 0:
@@ -848,14 +848,14 @@ func _on_rune_plate_completed(plate: RunePlate, game: Game, room: Rect2i) -> voi
 	if _charging_plate_by_room.get(room, null) == plate:
 		_charging_plate_by_room.erase(room)
 
-	var shock_sq: float = RunePlate.SHOCKWAVE_RADIUS * RunePlate.SHOCKWAVE_RADIUS
+	var shock_sq: float = EncounterData.rune_plates.shockwave_radius * EncounterData.rune_plates.shockwave_radius
 	for enemy: Enemy in game._enemies:
 		if enemy.is_dead or enemy.home_room != room:
 			continue
 		var diff: Vector2 = enemy.global_position - plate.global_position
 		if diff.length_squared() <= shock_sq:
 			var push_dir: Vector2 = diff.normalized() if diff.length_squared() > 0.01 else Vector2.UP
-			enemy.apply_knockback(push_dir * RunePlate.SHOCKWAVE_KNOCKBACK)
+			enemy.apply_knockback(push_dir * EncounterData.rune_plates.shockwave_knockback)
 	trigger_shake(3.0, 0.22)
 
 	var encounter: RunePlateEncounter = game._map.plan.rune_encounters.get(room, null)
@@ -935,7 +935,7 @@ func _check_ambush_wave_clear(game: Game) -> void:
 	var room: Rect2i = _active_ambush.room
 	if _active_ambush.wave_remaining > 0:
 		return
-	if _active_ambush.current_wave >= WaveAmbush.TOTAL_WAVES and game._room_summoned_enemies.get(room, 0) > 0:
+	if _active_ambush.current_wave >= EncounterData.wave_ambush.total_waves and game._room_summoned_enemies.get(room, 0) > 0:
 		return
 	if _active_ambush.advance_or_clear():
 		_active_ambush = null

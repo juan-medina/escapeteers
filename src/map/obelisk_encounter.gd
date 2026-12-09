@@ -6,9 +6,6 @@ class_name ObeliskEncounter
 extends RefCounted
 
 const MIN_ROOM_DIM: int = 20
-const AURA_RADIUS_ROOM_RATIO: float = 0.42
-const MIN_AURA_RADIUS: float = 128.0
-const MAX_AURA_RADIUS: float = 224.0
 const MIN_BAIT_DIST_SQ: int = 25
 const MIN_OBELISK_SPACING_SQ: int = 36
 
@@ -30,7 +27,8 @@ static func build_for_room(plan: WorldPlan, room_rect: Rect2i) -> ObeliskEncount
 	enc.room = room_rect
 	enc.depth = plan.get_room_depth(room_rect)
 	var max_dim_px: float = float(maxi(room_rect.size.x, room_rect.size.y)) * 16.0
-	enc.aura_radius = clampf(max_dim_px * AURA_RADIUS_ROOM_RATIO, MIN_AURA_RADIUS, MAX_AURA_RADIUS)
+	var cfg: EncounterData.CursedObelisksConfig = EncounterData.cursed_obelisks
+	enc.aura_radius = clampf(max_dim_px * cfg.aura_radius_room_ratio, cfg.min_aura_radius, cfg.max_aura_radius)
 	var occupied: Dictionary[Vector2i, bool] = {}
 	enc.bait_cell = _pick_floor_cell_near(plan, room_rect.grow(-3), room_rect.get_center(), Vector2i(-99999, -99999), occupied, [])
 	occupied[enc.bait_cell] = true
@@ -96,28 +94,7 @@ static func _is_valid_prop_floor(plan: WorldPlan, c: Vector2i) -> bool:
 
 
 func build_guard_roster_for_obelisk(obelisk_idx: int) -> Array[StringName]:
-	var is_even: bool = (obelisk_idx % 2) == 0
-	var roster: Array[StringName] = []
-	if depth <= 3:
-		if is_even:
-			roster = [&"skeleton", &"skeleton", &"skeleton_archer"]
-		else:
-			roster = [&"skeleton", &"skeleton_archer", &"lava_slime"]
-	elif depth <= 6:
-		if is_even:
-			roster = [&"armored_orc", &"hellhound", &"skeleton_archer", &"hellbat"]
-		else:
-			roster = [&"skeleton", &"hellhound", &"lava_slime", &"hellbat"]
-	elif depth <= 10:
-		if is_even:
-			roster = [&"armored_orc", &"hellhound", &"ghostfire", &"hellbat", &"skeleton_archer"]
-		else:
-			roster = [&"armored_orc", &"hellbat", &"ghostfire", &"lava_slime", &"hellhound"]
-	elif is_even:
-		roster = [&"armored_orc", &"hellhound", &"ghostfire", &"hellbat", &"skeleton_archer", &"hellhound"]
-	else:
-		roster = [&"armored_orc", &"hellbat", &"ghostfire", &"lava_slime", &"hellhound", &"skeleton_archer"]
-	return roster
+	return EncounterData.cursed_obelisks.get_guard_roster(depth, (obelisk_idx % 2) == 0)
 
 
 func pick_guard_cells_around(plan: WorldPlan, obelisk_cell: Vector2i, count: int, used: Dictionary[Vector2i, bool]) -> Array[Vector2i]:

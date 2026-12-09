@@ -26,12 +26,6 @@ const MIN_SAFE_CORE_SIZE: int = 2
 const MAX_RINGS: int = 12
 const CENTER_SPAWN_HALF_SIZE: int = 2
 const ENTRY_ARM_MARGIN: int = 2
-const INITIAL_ARM_DELAY: float = 0.6
-const RING_TELEGRAPH_1_TIME: float = 1.0
-const RING_TELEGRAPH_2_TIME: float = 0.35
-const NEXT_RING_INTERVAL: float = 3.0
-const RETRACT_STEP_TIME: float = 0.10
-const RETREAT_RESET_DELAY: float = 1.0
 
 var room: Rect2i = Rect2i()
 var safe_rect: Rect2i = Rect2i()
@@ -124,7 +118,7 @@ func arm() -> void:
 	is_triggered = true
 	is_armed = true
 	_next_ring_idx = 0
-	_ring_delay_timer = INITIAL_ARM_DELAY
+	_ring_delay_timer = EncounterData.closing_spikes.initial_arm_delay
 	_retreat_timer = 0.0
 
 
@@ -133,10 +127,11 @@ func disarm() -> void:
 	_next_ring_idx = 0
 	_ring_delay_timer = 0.0
 	_retreat_timer = 0.0
+	var step_time: float = EncounterData.closing_spikes.retract_step_time
 	for ring: SpikeRing in rings:
 		if ring.frame > 0 or ring.state != RingState.IDLE:
 			ring.state = RingState.RETRACTING
-			ring.timer = RETRACT_STEP_TIME
+			ring.timer = step_time
 
 
 func clear() -> void:
@@ -150,7 +145,7 @@ func trigger_ring(ring_idx: int) -> bool:
 	var ring: SpikeRing = rings[ring_idx]
 	if ring.state == RingState.IDLE or ring.state == RingState.RETRACTING:
 		ring.state = RingState.TELEGRAPH_1
-		ring.timer = RING_TELEGRAPH_1_TIME
+		ring.timer = EncounterData.closing_spikes.ring_telegraph_1_time
 		ring.frame = 1
 		return true
 	return false
@@ -166,11 +161,12 @@ func update_player_presence(delta: float, player_cell: Vector2i) -> void:
 		_retreat_timer = 0.0
 	else:
 		_retreat_timer += delta
-		if _retreat_timer >= RETREAT_RESET_DELAY:
+		if _retreat_timer >= EncounterData.closing_spikes.retreat_reset_delay:
 			disarm()
 
 
 func update(delta: float, auto_advance: bool = true) -> Dictionary:
+	var cfg: EncounterData.ClosingSpikesConfig = EncounterData.closing_spikes
 	var changed_rings: Array[int] = []
 	var telegraph_started: bool = false
 	var snapped_active: bool = false
@@ -182,7 +178,7 @@ func update(delta: float, auto_advance: bool = true) -> Dictionary:
 				changed_rings.append(_next_ring_idx)
 				telegraph_started = true
 			_next_ring_idx += 1
-			_ring_delay_timer = RING_TELEGRAPH_1_TIME + RING_TELEGRAPH_2_TIME + NEXT_RING_INTERVAL
+			_ring_delay_timer = cfg.ring_telegraph_1_time + cfg.ring_telegraph_2_time + cfg.next_ring_interval
 
 	for i: int in range(rings.size()):
 		var ring: SpikeRing = rings[i]
@@ -192,7 +188,7 @@ func update(delta: float, auto_advance: bool = true) -> Dictionary:
 				ring.timer -= delta
 				if ring.timer <= 0.0:
 					ring.state = RingState.TELEGRAPH_2
-					ring.timer = RING_TELEGRAPH_2_TIME
+					ring.timer = cfg.ring_telegraph_2_time
 					ring.frame = 2
 			RingState.TELEGRAPH_2:
 				ring.timer -= delta
@@ -209,7 +205,7 @@ func update(delta: float, auto_advance: bool = true) -> Dictionary:
 						ring.state = RingState.IDLE
 						ring.timer = 0.0
 					else:
-						ring.timer = RETRACT_STEP_TIME
+						ring.timer = cfg.retract_step_time
 		if ring.frame != prev_frame and not changed_rings.has(i):
 			changed_rings.append(i)
 

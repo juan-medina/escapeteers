@@ -205,7 +205,7 @@ static func _decide_esparraghorn_dodge(map: Map, room: Rect2i, game: Game, leade
 	if esp._attack_state == Esparraghorn.AttackState.CHARGE_WINDUP or esp._attack_state == Esparraghorn.AttackState.CHARGE_DASH:
 		return _pick_esparraghorn_lane_sidestep(map, room, game, leader, esp)
 	if esp._attack_state == Esparraghorn.AttackState.CLEAVE and not esp._cleave_impacted:
-		return _pick_circle_dodge(map, room, game, leader, esp._cleave_telegraph.global_position, Esparraghorn.CLEAVE_IMPACT_RADIUS)
+		return _pick_circle_dodge(map, room, game, leader, esp._cleave_telegraph.global_position, esp._cleave_telegraph.radius)
 	return Vector2.ZERO
 
 
@@ -213,7 +213,7 @@ static func _decide_mardelock_dodge(map: Map, room: Rect2i, game: Game, leader: 
 	if mard._attack_state == Mardelock.AttackState.SWEEP and not mard._sweep_impacted:
 		return _pick_mardelock_arc_dodge(map, room, game, leader, mard)
 	if mard._attack_state == Mardelock.AttackState.SLAM and not mard._slam_impacted:
-		return _pick_circle_dodge(map, room, game, leader, mard._slam_telegraph.global_position, Mardelock.SLAM_IMPACT_RADIUS)
+		return _pick_circle_dodge(map, room, game, leader, mard._slam_telegraph.global_position, mard._slam_telegraph.radius)
 	return Vector2.ZERO
 
 
@@ -367,7 +367,7 @@ static func _pick_esparraghorn_lane_sidestep(map: Map, room: Rect2i, game: Game,
 	var dir: Vector2 = esp._charge_dir.normalized() if esp._charge_dir.length_squared() > 0.01 else Vector2.RIGHT
 	var seg_end: Vector2 = seg_start + dir * rem_dist
 	var perp: Vector2 = Vector2(-dir.y, dir.x)
-	var half_w: float = Esparraghorn.CHARGE_LANE_WIDTH * 0.5
+	var half_w: float = esp._charge_lane_width * 0.5
 
 	var threatened: bool = _dist_to_segment(leader.global_position, seg_start, seg_end) <= half_w + 58.0
 	if not threatened:
@@ -460,7 +460,7 @@ static func _collect_boss_dangers(game: Game, boss: Boss) -> Array[Dictionary]:
 	if boss is Elozeny:
 		var elo: Elozeny = boss as Elozeny
 		if elo._attack_state == Elozeny.AttackState.STOMP and not elo._stomp_impacted:
-			dangers.append({&"pos": elo._stomp_telegraph.global_position, &"radius": Elozeny.STOMP_IMPACT_RADIUS})
+			dangers.append({&"pos": elo._stomp_telegraph.global_position, &"radius": elo._stomp_telegraph.radius})
 	if boss is Adirban:
 		var boss_room: Rect2i = boss.home_room
 		for enemy: Enemy in game._enemies:

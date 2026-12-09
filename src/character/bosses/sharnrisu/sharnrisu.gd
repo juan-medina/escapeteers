@@ -13,31 +13,14 @@ enum AttackState {
 	FIST,
 }
 
-const SLAM_TRIGGER_RADIUS: float = 115.0
-const SLAM_IMPACT_RADIUS: float = 82.0
-const ENRAGED_SLAM_IMPACT_RADIUS: float = 88.0
-const SLAM_WINDUP_TIME: float = 1.25
-const ENRAGED_SLAM_WINDUP_TIME: float = 1.05
 const SLAM_BRACE_FRAME: int = 4
 const SLAM_RELEASE_FRAME: int = 5
-const SLAM_KNOCKBACK: float = 240.0
 const SLAM_MAX_DURATION: float = 1.85
 
-const RING_INNER_RADIUS: float = 74.0
-const RING_OUTER_RADIUS: float = 196.0
-const ENRAGED_RING_OUTER_RADIUS: float = 212.0
-const RING_WINDUP_TIME: float = 1.35
-const ENRAGED_RING_WINDUP_TIME: float = 1.15
 const RING_BRACE_FRAME: int = 4
 const RING_RELEASE_FRAME: int = 5
-const RING_PULL_KNOCKBACK: float = 135.0
 const RING_MAX_DURATION: float = 1.95
 
-const COMBO_PAUSE_TIME: float = 0.42
-
-const FIST_TRIGGER_RADIUS: float = 56.0
-const FIST_HIT_RADIUS: float = 62.0
-const FIST_KNOCKBACK: float = 150.0
 const FIST_HIT_FRAME: int = 6
 const FIST_FALLBACK_HIT_TIME: float = 0.58
 const FIST_MAX_DURATION: float = 1.15
@@ -59,6 +42,30 @@ var _next_is_ring: bool = false
 var _crusher_timer: float = 1.5
 var _fist_timer: float = 1.2
 
+var _slam_trigger_radius: float = 115.0
+var _slam_impact_radius: float = 82.0
+var _enraged_slam_impact_radius: float = 88.0
+var _slam_windup_time: float = 1.25
+var _enraged_slam_windup_time: float = 1.05
+var _slam_knockback: float = 240.0
+
+var _ring_inner_radius: float = 74.0
+var _ring_outer_radius: float = 196.0
+var _enraged_ring_outer_radius: float = 212.0
+var _ring_windup_time: float = 1.35
+var _enraged_ring_windup_time: float = 1.15
+var _ring_pull_knockback: float = 135.0
+
+var _combo_pause_time: float = 0.42
+var _combo_enraged_extra_pulses: int = 1
+var _combo_initial_delay: float = 1.5
+var _combo_enraged_timer_cap: float = 0.7
+
+var _fist_trigger_radius: float = 56.0
+var _fist_hit_radius: float = 62.0
+var _fist_knockback: float = 150.0
+var _fist_initial_delay: float = 1.2
+
 var _slam_damage: float = 17.0
 var _slam_cooldown: float = 5.0
 var _ring_damage: float = 16.0
@@ -76,8 +83,43 @@ func _ready() -> void:
 	boss_hurtbox_radius = 22.0
 	boss_hurtbox_offset = Vector2(0.0, 2.0)
 	super._ready()
+	_apply_tuning()
 	_refresh_skill_stats()
 	_animated_sprite.frame_changed.connect(_on_sprite_frame_changed)
+
+
+func _apply_tuning() -> void:
+	if boss_data == null:
+		return
+	var sl: Dictionary = CharacterData.req_dict(boss_data.tuning, &"slam")
+	_slam_trigger_radius = CharacterData.req_float(sl, &"trigger_radius")
+	_slam_impact_radius = CharacterData.req_float(sl, &"impact_radius")
+	_enraged_slam_impact_radius = CharacterData.req_float(sl, &"enraged_impact_radius")
+	_slam_windup_time = CharacterData.req_float(sl, &"windup_time")
+	_enraged_slam_windup_time = CharacterData.req_float(sl, &"enraged_windup_time")
+	_slam_knockback = CharacterData.req_float(sl, &"knockback")
+
+	var rg: Dictionary = CharacterData.req_dict(boss_data.tuning, &"ring")
+	_ring_inner_radius = CharacterData.req_float(rg, &"inner_radius")
+	_ring_outer_radius = CharacterData.req_float(rg, &"outer_radius")
+	_enraged_ring_outer_radius = CharacterData.req_float(rg, &"enraged_outer_radius")
+	_ring_windup_time = CharacterData.req_float(rg, &"windup_time")
+	_enraged_ring_windup_time = CharacterData.req_float(rg, &"enraged_windup_time")
+	_ring_pull_knockback = CharacterData.req_float(rg, &"pull_knockback")
+
+	var cb: Dictionary = CharacterData.req_dict(boss_data.tuning, &"combo")
+	_combo_pause_time = CharacterData.req_float(cb, &"pause_time")
+	_combo_enraged_extra_pulses = CharacterData.req_int(cb, &"enraged_extra_pulses")
+	_combo_initial_delay = CharacterData.req_float(cb, &"initial_delay")
+	_combo_enraged_timer_cap = CharacterData.req_float(cb, &"enraged_timer_cap")
+
+	var ft: Dictionary = CharacterData.req_dict(boss_data.tuning, &"fist")
+	_fist_trigger_radius = CharacterData.req_float(ft, &"trigger_radius")
+	_fist_hit_radius = CharacterData.req_float(ft, &"hit_radius")
+	_fist_knockback = CharacterData.req_float(ft, &"knockback")
+	_fist_initial_delay = CharacterData.req_float(ft, &"initial_delay")
+	_crusher_timer = _combo_initial_delay
+	_fist_timer = _fist_initial_delay
 
 
 func set_level(new_level: int, _is_patrol: bool = false) -> void:
@@ -103,14 +145,14 @@ func _refresh_skill_stats() -> void:
 
 func _on_boss_awakened() -> void:
 	_boss_seal.custom_ring_color = Color(1.0, 0.42, 0.14, 0.42)
-	_crusher_timer = 1.5
-	_fist_timer = 1.2
+	_crusher_timer = _combo_initial_delay
+	_fist_timer = _fist_initial_delay
 	_next_is_ring = false
 	_combo_remaining = 0
 
 
 func _on_boss_enraged() -> void:
-	_crusher_timer = minf(_crusher_timer, 0.7)
+	_crusher_timer = minf(_crusher_timer, _combo_enraged_timer_cap)
 
 
 func _is_uninterruptible() -> bool:
@@ -141,8 +183,8 @@ func _process_boss_ai(delta: float) -> void:
 		return
 
 	if _crusher_timer <= 0.0 and _has_living_hero():
-		var use_ring: bool = _next_is_ring or not _has_hero_within(SLAM_TRIGGER_RADIUS)
-		_combo_remaining = 1 if is_enraged else 0
+		var use_ring: bool = _next_is_ring or not _has_hero_within(_slam_trigger_radius)
+		_combo_remaining = _combo_enraged_extra_pulses if is_enraged else 0
 		_next_is_ring = not use_ring
 		if use_ring:
 			_start_ring(cd_scale)
@@ -151,7 +193,7 @@ func _process_boss_ai(delta: float) -> void:
 		return
 
 	if _fist_timer <= 0.0:
-		var close_hero: Hero = _find_closest_hero_within(FIST_TRIGGER_RADIUS)
+		var close_hero: Hero = _find_closest_hero_within(_fist_trigger_radius)
 		if close_hero != null:
 			_start_fist(close_hero, cd_scale)
 			return
@@ -250,7 +292,7 @@ func _complete_crusher_pulse() -> void:
 		_slam_impacted = false
 		_ring_impacted = false
 		_attack_elapsed = 0.0
-		_combo_pause_remaining = COMBO_PAUSE_TIME
+		_combo_pause_remaining = _combo_pause_time
 		play(ANIM_IDLE)
 		return
 	_finish_attack_state()
@@ -263,11 +305,11 @@ func _start_slam(cd_scale: float) -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_slam_impacted = false
-	var windup: float = ENRAGED_SLAM_WINDUP_TIME if is_enraged else SLAM_WINDUP_TIME
+	var windup: float = _enraged_slam_windup_time if is_enraged else _slam_windup_time
 	_slam_windup_remaining = windup
 	_crusher_timer = _slam_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
-	_slam_telegraph.radius = ENRAGED_SLAM_IMPACT_RADIUS if is_enraged else SLAM_IMPACT_RADIUS
+	_slam_telegraph.radius = _enraged_slam_impact_radius if is_enraged else _slam_impact_radius
 	_slam_telegraph.start(windup, minf(0.28, windup * 0.28))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
 	boss_action_announced.emit(&"Sharnrisu charges a molten core slam!", IGNITE_COLOR if is_enraged else ANNOUNCE_COLOR)
@@ -292,7 +334,7 @@ func _execute_slam_impact() -> void:
 			var push_dir: Vector2 = (hero.global_position - center).normalized()
 			if push_dir.length_squared() < 0.01:
 				push_dir = Vector2.LEFT if flip_h else Vector2.RIGHT
-			hero.apply_knockback(push_dir * SLAM_KNOCKBACK)
+			hero.apply_knockback(push_dir * _slam_knockback)
 			attacked.emit(hero, dmg)
 
 
@@ -303,12 +345,12 @@ func _start_ring(cd_scale: float) -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_ring_impacted = false
-	var windup: float = ENRAGED_RING_WINDUP_TIME if is_enraged else RING_WINDUP_TIME
+	var windup: float = _enraged_ring_windup_time if is_enraged else _ring_windup_time
 	_ring_windup_remaining = windup
 	_crusher_timer = _ring_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
-	var outer_rad: float = ENRAGED_RING_OUTER_RADIUS if is_enraged else RING_OUTER_RADIUS
-	_ring_telegraph.configure(RING_INNER_RADIUS, outer_rad)
+	var outer_rad: float = _enraged_ring_outer_radius if is_enraged else _ring_outer_radius
+	_ring_telegraph.configure(_ring_inner_radius, outer_rad)
 	_ring_telegraph.start(windup, minf(0.28, windup * 0.28))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
 	boss_action_announced.emit(&"Sharnrisu ignites an outer pyre ring!", IGNITE_COLOR if is_enraged else ANNOUNCE_COLOR)
@@ -333,7 +375,7 @@ func _execute_ring_impact() -> void:
 		var pull_dir: Vector2 = (center - hero_pos).normalized()
 		if pull_dir.length_squared() < 0.01:
 			pull_dir = Vector2.UP
-		hero.apply_knockback(pull_dir * RING_PULL_KNOCKBACK)
+		hero.apply_knockback(pull_dir * _ring_pull_knockback)
 		attacked.emit(hero, dmg)
 
 
@@ -355,14 +397,14 @@ func _execute_fist_hit() -> void:
 		if not CombatAction.is_valid_target(hero):
 			continue
 		var diff: Vector2 = hero.get_hurtbox_position() - get_hurtbox_position()
-		var hit_range: float = FIST_HIT_RADIUS + hero.get_hurtbox_radius()
+		var hit_range: float = _fist_hit_radius + hero.get_hurtbox_radius()
 		if diff.length_squared() > hit_range * hit_range:
 			continue
 		if diff.length_squared() > 1.0 and diff.normalized().dot(face_dir) < -0.25:
 			continue
 		hero.take_damage(dmg)
 		var push_dir: Vector2 = diff.normalized() if diff.length_squared() > 1.0 else face_dir
-		hero.apply_knockback(push_dir * FIST_KNOCKBACK)
+		hero.apply_knockback(push_dir * _fist_knockback)
 		attacked.emit(hero, dmg)
 
 

@@ -13,40 +13,16 @@ enum AttackState {
 	THRUST,
 }
 
-const SWEEP_TRIGGER_RADIUS: float = 92.0
-const SWEEP_RADIUS: float = 86.0
-const ENRAGED_SWEEP_RADIUS: float = 94.0
-const SWEEP_ARC_ANGLE: float = 2.53
-const ENRAGED_SWEEP_ARC_ANGLE: float = 3.05
-const SWEEP_WINDUP_TIME: float = 1.15
-const ENRAGED_SWEEP_WINDUP_TIME: float = 0.95
 const SWEEP_BRACE_FRAME: int = 4
 const SWEEP_RELEASE_FRAME: int = 5
-const SWEEP_KNOCKBACK: float = 210.0
 const SWEEP_MAX_DURATION: float = 1.75
 
-const SLAM_TRIGGER_RADIUS: float = 76.0
-const SLAM_IMPACT_RADIUS: float = 62.0
-const SLAM_FORWARD_OFFSET: float = 28.0
-const SLAM_WINDUP_TIME: float = 1.20
-const ENRAGED_SLAM_WINDUP_TIME: float = 1.00
 const SLAM_BRACE_FRAME: int = 5
 const SLAM_RELEASE_FRAME: int = 6
-const SLAM_KNOCKBACK: float = 240.0
 const SLAM_MAX_DURATION: float = 1.85
 
-const SUMMON_WINDUP_TIME: float = 0.85
-const SUMMON_WAVE_COUNT: int = 3
-const ENRAGED_SUMMON_WAVE_COUNT: int = 4
-const SUMMON_MIN_LEADER_DIST: float = 56.0
-const SUMMON_MIN_SPACING: float = 34.0
 const SUMMON_MAX_DURATION: float = 1.25
 
-const THRUST_TRIGGER_RADIUS: float = 58.0
-const THRUST_HIT_RADIUS: float = 66.0
-const THRUST_COOLDOWN: float = 2.4
-const THRUST_DAMAGE_MULT: float = 0.65
-const THRUST_KNOCKBACK: float = 150.0
 const THRUST_HIT_FRAME: int = 4
 const THRUST_FALLBACK_HIT_TIME: float = 0.46
 const THRUST_MAX_DURATION: float = 1.05
@@ -70,6 +46,40 @@ var _sweep_timer: float = 1.8
 var _slam_timer: float = 3.2
 var _thrust_timer: float = 1.2
 
+var _sweep_trigger_radius: float = 92.0
+var _sweep_radius: float = 86.0
+var _enraged_sweep_radius: float = 94.0
+var _sweep_arc_angle: float = 2.53
+var _enraged_sweep_arc_angle: float = 3.05
+var _sweep_windup_time: float = 1.15
+var _enraged_sweep_windup_time: float = 0.95
+var _sweep_knockback: float = 210.0
+var _sweep_initial_delay: float = 1.8
+
+var _slam_trigger_radius: float = 76.0
+var _slam_impact_radius: float = 62.0
+var _slam_forward_offset: float = 28.0
+var _slam_windup_time: float = 1.20
+var _enraged_slam_windup_time: float = 1.00
+var _slam_knockback: float = 240.0
+var _slam_initial_delay: float = 3.2
+
+var _summon_windup_time: float = 0.85
+var _summon_wave_count: int = 3
+var _enraged_summon_wave_count: int = 4
+var _summon_wave_bonus_per_wing: int = 1
+var _summon_min_leader_dist: float = 56.0
+var _summon_min_spacing: float = 34.0
+var _summon_initial_delay: float = 1.4
+var _summon_enraged_timer_cap: float = 0.8
+
+var _thrust_trigger_radius: float = 58.0
+var _thrust_hit_radius: float = 66.0
+var _thrust_cooldown: float = 2.4
+var _thrust_damage_mult: float = 0.65
+var _thrust_knockback: float = 150.0
+var _thrust_initial_delay: float = 1.2
+
 var _sweep_damage: float = 15.0
 var _sweep_cooldown: float = 4.6
 var _slam_damage: float = 18.0
@@ -86,8 +96,55 @@ func _ready() -> void:
 	boss_hurtbox_radius = 22.0
 	boss_hurtbox_offset = Vector2(0.0, 2.0)
 	super._ready()
+	_apply_tuning()
 	_refresh_skill_stats()
 	_animated_sprite.frame_changed.connect(_on_sprite_frame_changed)
+
+
+func _apply_tuning() -> void:
+	if boss_data == null:
+		return
+	var sw: Dictionary = CharacterData.req_dict(boss_data.tuning, &"sweep")
+	_sweep_trigger_radius = CharacterData.req_float(sw, &"trigger_radius")
+	_sweep_radius = CharacterData.req_float(sw, &"radius")
+	_enraged_sweep_radius = CharacterData.req_float(sw, &"enraged_radius")
+	_sweep_arc_angle = CharacterData.req_float(sw, &"arc_angle")
+	_enraged_sweep_arc_angle = CharacterData.req_float(sw, &"enraged_arc_angle")
+	_sweep_windup_time = CharacterData.req_float(sw, &"windup_time")
+	_enraged_sweep_windup_time = CharacterData.req_float(sw, &"enraged_windup_time")
+	_sweep_knockback = CharacterData.req_float(sw, &"knockback")
+	_sweep_initial_delay = CharacterData.req_float(sw, &"initial_delay")
+
+	var sl: Dictionary = CharacterData.req_dict(boss_data.tuning, &"slam")
+	_slam_trigger_radius = CharacterData.req_float(sl, &"trigger_radius")
+	_slam_impact_radius = CharacterData.req_float(sl, &"impact_radius")
+	_slam_forward_offset = CharacterData.req_float(sl, &"forward_offset")
+	_slam_windup_time = CharacterData.req_float(sl, &"windup_time")
+	_enraged_slam_windup_time = CharacterData.req_float(sl, &"enraged_windup_time")
+	_slam_knockback = CharacterData.req_float(sl, &"knockback")
+	_slam_initial_delay = CharacterData.req_float(sl, &"initial_delay")
+
+	var su: Dictionary = CharacterData.req_dict(boss_data.tuning, &"summon")
+	_summon_windup_time = CharacterData.req_float(su, &"windup_time")
+	_summon_wave_count = CharacterData.req_int(su, &"wave_count")
+	_enraged_summon_wave_count = CharacterData.req_int(su, &"enraged_wave_count")
+	_summon_wave_bonus_per_wing = CharacterData.req_int(su, &"wave_bonus_per_wing")
+	_summon_min_leader_dist = CharacterData.req_float(su, &"min_leader_dist")
+	_summon_min_spacing = CharacterData.req_float(su, &"min_spacing")
+	_summon_initial_delay = CharacterData.req_float(su, &"initial_delay")
+	_summon_enraged_timer_cap = CharacterData.req_float(su, &"enraged_timer_cap")
+
+	var th: Dictionary = CharacterData.req_dict(boss_data.tuning, &"thrust")
+	_thrust_trigger_radius = CharacterData.req_float(th, &"trigger_radius")
+	_thrust_hit_radius = CharacterData.req_float(th, &"hit_radius")
+	_thrust_cooldown = CharacterData.req_float(th, &"cooldown")
+	_thrust_damage_mult = CharacterData.req_float(th, &"damage_mult")
+	_thrust_knockback = CharacterData.req_float(th, &"knockback")
+	_thrust_initial_delay = CharacterData.req_float(th, &"initial_delay")
+	_summon_timer = _summon_initial_delay
+	_sweep_timer = _sweep_initial_delay
+	_slam_timer = _slam_initial_delay
+	_thrust_timer = _thrust_initial_delay
 
 
 func set_level(new_level: int, _is_patrol: bool = false) -> void:
@@ -112,14 +169,14 @@ func _refresh_skill_stats() -> void:
 
 func _on_boss_awakened() -> void:
 	_boss_seal.custom_ring_color = Color(0.32, 0.85, 0.48, 0.42)
-	_summon_timer = 1.4
-	_sweep_timer = 1.8
-	_slam_timer = 3.2
-	_thrust_timer = 1.2
+	_summon_timer = _summon_initial_delay
+	_sweep_timer = _sweep_initial_delay
+	_slam_timer = _slam_initial_delay
+	_thrust_timer = _thrust_initial_delay
 
 
 func _on_boss_enraged() -> void:
-	_summon_timer = minf(_summon_timer, 0.8)
+	_summon_timer = minf(_summon_timer, _summon_enraged_timer_cap)
 
 
 func _is_uninterruptible() -> bool:
@@ -156,16 +213,16 @@ func _process_boss_ai(delta: float) -> void:
 		_start_summon()
 		return
 
-	if _slam_timer <= 0.0 and _has_hero_within(SLAM_TRIGGER_RADIUS):
+	if _slam_timer <= 0.0 and _has_hero_within(_slam_trigger_radius):
 		_start_slam(cd_scale)
 		return
 
-	if _sweep_timer <= 0.0 and _has_hero_within(SWEEP_TRIGGER_RADIUS):
+	if _sweep_timer <= 0.0 and _has_hero_within(_sweep_trigger_radius):
 		_start_sweep(cd_scale)
 		return
 
 	if _thrust_timer <= 0.0:
-		var close_hero: Hero = _find_closest_hero_within(THRUST_TRIGGER_RADIUS)
+		var close_hero: Hero = _find_closest_hero_within(_thrust_trigger_radius)
 		if close_hero != null:
 			_start_thrust(close_hero, cd_scale)
 			return
@@ -251,7 +308,7 @@ func _process_thrust() -> void:
 
 
 func _start_sweep(cd_scale: float) -> void:
-	var aim_hero: Hero = _find_closest_hero_within(SWEEP_TRIGGER_RADIUS)
+	var aim_hero: Hero = _find_closest_hero_within(_sweep_trigger_radius)
 	if aim_hero == null:
 		aim_hero = target
 	var diff: Vector2 = (aim_hero.global_position - global_position) if CombatAction.is_valid_target(aim_hero) else Vector2.ZERO
@@ -263,13 +320,13 @@ func _start_sweep(cd_scale: float) -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_sweep_impacted = false
-	var windup: float = ENRAGED_SWEEP_WINDUP_TIME if is_enraged else SWEEP_WINDUP_TIME
+	var windup: float = _enraged_sweep_windup_time if is_enraged else _sweep_windup_time
 	_sweep_windup_remaining = windup
 	_sweep_timer = _sweep_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
 
-	var arc_radius: float = ENRAGED_SWEEP_RADIUS if is_enraged else SWEEP_RADIUS
-	var arc_angle: float = ENRAGED_SWEEP_ARC_ANGLE if is_enraged else SWEEP_ARC_ANGLE
+	var arc_radius: float = _enraged_sweep_radius if is_enraged else _sweep_radius
+	var arc_angle: float = _enraged_sweep_arc_angle if is_enraged else _sweep_arc_angle
 	_sweep_telegraph.configure(_sweep_dir, arc_radius, arc_angle)
 	_sweep_telegraph.start(windup, minf(0.26, windup * 0.28))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
@@ -295,25 +352,25 @@ func _execute_sweep_impact() -> void:
 		var push_dir: Vector2 = (hero_pos - origin).normalized()
 		if push_dir.length_squared() < 0.01:
 			push_dir = _sweep_dir
-		hero.apply_knockback(push_dir * SWEEP_KNOCKBACK)
+		hero.apply_knockback(push_dir * _sweep_knockback)
 		attacked.emit(hero, dmg)
 
 
 func _start_slam(cd_scale: float) -> void:
-	var closest: Hero = _find_closest_hero_within(SLAM_TRIGGER_RADIUS)
+	var closest: Hero = _find_closest_hero_within(_slam_trigger_radius)
 	if closest != null:
 		CombatAction.face_target(self, closest, 2.0)
 	_attack_state = AttackState.SLAM
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_slam_impacted = false
-	var windup: float = ENRAGED_SLAM_WINDUP_TIME if is_enraged else SLAM_WINDUP_TIME
+	var windup: float = _enraged_slam_windup_time if is_enraged else _slam_windup_time
 	_slam_windup_remaining = windup
 	_slam_timer = _slam_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
-	var forward_x: float = -SLAM_FORWARD_OFFSET if flip_h else SLAM_FORWARD_OFFSET
+	var forward_x: float = -_slam_forward_offset if flip_h else _slam_forward_offset
 	_slam_telegraph.position = Vector2(forward_x, 6.0)
-	_slam_telegraph.radius = SLAM_IMPACT_RADIUS
+	_slam_telegraph.radius = _slam_impact_radius
 	_slam_telegraph.start(windup, minf(0.26, windup * 0.28))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
 	boss_action_announced.emit(&"Mardelock raises his greatsword!", ANNOUNCE_COLOR)
@@ -331,13 +388,13 @@ func _execute_slam_impact() -> void:
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
-		var hit_range: float = SLAM_IMPACT_RADIUS + hero.get_hurtbox_radius()
+		var hit_range: float = _slam_impact_radius + hero.get_hurtbox_radius()
 		if center.distance_squared_to(hero.get_hurtbox_position()) <= hit_range * hit_range:
 			hero.take_damage(dmg)
 			var push_dir: Vector2 = (hero.global_position - center).normalized()
 			if push_dir.length_squared() < 0.01:
 				push_dir = Vector2.LEFT if flip_h else Vector2.RIGHT
-			hero.apply_knockback(push_dir * SLAM_KNOCKBACK)
+			hero.apply_knockback(push_dir * _slam_knockback)
 			attacked.emit(hero, dmg)
 
 
@@ -346,7 +403,7 @@ func _start_summon() -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_summon_triggered = false
-	_summon_windup_remaining = SUMMON_WINDUP_TIME
+	_summon_windup_remaining = _summon_windup_time
 	_summon_timer = _summon_cooldown
 	combat_state = CombatState.ATTACKING
 	if CombatAction.is_valid_target(target):
@@ -388,11 +445,28 @@ func _execute_summon_wave() -> void:
 
 	var enc: BossEncounter = map.plan.boss_encounters.get(home_room, null)
 	var wing: int = enc.wing_index if enc != null else 1
-	var base_wave: int = ENRAGED_SUMMON_WAVE_COUNT if is_enraged else SUMMON_WAVE_COUNT
-	var wave_count: int = base_wave + maxi(0, wing - 1)
-	var chosen: Array[Vector2] = _pick_edge_spawn_points(edge_positions, wave_count, leader_pos, has_leader, true)
+	var base_wave: int = _enraged_summon_wave_count if is_enraged else _summon_wave_count
+	var wave_count: int = base_wave + maxi(0, wing - 1) * _summon_wave_bonus_per_wing
+	var chosen: Array[Vector2] = _pick_edge_spawn_points(
+		edge_positions,
+		wave_count,
+		leader_pos,
+		has_leader,
+		true,
+		_summon_min_leader_dist,
+		_summon_min_spacing,
+	)
 	if chosen.size() < wave_count:
-		var extra: Array[Vector2] = _pick_edge_spawn_points(edge_positions, wave_count - chosen.size(), leader_pos, false, false, chosen)
+		var extra: Array[Vector2] = _pick_edge_spawn_points(
+			edge_positions,
+			wave_count - chosen.size(),
+			leader_pos,
+			false,
+			false,
+			_summon_min_leader_dist,
+			_summon_min_spacing,
+			chosen,
+		)
 		chosen.append_array(extra)
 
 	for pos: Vector2 in chosen:
@@ -409,11 +483,13 @@ static func _pick_edge_spawn_points(
 	leader_pos: Vector2,
 	avoid_leader: bool,
 	enforce_spacing: bool,
+	min_leader_dist: float,
+	min_spacing: float,
 	existing: Array[Vector2] = [],
 ) -> Array[Vector2]:
 	var picked: Array[Vector2] = []
-	var min_leader_sq: float = SUMMON_MIN_LEADER_DIST * SUMMON_MIN_LEADER_DIST
-	var min_spacing_sq: float = SUMMON_MIN_SPACING * SUMMON_MIN_SPACING
+	var min_leader_sq: float = min_leader_dist * min_leader_dist
+	var min_spacing_sq: float = min_spacing * min_spacing
 	for pos: Vector2 in candidates:
 		if picked.size() >= needed:
 			break
@@ -437,7 +513,7 @@ func _start_thrust(close_hero: Hero, cd_scale: float) -> void:
 	_attack_state = AttackState.THRUST
 	_action_triggered = false
 	_attack_elapsed = 0.0
-	_thrust_timer = THRUST_COOLDOWN * cd_scale
+	_thrust_timer = _thrust_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
 	CombatAction.face_target(self, close_hero, 2.0)
 	play(ANIM_ATTACK_MELEE3)
@@ -446,19 +522,19 @@ func _start_thrust(close_hero: Hero, cd_scale: float) -> void:
 func _execute_thrust_hit() -> void:
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
 	var face_dir: Vector2 = Vector2.LEFT if flip_h else Vector2.RIGHT
-	var dmg: float = get_enraged_damage(_sweep_damage * THRUST_DAMAGE_MULT)
+	var dmg: float = get_enraged_damage(_sweep_damage * _thrust_damage_mult)
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
 		var diff: Vector2 = hero.get_hurtbox_position() - get_hurtbox_position()
-		var hit_range: float = THRUST_HIT_RADIUS + hero.get_hurtbox_radius()
+		var hit_range: float = _thrust_hit_radius + hero.get_hurtbox_radius()
 		if diff.length_squared() > hit_range * hit_range:
 			continue
 		if diff.length_squared() > 1.0 and diff.normalized().dot(face_dir) < -0.25:
 			continue
 		hero.take_damage(dmg)
 		var push_dir: Vector2 = diff.normalized() if diff.length_squared() > 1.0 else face_dir
-		hero.apply_knockback(push_dir * THRUST_KNOCKBACK)
+		hero.apply_knockback(push_dir * _thrust_knockback)
 		attacked.emit(hero, dmg)
 
 

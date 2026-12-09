@@ -11,9 +11,6 @@ enum ObeliskState {
 	DESTROYED,
 }
 
-const AURA_RADIUS: float = 144.0
-const BASE_HEALTH: float = 260.0
-const HEALTH_GROWTH: float = 0.18
 const DORMANT_MODULATE: Color = Color(0.42, 0.42, 0.52, 1.0)
 const HEALTH_BAR_COLOR: Color = Color(0.75, 0.35, 1.0, 1.0)
 const ACTIVE_RING_COLOR: Color = Color(0.75, 0.35, 1.0, 0.78)
@@ -21,7 +18,7 @@ const DORMANT_RING_COLOR: Color = Color(0.35, 0.30, 0.45, 0.45)
 const DESTROYED_RING_COLOR: Color = Color(0.30, 0.30, 0.35, 0.30)
 
 var obelisk_state: ObeliskState = ObeliskState.DORMANT
-var aura_radius: float = AURA_RADIUS
+var aura_radius: float = 0.0
 
 @onready var _aura: ObeliskAura = $ObeliskAura
 @onready var _ground_indicator: GroundIndicator = $GroundIndicator
@@ -46,19 +43,21 @@ func _ready() -> void:
 	_animated_sprite.modulate = DORMANT_MODULATE
 	_animated_sprite.play(&"dormant")
 	_ground_indicator.custom_ring_color = DORMANT_RING_COLOR
-	_aura.radius = AURA_RADIUS
+	aura_radius = EncounterData.cursed_obelisks.default_aura_radius
+	_aura.radius = aura_radius
 	_aura.set_active(false)
 	_particles.emitting = false
 	_light.enabled = false
 
 
-func activate(obelisk_level: int, custom_aura_radius: float = AURA_RADIUS) -> void:
+func activate(obelisk_level: int, custom_aura_radius: float = -1.0) -> void:
 	if obelisk_state != ObeliskState.DORMANT:
 		return
+	var cfg: EncounterData.CursedObelisksConfig = EncounterData.cursed_obelisks
 	obelisk_state = ObeliskState.ACTIVE
-	aura_radius = custom_aura_radius
+	aura_radius = custom_aura_radius if custom_aura_radius >= 0.0 else cfg.default_aura_radius
 	level = obelisk_level
-	max_health = roundf(BASE_HEALTH * pow(1.0 + HEALTH_GROWTH, float(maxi(0, obelisk_level - 1))))
+	max_health = roundf(cfg.base_health * pow(1.0 + cfg.health_growth, float(maxi(0, obelisk_level - 1))))
 	health = max_health
 	is_dead = false
 	_health_bar.set_level(obelisk_level)

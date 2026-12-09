@@ -15,12 +15,6 @@ enum PlateState {
 	COMPLETED,
 }
 
-const PLATE_RADIUS: float = 44.0
-const CHARGE_DURATION: float = 5.5
-const DECAY_RATE: float = 1.0 / 16.5
-const SHOCKWAVE_RADIUS: float = 110.0
-const SHOCKWAVE_KNOCKBACK: float = 280.0
-
 const DORMANT_MODULATE: Color = Color(0.42, 0.40, 0.52, 0.72)
 const READY_MODULATE: Color = Color(0.45, 0.88, 1.0, 0.95)
 const CHARGING_MODULATE: Color = Color(1.0, 0.92, 0.45, 1.0)
@@ -31,8 +25,8 @@ const COMPLETED_LIGHT_COLOR: Color = Color(0.42, 1.0, 0.65, 1.0)
 var room: Rect2i = Rect2i()
 var state: PlateState = PlateState.DORMANT
 var progress: float = 0.0
-var radius: float = PLATE_RADIUS
-var charge_duration: float = CHARGE_DURATION
+var radius: float = 0.0
+var charge_duration: float = 0.0
 
 @onready var _ring: RuneRing = $RuneRing
 @onready var _circle_root: Node2D = $RitualCircle
@@ -42,6 +36,8 @@ var charge_duration: float = CHARGE_DURATION
 
 
 func _ready() -> void:
+	radius = EncounterData.rune_plates.plate_radius
+	charge_duration = EncounterData.rune_plates.charge_duration
 	_ring.radius = radius
 	_ring.sync_state(state, 0.0)
 	_circle_root.modulate = DORMANT_MODULATE
@@ -79,7 +75,7 @@ func step_charge(delta: float, is_charging: bool) -> bool:
 			_complete()
 			return true
 	else:
-		progress = maxf(0.0, progress - DECAY_RATE * delta)
+		progress = maxf(0.0, progress - EncounterData.rune_plates.decay_rate * delta)
 		state = PlateState.DECAYING if progress > 0.0 else PlateState.READY
 		_circle_root.modulate = READY_MODULATE.lerp(CHARGING_MODULATE, progress)
 		_particles.emitting = false

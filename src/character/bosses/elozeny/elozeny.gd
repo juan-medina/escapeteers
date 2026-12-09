@@ -13,25 +13,11 @@ enum AttackState {
 }
 
 const CANNONBALL_STRIKE_SCENE: PackedScene = preload("res://projectile/cannonball/cannonball_strike.tscn")
-const BARRAGE_SHELL_COUNT: int = 5
-const ENRAGED_BARRAGE_SHELL_COUNT: int = 7
-const BARRAGE_IMPACT_RADIUS: float = 28.0
-const BARRAGE_FLIGHT_DURATION: float = 1.65
-const ENRAGED_BARRAGE_FLIGHT_DURATION: float = 1.40
-const BARRAGE_KNOCKBACK: float = 140.0
 const BARRAGE_MIN_SPACING: float = 40.0
 const BARRAGE_FIRE_FRAME: int = 6
 const BARRAGE_FALLBACK_FIRE_TIME: float = 0.72
 const BARRAGE_MAX_DURATION: float = 1.35
-const STOMP_TRIGGER_RADIUS: float = 72.0
-const STOMP_IMPACT_RADIUS: float = 66.0
-const STOMP_WINDUP_TIME: float = 1.25
-const ENRAGED_STOMP_WINDUP_TIME: float = 1.05
-const STOMP_KNOCKBACK: float = 240.0
 const STOMP_MAX_DURATION: float = 1.85
-const BLAST_TRIGGER_RADIUS: float = 56.0
-const BLAST_HIT_RADIUS: float = 60.0
-const BLAST_KNOCKBACK: float = 175.0
 const BLAST_HIT_FRAME: int = 5
 const BLAST_FALLBACK_HIT_TIME: float = 0.55
 const BLAST_MAX_DURATION: float = 1.15
@@ -45,6 +31,28 @@ var _stomp_impacted: bool = false
 var _barrage_timer: float = 1.4
 var _stomp_timer: float = 2.6
 var _blast_timer: float = 1.0
+
+var _barrage_shell_count: int = 5
+var _enraged_barrage_shell_count: int = 7
+var _barrage_impact_radius: float = 28.0
+var _barrage_flight_duration: float = 1.65
+var _enraged_barrage_flight_duration: float = 1.40
+var _barrage_knockback: float = 140.0
+var _barrage_min_spacing: float = BARRAGE_MIN_SPACING
+var _barrage_initial_delay: float = 1.4
+var _barrage_enraged_timer_cap: float = 0.6
+
+var _stomp_trigger_radius: float = 72.0
+var _stomp_impact_radius: float = 66.0
+var _stomp_windup_time: float = 1.25
+var _enraged_stomp_windup_time: float = 1.05
+var _stomp_knockback: float = 240.0
+var _stomp_initial_delay: float = 2.6
+
+var _blast_trigger_radius: float = 56.0
+var _blast_hit_radius: float = 60.0
+var _blast_knockback: float = 175.0
+var _blast_initial_delay: float = 1.0
 
 var _barrage_damage: float = 16.0
 var _barrage_cooldown: float = 4.8
@@ -63,8 +71,41 @@ func _ready() -> void:
 	boss_hurtbox_radius = 22.0
 	boss_hurtbox_offset = Vector2(0.0, 2.0)
 	super._ready()
+	_apply_tuning()
 	_refresh_skill_stats()
 	_animated_sprite.frame_changed.connect(_on_sprite_frame_changed)
+
+
+func _apply_tuning() -> void:
+	if boss_data == null:
+		return
+	var b: Dictionary = CharacterData.req_dict(boss_data.tuning, &"barrage")
+	_barrage_shell_count = CharacterData.req_int(b, &"shell_count")
+	_enraged_barrage_shell_count = CharacterData.req_int(b, &"enraged_shell_count")
+	_barrage_impact_radius = CharacterData.req_float(b, &"impact_radius")
+	_barrage_flight_duration = CharacterData.req_float(b, &"flight_duration")
+	_enraged_barrage_flight_duration = CharacterData.req_float(b, &"enraged_flight_duration")
+	_barrage_knockback = CharacterData.req_float(b, &"knockback")
+	_barrage_min_spacing = CharacterData.req_float(b, &"min_spacing")
+	_barrage_initial_delay = CharacterData.req_float(b, &"initial_delay")
+	_barrage_enraged_timer_cap = CharacterData.req_float(b, &"enraged_timer_cap")
+
+	var s: Dictionary = CharacterData.req_dict(boss_data.tuning, &"stomp")
+	_stomp_trigger_radius = CharacterData.req_float(s, &"trigger_radius")
+	_stomp_impact_radius = CharacterData.req_float(s, &"impact_radius")
+	_stomp_windup_time = CharacterData.req_float(s, &"windup_time")
+	_enraged_stomp_windup_time = CharacterData.req_float(s, &"enraged_windup_time")
+	_stomp_knockback = CharacterData.req_float(s, &"knockback")
+	_stomp_initial_delay = CharacterData.req_float(s, &"initial_delay")
+
+	var bl: Dictionary = CharacterData.req_dict(boss_data.tuning, &"blast")
+	_blast_trigger_radius = CharacterData.req_float(bl, &"trigger_radius")
+	_blast_hit_radius = CharacterData.req_float(bl, &"hit_radius")
+	_blast_knockback = CharacterData.req_float(bl, &"knockback")
+	_blast_initial_delay = CharacterData.req_float(bl, &"initial_delay")
+	_barrage_timer = _barrage_initial_delay
+	_stomp_timer = _stomp_initial_delay
+	_blast_timer = _blast_initial_delay
 
 
 func set_level(new_level: int, _is_patrol: bool = false) -> void:
@@ -90,13 +131,13 @@ func _refresh_skill_stats() -> void:
 
 func _on_boss_awakened() -> void:
 	_boss_seal.custom_ring_color = Color(1.0, 0.35, 0.22, 0.42)
-	_barrage_timer = 1.4
-	_stomp_timer = 2.6
-	_blast_timer = 1.0
+	_barrage_timer = _barrage_initial_delay
+	_stomp_timer = _stomp_initial_delay
+	_blast_timer = _blast_initial_delay
 
 
 func _on_boss_enraged() -> void:
-	_barrage_timer = minf(_barrage_timer, 0.6)
+	_barrage_timer = minf(_barrage_timer, _barrage_enraged_timer_cap)
 
 
 func _is_uninterruptible() -> bool:
@@ -124,7 +165,7 @@ func _process_boss_ai(delta: float) -> void:
 		_process_active_attack(delta)
 		return
 
-	if _stomp_timer <= 0.0 and _has_hero_within(STOMP_TRIGGER_RADIUS):
+	if _stomp_timer <= 0.0 and _has_hero_within(_stomp_trigger_radius):
 		_start_stomp(cd_scale)
 		return
 
@@ -133,7 +174,7 @@ func _process_boss_ai(delta: float) -> void:
 		return
 
 	if _blast_timer <= 0.0:
-		var close_hero: Hero = _find_closest_hero_within(BLAST_TRIGGER_RADIUS)
+		var close_hero: Hero = _find_closest_hero_within(_blast_trigger_radius)
 		if close_hero != null:
 			_start_blast(close_hero, cd_scale)
 			return
@@ -235,11 +276,11 @@ func _start_stomp(cd_scale: float) -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_stomp_impacted = false
-	var windup: float = ENRAGED_STOMP_WINDUP_TIME if is_enraged else STOMP_WINDUP_TIME
+	var windup: float = _enraged_stomp_windup_time if is_enraged else _stomp_windup_time
 	_stomp_windup_remaining = windup
 	_stomp_timer = _stomp_cooldown * cd_scale
 	combat_state = CombatState.ATTACKING
-	_stomp_telegraph.radius = STOMP_IMPACT_RADIUS
+	_stomp_telegraph.radius = _stomp_impact_radius
 	_stomp_telegraph.start(windup, minf(0.25, windup * 0.30))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
 	boss_action_announced.emit(&"Elozeny prepares a heavy stomp!", ANNOUNCE_COLOR)
@@ -255,13 +296,13 @@ func _execute_stomp_impact() -> void:
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
-		var hit_range: float = STOMP_IMPACT_RADIUS + hero.get_hurtbox_radius()
+		var hit_range: float = _stomp_impact_radius + hero.get_hurtbox_radius()
 		if center.distance_squared_to(hero.get_hurtbox_position()) <= hit_range * hit_range:
 			hero.take_damage(dmg)
 			var push_dir: Vector2 = (hero.global_position - center).normalized()
 			if push_dir.length_squared() < 0.01:
 				push_dir = Vector2.RIGHT
-			hero.apply_knockback(push_dir * STOMP_KNOCKBACK)
+			hero.apply_knockback(push_dir * _stomp_knockback)
 			attacked.emit(hero, dmg)
 
 
@@ -290,11 +331,11 @@ func _launch_barrage_shells() -> void:
 	if living.is_empty():
 		return
 
-	var shell_count: int = ENRAGED_BARRAGE_SHELL_COUNT if is_enraged else BARRAGE_SHELL_COUNT
-	var flight_time: float = ENRAGED_BARRAGE_FLIGHT_DURATION if is_enraged else BARRAGE_FLIGHT_DURATION
+	var shell_count: int = _enraged_barrage_shell_count if is_enraged else _barrage_shell_count
+	var flight_time: float = _enraged_barrage_flight_duration if is_enraged else _barrage_flight_duration
 	var targets: Array[Vector2] = []
 	var origin: Vector2 = get_spawn_position() + Vector2(-18.0 if flip_h else 18.0, -6.0)
-	var min_spacing_sq: float = BARRAGE_MIN_SPACING * BARRAGE_MIN_SPACING
+	var min_spacing_sq: float = _barrage_min_spacing * _barrage_min_spacing
 
 	for i: int in range(shell_count):
 		var anchor_hero: Hero = leader_hero if (i == 0 and leader_hero != null) else living[randi() % living.size()]
@@ -307,7 +348,7 @@ func _launch_barrage_shells() -> void:
 	for target_pos: Vector2 in targets:
 		var strike: CannonballStrike = CANNONBALL_STRIKE_SCENE.instantiate() as CannonballStrike
 		parent_node.add_child(strike)
-		strike.launch(origin, target_pos, BARRAGE_IMPACT_RADIUS, flight_time, dmg, BARRAGE_KNOCKBACK, self)
+		strike.launch(origin, target_pos, _barrage_impact_radius, flight_time, dmg, _barrage_knockback, self)
 		strike.tree_exiting.connect(_on_strike_exiting.bind(strike))
 		_active_strikes.append(strike)
 
@@ -355,14 +396,14 @@ func _execute_shield_blast() -> void:
 		if not CombatAction.is_valid_target(hero):
 			continue
 		var diff: Vector2 = hero.get_hurtbox_position() - get_hurtbox_position()
-		var hit_range: float = BLAST_HIT_RADIUS + hero.get_hurtbox_radius()
+		var hit_range: float = _blast_hit_radius + hero.get_hurtbox_radius()
 		if diff.length_squared() > hit_range * hit_range:
 			continue
 		if diff.length_squared() > 1.0 and diff.normalized().dot(face_dir) < -0.25:
 			continue
 		hero.take_damage(dmg)
 		var push_dir: Vector2 = diff.normalized() if diff.length_squared() > 1.0 else face_dir
-		hero.apply_knockback(push_dir * BLAST_KNOCKBACK)
+		hero.apply_knockback(push_dir * _blast_knockback)
 		attacked.emit(hero, dmg)
 
 

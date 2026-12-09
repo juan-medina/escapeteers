@@ -1,284 +1,514 @@
 {
-	"elozeny": {
-		"id": "elozeny",
-		"name": "Elozeny",
-		"role": "Artillery Juggernaut",
-		"color": "#ff6b35",
-		"description": "A towering siege-plate juggernaut armed with a cannon-fitted tower shield.",
-		"behavior": "Lobs scattered cannonball volleys and unleashes heavy knockback stomps. Enrages below half health with larger barrages and stacking damage over time.",
-		"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
-		"scene_path": "res://character/bosses/elozeny/elozeny.tscn",
-		"scale": 2.0,
-		"health": { "base": 3200.0, "growth": 0.18 },
-		"speed": { "base": 36.0, "growth": 0.02 },
-		"detection_range": { "base": 360.0, "growth": 0.0 },
-		"xp": { "base": 180.0, "growth": 0.35 },
-		"skills": [
-			{
-				"name": "Cannon Barrage",
-				"type": "RANGED",
-				"description": "Lobs scattered cannonballs across the squad's formation, forcing constant movement.",
-				"amount": { "base": 10.5, "growth": 0.07 },
-				"cooldown": { "base": 5.2, "growth": -0.02 },
-				"range": { "base": 320.0, "growth": 0.0 },
-				"min_range": 0.0
-			},
-			{
-				"name": "Seismic Stomp",
-				"type": "MELEE",
-				"description": "Telegraphs a wide ground slam that damages and blasts nearby heroes outward.",
-				"amount": { "base": 13.5, "growth": 0.07 },
-				"cooldown": { "base": 4.8, "growth": -0.02 },
-				"range": { "base": 66.0, "growth": 0.0 }
-			},
-			{
-				"name": "Shield Blast",
-				"type": "MELEE",
-				"description": "Fires a close-range cannon blast from its tower shield to repel melee rushers.",
-				"amount": { "base": 8.5, "growth": 0.07 },
-				"cooldown": { "base": 2.4, "growth": -0.02 },
-				"range": { "base": 48.0, "growth": 0.0 },
-				"chance": 1.0
-			},
-			{
-				"name": "Iron Juggernaut",
-				"type": "PASSIVE",
-				"description": "Resists 92% of knockback, shrugs off floor spikes, and limits stun and chill durations."
-			}
-		]
+	"shared": {
+		"wake_trigger_radius": 68.0,
+		"knockback_resistance": 0.92,
+		"stun_duration_mult": 0.35,
+		"stun_immunity_cooldown": 4.5,
+		"min_slow_multiplier": 0.72,
+		"enrage_hp_threshold": 0.50,
+		"enrage_stack_interval": 8.0,
+		"enrage_damage_per_stack": 0.38,
+		"enrage_cooldown_reduction_per_stack": 0.12,
+		"enrage_min_cooldown_mult": 0.45,
+		"enrage_speed_per_stack": 0.08,
+		"enrage_max_speed_mult": 1.50,
+		"minion_cap_per_wing": 2,
+		"minion_hp_base": 0.55,
+		"minion_hp_per_wing": 0.18
 	},
-	"esparraghorn": {
-		"id": "esparraghorn",
-		"name": "Esparraghorn",
-		"role": "Lane Charger",
-		"color": "#e63946",
-		"description": "A horned minotaur juggernaut armed with a massive two-handed battleaxe.",
-		"behavior": "Telegraphs red charge lanes that scatter heroes sideways, plus heavy cleaves. Enrages below half health with double charges and stacking damage over time.",
-		"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
-		"scene_path": "res://character/bosses/esparraghorn/esparraghorn.tscn",
-		"scale": 2.0,
-		"health": { "base": 2450.0, "growth": 0.16 },
-		"speed": { "base": 44.0, "growth": 0.02 },
-		"detection_range": { "base": 360.0, "growth": 0.0 },
-		"xp": { "base": 180.0, "growth": 0.35 },
-		"skills": [
-			{
-				"name": "Bull Charge",
-				"type": "MELEE",
-				"description": "Telegraphs a wide red lane and stamps through the squad, blasting heroes sideways.",
-				"amount": { "base": 19.0, "growth": 0.08 },
-				"cooldown": { "base": 6.0, "growth": -0.02 },
-				"range": { "base": 256.0, "growth": 0.0 }
+	"bosses": {
+		"elozeny": {
+			"id": "elozeny",
+			"name": "Elozeny",
+			"role": "Artillery Juggernaut",
+			"color": "#ff6b35",
+			"description": "A towering siege-plate juggernaut armed with a cannon-fitted tower shield.",
+			"behavior": "Lobs scattered cannonball volleys and unleashes heavy knockback stomps. Enrages below half health with larger barrages and stacking damage over time.",
+			"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
+			"scene_path": "res://character/bosses/elozeny/elozeny.tscn",
+			"scale": 2.0,
+			"health": { "base": 3200.0, "growth": 0.18 },
+			"speed": { "base": 36.0, "growth": 0.02 },
+			"detection_range": { "base": 360.0, "growth": 0.0 },
+			"xp": { "base": 180.0, "growth": 0.35 },
+			"tuning": {
+				"barrage": {
+					"shell_count": 5,
+					"enraged_shell_count": 7,
+					"impact_radius": 28.0,
+					"flight_duration": 1.65,
+					"enraged_flight_duration": 1.40,
+					"knockback": 140.0,
+					"min_spacing": 40.0,
+					"initial_delay": 1.4,
+					"enraged_timer_cap": 0.6
+				},
+				"stomp": {
+					"trigger_radius": 72.0,
+					"impact_radius": 66.0,
+					"windup_time": 1.25,
+					"enraged_windup_time": 1.05,
+					"knockback": 240.0,
+					"initial_delay": 2.6
+				},
+				"blast": {
+					"trigger_radius": 56.0,
+					"hit_radius": 60.0,
+					"knockback": 175.0,
+					"initial_delay": 1.0
+				}
 			},
-			{
-				"name": "Heavy Cleave",
-				"type": "MELEE",
-				"description": "Winds up an overhead battleaxe smash that slams the ground ahead of it.",
-				"amount": { "base": 17.0, "growth": 0.08 },
-				"cooldown": { "base": 4.6, "growth": -0.02 },
-				"range": { "base": 68.0, "growth": 0.0 }
+			"skills": [
+				{
+					"name": "Cannon Barrage",
+					"type": "RANGED",
+					"description": "Lobs scattered cannonballs across the squad's formation, forcing constant movement.",
+					"amount": { "base": 10.5, "growth": 0.07 },
+					"cooldown": { "base": 5.2, "growth": -0.02 },
+					"range": { "base": 320.0, "growth": 0.0 },
+					"min_range": 0.0
+				},
+				{
+					"name": "Seismic Stomp",
+					"type": "MELEE",
+					"description": "Telegraphs a wide ground slam that damages and blasts nearby heroes outward.",
+					"amount": { "base": 13.5, "growth": 0.07 },
+					"cooldown": { "base": 4.8, "growth": -0.02 },
+					"range": { "base": 66.0, "growth": 0.0 }
+				},
+				{
+					"name": "Shield Blast",
+					"type": "MELEE",
+					"description": "Fires a close-range cannon blast from its tower shield to repel melee rushers.",
+					"amount": { "base": 8.5, "growth": 0.07 },
+					"cooldown": { "base": 2.4, "growth": -0.02 },
+					"range": { "base": 48.0, "growth": 0.0 },
+					"chance": 1.0
+				},
+				{
+					"name": "Iron Juggernaut",
+					"type": "PASSIVE",
+					"description": "Resists 92% of knockback, shrugs off floor spikes, and limits stun and chill durations."
+				}
+			]
+		},
+		"esparraghorn": {
+			"id": "esparraghorn",
+			"name": "Esparraghorn",
+			"role": "Lane Charger",
+			"color": "#e63946",
+			"description": "A horned minotaur juggernaut armed with a massive two-handed battleaxe.",
+			"behavior": "Telegraphs red charge lanes that scatter heroes sideways, plus heavy cleaves. Enrages below half health with double charges and stacking damage over time.",
+			"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
+			"scene_path": "res://character/bosses/esparraghorn/esparraghorn.tscn",
+			"scale": 2.0,
+			"health": { "base": 2450.0, "growth": 0.16 },
+			"speed": { "base": 44.0, "growth": 0.02 },
+			"detection_range": { "base": 360.0, "growth": 0.0 },
+			"xp": { "base": 180.0, "growth": 0.35 },
+			"tuning": {
+				"charge": {
+					"count": 1,
+					"enraged_count": 2,
+					"lane_width": 44.0,
+					"hit_radius": 24.0,
+					"min_distance": 64.0,
+					"max_distance": 256.0,
+					"windup_time": 1.25,
+					"enraged_windup_time": 1.05,
+					"chain_windup_time": 0.95,
+					"speed": 240.0,
+					"enraged_speed": 275.0,
+					"recover_time": 0.45,
+					"enraged_recover_time": 0.34,
+					"knockback": 240.0,
+					"initial_delay": 0.7,
+					"enraged_timer_cap": 0.7
+				},
+				"cleave": {
+					"trigger_radius": 68.0,
+					"impact_radius": 56.0,
+					"forward_offset": 24.0,
+					"windup_time": 1.05,
+					"enraged_windup_time": 0.90,
+					"knockback": 200.0,
+					"initial_delay": 2.4
+				},
+				"sweep": {
+					"trigger_radius": 54.0,
+					"hit_radius": 60.0,
+					"knockback": 150.0,
+					"initial_delay": 1.6
+				}
 			},
-			{
-				"name": "Axe Sweep",
-				"type": "MELEE",
-				"description": "Delivers a quick horizontal axe swing to punish heroes crowding its front.",
-				"amount": { "base": 11.5, "growth": 0.08 },
-				"cooldown": { "base": 2.2, "growth": -0.02 },
-				"range": { "base": 54.0, "growth": 0.0 },
-				"chance": 1.0
+			"skills": [
+				{
+					"name": "Bull Charge",
+					"type": "MELEE",
+					"description": "Telegraphs a wide red lane and stamps through the squad, blasting heroes sideways.",
+					"amount": { "base": 19.0, "growth": 0.08 },
+					"cooldown": { "base": 6.0, "growth": -0.02 },
+					"range": { "base": 256.0, "growth": 0.0 }
+				},
+				{
+					"name": "Heavy Cleave",
+					"type": "MELEE",
+					"description": "Winds up an overhead battleaxe smash that slams the ground ahead of it.",
+					"amount": { "base": 17.0, "growth": 0.08 },
+					"cooldown": { "base": 4.6, "growth": -0.02 },
+					"range": { "base": 68.0, "growth": 0.0 }
+				},
+				{
+					"name": "Axe Sweep",
+					"type": "MELEE",
+					"description": "Delivers a quick horizontal axe swing to punish heroes crowding its front.",
+					"amount": { "base": 11.5, "growth": 0.08 },
+					"cooldown": { "base": 2.2, "growth": -0.02 },
+					"range": { "base": 54.0, "growth": 0.0 },
+					"chance": 1.0
+				},
+				{
+					"name": "Unstoppable Bull",
+					"type": "PASSIVE",
+					"description": "Resists 92% of knockback, shrugs off floor spikes, and limits stun and chill durations."
+				}
+			]
+		},
+		"mardelock": {
+			"id": "mardelock",
+			"name": "Mardelock",
+			"role": "Undead Warlord",
+			"color": "#52d17c",
+			"description": "An ancient skeletal warlord wielding a colossal cursed greatsword.",
+			"behavior": "Raises skeleton waves from the room edges and carves wide sweeping cleaves. Enrages below half health with bigger waves, wider cleaves, and stacking damage over time.",
+			"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
+			"scene_path": "res://character/bosses/mardelock/mardelock.tscn",
+			"scale": 2.0,
+			"health": { "base": 2300.0, "growth": 0.16 },
+			"speed": { "base": 40.0, "growth": 0.02 },
+			"detection_range": { "base": 360.0, "growth": 0.0 },
+			"xp": { "base": 180.0, "growth": 0.35 },
+			"tuning": {
+				"sweep": {
+					"trigger_radius": 92.0,
+					"radius": 86.0,
+					"enraged_radius": 94.0,
+					"arc_angle": 2.53,
+					"enraged_arc_angle": 3.05,
+					"windup_time": 1.15,
+					"enraged_windup_time": 0.95,
+					"knockback": 210.0,
+					"initial_delay": 1.8
+				},
+				"slam": {
+					"trigger_radius": 76.0,
+					"impact_radius": 62.0,
+					"forward_offset": 28.0,
+					"windup_time": 1.20,
+					"enraged_windup_time": 1.00,
+					"knockback": 240.0,
+					"initial_delay": 3.2
+				},
+				"summon": {
+					"windup_time": 0.85,
+					"wave_count": 3,
+					"enraged_wave_count": 4,
+					"wave_bonus_per_wing": 1,
+					"min_leader_dist": 56.0,
+					"min_spacing": 34.0,
+					"initial_delay": 1.4,
+					"enraged_timer_cap": 0.8
+				},
+				"thrust": {
+					"trigger_radius": 58.0,
+					"hit_radius": 66.0,
+					"cooldown": 2.4,
+					"damage_mult": 0.65,
+					"knockback": 150.0,
+					"initial_delay": 1.2
+				}
 			},
-			{
-				"name": "Unstoppable Bull",
-				"type": "PASSIVE",
-				"description": "Resists 92% of knockback, shrugs off floor spikes, and limits stun and chill durations."
-			}
-		]
-	},
-	"mardelock": {
-		"id": "mardelock",
-		"name": "Mardelock",
-		"role": "Undead Warlord",
-		"color": "#52d17c",
-		"description": "An ancient skeletal warlord wielding a colossal cursed greatsword.",
-		"behavior": "Raises skeleton waves from the room edges and carves wide sweeping cleaves. Enrages below half health with bigger waves, wider cleaves, and stacking damage over time.",
-		"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
-		"scene_path": "res://character/bosses/mardelock/mardelock.tscn",
-		"scale": 2.0,
-		"health": { "base": 2300.0, "growth": 0.16 },
-		"speed": { "base": 40.0, "growth": 0.02 },
-		"detection_range": { "base": 360.0, "growth": 0.0 },
-		"xp": { "base": 180.0, "growth": 0.35 },
-		"skills": [
-			{
-				"name": "Sweeping Cleave",
-				"type": "MELEE",
-				"description": "Telegraphs a wide sweeping arc across his front that blasts heroes back.",
-				"amount": { "base": 14.5, "growth": 0.07 },
-				"cooldown": { "base": 4.6, "growth": -0.02 },
-				"range": { "base": 92.0, "growth": 0.0 }
+			"skills": [
+				{
+					"name": "Sweeping Cleave",
+					"type": "MELEE",
+					"description": "Telegraphs a wide sweeping arc across his front that blasts heroes back.",
+					"amount": { "base": 14.5, "growth": 0.07 },
+					"cooldown": { "base": 4.6, "growth": -0.02 },
+					"range": { "base": 92.0, "growth": 0.0 }
+				},
+				{
+					"name": "Grave Slam",
+					"type": "MELEE",
+					"description": "Raises his greatsword overhead to crush the ground ahead of him.",
+					"amount": { "base": 17.0, "growth": 0.07 },
+					"cooldown": { "base": 5.4, "growth": -0.02 },
+					"range": { "base": 76.0, "growth": 0.0 }
+				},
+				{
+					"name": "Raise Legion",
+					"type": "SUMMON",
+					"description": "Summons skeleton rushers and archers along the arena edges.",
+					"cooldown": { "base": 9.0, "growth": -0.02 },
+					"range": { "base": 360.0, "growth": 0.0 }
+				},
+				{
+					"name": "Undead Warlord",
+					"type": "PASSIVE",
+					"description": "Resists 92% of knockback, shrugs off floor spikes, and limits stun and chill durations."
+				}
+			]
+		},
+		"sharnrisu": {
+			"id": "sharnrisu",
+			"name": "Sharnrisu",
+			"role": "Ring Crusher",
+			"color": "#ff7a29",
+			"description": "A molten stone colossus wreathed in roaring volcanic flames.",
+			"behavior": "Alternates core slams and outer flame rings for in-and-out dodging. Enrages below half health with chained pulses and stacking damage.",
+			"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
+			"scene_path": "res://character/bosses/sharnrisu/sharnrisu.tscn",
+			"scale": 2.0,
+			"health": { "base": 3850.0, "growth": 0.18 },
+			"speed": { "base": 38.0, "growth": 0.02 },
+			"detection_range": { "base": 360.0, "growth": 0.0 },
+			"xp": { "base": 180.0, "growth": 0.35 },
+			"tuning": {
+				"slam": {
+					"trigger_radius": 115.0,
+					"impact_radius": 82.0,
+					"enraged_impact_radius": 88.0,
+					"windup_time": 1.25,
+					"enraged_windup_time": 1.05,
+					"knockback": 240.0
+				},
+				"ring": {
+					"inner_radius": 74.0,
+					"outer_radius": 196.0,
+					"enraged_outer_radius": 212.0,
+					"windup_time": 1.35,
+					"enraged_windup_time": 1.15,
+					"pull_knockback": 135.0
+				},
+				"combo": {
+					"pause_time": 0.42,
+					"enraged_extra_pulses": 1,
+					"initial_delay": 1.5,
+					"enraged_timer_cap": 0.7
+				},
+				"fist": {
+					"trigger_radius": 56.0,
+					"hit_radius": 62.0,
+					"knockback": 150.0,
+					"initial_delay": 1.2
+				}
 			},
-			{
-				"name": "Grave Slam",
-				"type": "MELEE",
-				"description": "Raises his greatsword overhead to crush the ground ahead of him.",
-				"amount": { "base": 17.0, "growth": 0.07 },
-				"cooldown": { "base": 5.4, "growth": -0.02 },
-				"range": { "base": 76.0, "growth": 0.0 }
+			"skills": [
+				{
+					"name": "Core Slam",
+					"type": "MELEE",
+					"description": "Crushes the inner zone around itself, blasting heroes outward.",
+					"amount": { "base": 16.0, "growth": 0.07 },
+					"cooldown": { "base": 5.0, "growth": -0.02 },
+					"range": { "base": 82.0, "growth": 0.0 }
+				},
+				{
+					"name": "Pyre Ring",
+					"type": "MELEE",
+					"description": "Erupts an outer flame ring that herds distant heroes inward.",
+					"amount": { "base": 15.0, "growth": 0.07 },
+					"cooldown": { "base": 5.2, "growth": -0.02 },
+					"range": { "base": 196.0, "growth": 0.0 }
+				},
+				{
+					"name": "Magma Fist",
+					"type": "MELEE",
+					"description": "Delivers a heavy close-range stone punch between ring cycles.",
+					"amount": { "base": 10.5, "growth": 0.07 },
+					"cooldown": { "base": 2.4, "growth": -0.02 },
+					"range": { "base": 56.0, "growth": 0.0 },
+					"chance": 1.0
+				},
+				{
+					"name": "Molten Core",
+					"type": "PASSIVE",
+					"description": "Resists 92% of knockback, shrugs off floor spikes, and limits stun and chill durations."
+				}
+			]
+		},
+		"rightbigeye": {
+			"id": "rightbigeye",
+			"name": "RightBigEye",
+			"role": "Sweeping Laser",
+			"color": "#d946ef",
+			"description": "A towering floating eyeball that carves arenas with a searing crimson beam.",
+			"behavior": "Sweeps a rotating laser across the room, forcing the squad to orbit together. Enrages below half health with twin opposite beams and stacking damage.",
+			"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
+			"scene_path": "res://character/bosses/rightbigeye/rightbigeye.tscn",
+			"scale": 3.0,
+			"health": { "base": 3350.0, "growth": 0.175 },
+			"speed": { "base": 40.0, "growth": 0.02 },
+			"detection_range": { "base": 360.0, "growth": 0.0 },
+			"xp": { "base": 180.0, "growth": 0.35 },
+			"tuning": {
+				"beam": {
+					"max_length": 320.0,
+					"width": 20.0,
+					"windup_time": 1.15,
+					"enraged_windup_time": 0.95,
+					"sweep_duration": 3.0,
+					"enraged_sweep_duration": 3.2,
+					"angular_speed": 0.54,
+					"enraged_angular_speed": 0.60,
+					"tick_interval": 0.55,
+					"knockback": 80.0,
+					"post_beam_slam_delay": 2.4,
+					"initial_delay": 1.6,
+					"enraged_timer_cap": 1.2
+				},
+				"slam": {
+					"trigger_radius": 104.0,
+					"impact_radius": 66.0,
+					"enraged_impact_radius": 72.0,
+					"windup_time": 1.35,
+					"enraged_windup_time": 1.25,
+					"knockback": 220.0,
+					"post_slam_beam_delay": 2.0,
+					"initial_delay": 3.4
+				},
+				"lash": {
+					"trigger_radius": 56.0,
+					"hit_radius": 64.0,
+					"knockback": 140.0,
+					"initial_delay": 1.4
+				}
 			},
-			{
-				"name": "Raise Legion",
-				"type": "SUMMON",
-				"description": "Summons skeleton rushers and archers along the arena edges.",
-				"cooldown": { "base": 9.0, "growth": -0.02 },
-				"range": { "base": 360.0, "growth": 0.0 }
+			"skills": [
+				{
+					"name": "Sweeping Laser",
+					"type": "RANGED",
+					"description": "Fires a rotating beam across the arena that burns heroes caught in its sweep.",
+					"amount": { "base": 8.0, "growth": 0.06 },
+					"cooldown": { "base": 6.2, "growth": -0.02 },
+					"range": { "base": 320.0, "growth": 0.0 },
+					"min_range": 0.0
+				},
+				{
+					"name": "Tentacle Slam",
+					"type": "MELEE",
+					"description": "Telegraphs a wide tentacle slam around itself to blast heroes outward.",
+					"amount": { "base": 12.5, "growth": 0.06 },
+					"cooldown": { "base": 5.4, "growth": -0.02 },
+					"range": { "base": 66.0, "growth": 0.0 }
+				},
+				{
+					"name": "Tentacle Lash",
+					"type": "MELEE",
+					"description": "Whips a quick close-range tentacle strike at heroes crowding beneath it.",
+					"amount": { "base": 9.5, "growth": 0.06 },
+					"cooldown": { "base": 2.3, "growth": -0.02 },
+					"range": { "base": 56.0, "growth": 0.0 },
+					"chance": 1.0
+				},
+				{
+					"name": "All-Seeing Eye",
+					"type": "PASSIVE",
+					"description": "Glides above floor spikes, resists 92% of knockback, and limits stun and chill durations."
+				}
+			]
+		},
+		"adirban": {
+			"id": "adirban",
+			"name": "Adirban",
+			"role": "Splitter",
+			"color": "#e11d48",
+			"description": "A shifting crimson monstrosity that fractures into smaller horrors on defeat.",
+			"behavior": "Splits 1 -> 2 -> 4 on defeat to leap onto all flanks at once. Enrages below half total health with faster leaps and stacking damage.",
+			"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
+			"scene_path": "res://character/bosses/adirban/adirban.tscn",
+			"scale": 3.0,
+			"health": { "base": 3600.0, "growth": 0.18 },
+			"speed": { "base": 42.0, "growth": 0.02 },
+			"detection_range": { "base": 360.0, "growth": 0.0 },
+			"xp": { "base": 180.0, "growth": 0.35 },
+			"tuning": {
+				"split": {
+					"max_tier": 2,
+					"tier_scales": [3.0, 2.0, 1.35],
+					"tier_hp_shares": [0.34, 0.18, 0.075],
+					"tier_unborn_shares": [0.66, 0.15, 0.0],
+					"tier_damage_mults": [1.0, 0.55, 0.34],
+					"tier_cooldown_mults": [1.0, 1.35, 1.85],
+					"tier_speed_mults": [1.0, 1.18, 1.38],
+					"tier_hurtbox_radii": [24.0, 17.0, 12.0],
+					"tier_collision_radii": [16.0, 12.0, 9.0],
+					"tier_leap_radii": [68.0, 52.0, 40.0],
+					"tier_slam_radii": [76.0, 58.0, 44.0],
+					"tier_claw_radii": [56.0, 44.0, 36.0],
+					"tier_seal_scales": [2.6, 1.8, 1.2],
+					"tier_leap_arc_heights": [44.0, 34.0, 24.0],
+					"offset_dist": 64.0,
+					"min_room_leap_gap_msec": 2000,
+					"sibling_separation_radius": 84.0,
+					"sibling_separation_weight": 0.85,
+					"flank_offset_dist": 56.0
+				},
+				"leap": {
+					"trigger_radius": 320.0,
+					"min_dist": 48.0,
+					"max_dist": 260.0,
+					"windup_time": 1.05,
+					"enraged_windup_time": 0.88,
+					"speed": 290.0,
+					"enraged_speed": 330.0,
+					"knockback": 190.0,
+					"initial_delay": 1.5
+				},
+				"slam": {
+					"trigger_radius": 96.0,
+					"windup_time": 1.00,
+					"enraged_windup_time": 0.85,
+					"knockback": 210.0,
+					"initial_delay": 2.8
+				},
+				"claw": {
+					"trigger_radius": 54.0,
+					"knockback": 120.0,
+					"initial_delay": 1.2
+				}
 			},
-			{
-				"name": "Undead Warlord",
-				"type": "PASSIVE",
-				"description": "Resists 92% of knockback, shrugs off floor spikes, and limits stun and chill durations."
-			}
-		]
-	},
-	"sharnrisu": {
-		"id": "sharnrisu",
-		"name": "Sharnrisu",
-		"role": "Ring Crusher",
-		"color": "#ff7a29",
-		"description": "A molten stone colossus wreathed in roaring volcanic flames.",
-		"behavior": "Alternates core slams and outer flame rings for in-and-out dodging. Enrages below half health with chained pulses and stacking damage.",
-		"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
-		"scene_path": "res://character/bosses/sharnrisu/sharnrisu.tscn",
-		"scale": 2.0,
-		"health": { "base": 3850.0, "growth": 0.18 },
-		"speed": { "base": 38.0, "growth": 0.02 },
-		"detection_range": { "base": 360.0, "growth": 0.0 },
-		"xp": { "base": 180.0, "growth": 0.35 },
-		"skills": [
-			{
-				"name": "Core Slam",
-				"type": "MELEE",
-				"description": "Crushes the inner zone around itself, blasting heroes outward.",
-				"amount": { "base": 16.0, "growth": 0.07 },
-				"cooldown": { "base": 5.0, "growth": -0.02 },
-				"range": { "base": 82.0, "growth": 0.0 }
-			},
-			{
-				"name": "Pyre Ring",
-				"type": "MELEE",
-				"description": "Erupts an outer flame ring that herds distant heroes inward.",
-				"amount": { "base": 15.0, "growth": 0.07 },
-				"cooldown": { "base": 5.2, "growth": -0.02 },
-				"range": { "base": 196.0, "growth": 0.0 }
-			},
-			{
-				"name": "Magma Fist",
-				"type": "MELEE",
-				"description": "Delivers a heavy close-range stone punch between ring cycles.",
-				"amount": { "base": 10.5, "growth": 0.07 },
-				"cooldown": { "base": 2.4, "growth": -0.02 },
-				"range": { "base": 56.0, "growth": 0.0 },
-				"chance": 1.0
-			},
-			{
-				"name": "Molten Core",
-				"type": "PASSIVE",
-				"description": "Resists 92% of knockback, shrugs off floor spikes, and limits stun and chill durations."
-			}
-		]
-	},
-	"rightbigeye": {
-		"id": "rightbigeye",
-		"name": "RightBigEye",
-		"role": "Sweeping Laser",
-		"color": "#d946ef",
-		"description": "A towering floating eyeball that carves arenas with a searing crimson beam.",
-		"behavior": "Sweeps a rotating laser across the room, forcing the squad to orbit together. Enrages below half health with twin opposite beams and stacking damage.",
-		"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
-		"scene_path": "res://character/bosses/rightbigeye/rightbigeye.tscn",
-		"scale": 3.0,
-		"health": { "base": 3350.0, "growth": 0.175 },
-		"speed": { "base": 40.0, "growth": 0.02 },
-		"detection_range": { "base": 360.0, "growth": 0.0 },
-		"xp": { "base": 180.0, "growth": 0.35 },
-		"skills": [
-			{
-				"name": "Sweeping Laser",
-				"type": "RANGED",
-				"description": "Fires a rotating beam across the arena that burns heroes caught in its sweep.",
-				"amount": { "base": 8.0, "growth": 0.06 },
-				"cooldown": { "base": 6.2, "growth": -0.02 },
-				"range": { "base": 320.0, "growth": 0.0 },
-				"min_range": 0.0
-			},
-			{
-				"name": "Tentacle Slam",
-				"type": "MELEE",
-				"description": "Telegraphs a wide tentacle slam around itself to blast heroes outward.",
-				"amount": { "base": 12.5, "growth": 0.06 },
-				"cooldown": { "base": 5.4, "growth": -0.02 },
-				"range": { "base": 66.0, "growth": 0.0 }
-			},
-			{
-				"name": "Tentacle Lash",
-				"type": "MELEE",
-				"description": "Whips a quick close-range tentacle strike at heroes crowding beneath it.",
-				"amount": { "base": 9.5, "growth": 0.06 },
-				"cooldown": { "base": 2.3, "growth": -0.02 },
-				"range": { "base": 56.0, "growth": 0.0 },
-				"chance": 1.0
-			},
-			{
-				"name": "All-Seeing Eye",
-				"type": "PASSIVE",
-				"description": "Glides above floor spikes, resists 92% of knockback, and limits stun and chill durations."
-			}
-		]
-	},
-	"adirban": {
-		"id": "adirban",
-		"name": "Adirban",
-		"role": "Splitter",
-		"color": "#e11d48",
-		"description": "A shifting crimson monstrosity that fractures into smaller horrors on defeat.",
-		"behavior": "Splits 1 -> 2 -> 4 on defeat to leap onto all flanks at once. Enrages below half total health with faster leaps and stacking damage.",
-		"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
-		"scene_path": "res://character/bosses/adirban/adirban.tscn",
-		"scale": 3.0,
-		"health": { "base": 3600.0, "growth": 0.18 },
-		"speed": { "base": 42.0, "growth": 0.02 },
-		"detection_range": { "base": 360.0, "growth": 0.0 },
-		"xp": { "base": 180.0, "growth": 0.35 },
-		"skills": [
-			{
-				"name": "Crimson Leap",
-				"type": "MELEE",
-				"description": "Telegraphs a crimson landing zone and leaps across the arena to scatter the squad.",
-				"amount": { "base": 13.0, "growth": 0.07 },
-				"cooldown": { "base": 5.2, "growth": -0.02 },
-				"range": { "base": 200.0, "growth": 0.0 }
-			},
-			{
-				"name": "Blood Slam",
-				"type": "MELEE",
-				"description": "Smashes the ground around itself, damaging and blasting nearby heroes outward.",
-				"amount": { "base": 13.5, "growth": 0.07 },
-				"cooldown": { "base": 5.0, "growth": -0.02 },
-				"range": { "base": 76.0, "growth": 0.0 }
-			},
-			{
-				"name": "Rending Claw",
-				"type": "MELEE",
-				"description": "Swipes quickly at heroes crowding its front.",
-				"amount": { "base": 9.0, "growth": 0.07 },
-				"cooldown": { "base": 2.3, "growth": -0.02 },
-				"range": { "base": 54.0, "growth": 0.0 },
-				"chance": 1.0
-			},
-			{
-				"name": "Mitotic Split",
-				"type": "PASSIVE",
-				"description": "Splits into 2 medium bodies on defeat, then 4 agile minis to surround the squad. Resists 92% of knockback and floor spikes."
-			}
-		]
+			"skills": [
+				{
+					"name": "Crimson Leap",
+					"type": "MELEE",
+					"description": "Telegraphs a crimson landing zone and leaps across the arena to scatter the squad.",
+					"amount": { "base": 13.0, "growth": 0.07 },
+					"cooldown": { "base": 5.2, "growth": -0.02 },
+					"range": { "base": 200.0, "growth": 0.0 }
+				},
+				{
+					"name": "Blood Slam",
+					"type": "MELEE",
+					"description": "Smashes the ground around itself, damaging and blasting nearby heroes outward.",
+					"amount": { "base": 13.5, "growth": 0.07 },
+					"cooldown": { "base": 5.0, "growth": -0.02 },
+					"range": { "base": 76.0, "growth": 0.0 }
+				},
+				{
+					"name": "Rending Claw",
+					"type": "MELEE",
+					"description": "Swipes quickly at heroes crowding its front.",
+					"amount": { "base": 9.0, "growth": 0.07 },
+					"cooldown": { "base": 2.3, "growth": -0.02 },
+					"range": { "base": 54.0, "growth": 0.0 },
+					"chance": 1.0
+				},
+				{
+					"name": "Mitotic Split",
+					"type": "PASSIVE",
+					"description": "Splits into 2 medium bodies on defeat, then 4 agile minis to surround the squad. Resists 92% of knockback and floor spikes."
+				}
+			]
+		}
 	}
 }

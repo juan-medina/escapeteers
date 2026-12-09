@@ -20,10 +20,6 @@ enum State {
 	CLEARED,
 }
 
-const TOTAL_WAVES: int = 3
-const WAVE_START_DELAY: float = 0.8
-const INTER_WAVE_DELAY: float = 1.4
-const PENTAGRAM_DELAY: float = 0.65
 const MIN_PLAYER_SPAWN_DIST_SQ: int = 16
 
 var room: Rect2i = Rect2i()
@@ -136,7 +132,7 @@ func start() -> void:
 	is_locked = true
 	current_wave = 1
 	state = State.WAVE_DELAY
-	timer = WAVE_START_DELAY
+	timer = EncounterData.wave_ambush.wave_start_delay
 	wave_remaining = 0
 	pending_spawns.clear()
 
@@ -144,7 +140,7 @@ func start() -> void:
 func begin_pentagrams(spawns: Array[Dictionary]) -> void:
 	pending_spawns = spawns
 	state = State.PENTAGRAM_TELEGRAPH
-	timer = PENTAGRAM_DELAY
+	timer = EncounterData.wave_ambush.pentagram_delay
 
 
 func activate_wave(spawned_count: int) -> void:
@@ -155,10 +151,11 @@ func activate_wave(spawned_count: int) -> void:
 
 
 func advance_or_clear() -> bool:
-	if current_wave < TOTAL_WAVES:
+	var cfg: EncounterData.WaveAmbushConfig = EncounterData.wave_ambush
+	if current_wave < cfg.total_waves:
 		current_wave += 1
 		state = State.WAVE_DELAY
-		timer = INTER_WAVE_DELAY
+		timer = cfg.inter_wave_delay
 		return false
 	clear()
 	return true
@@ -193,93 +190,28 @@ func update(delta: float) -> Dictionary:
 
 
 func build_wave_roster(wave_idx: int) -> Array[StringName]:
+	var cfg: EncounterData.WaveAmbushConfig = EncounterData.wave_ambush
 	var roster: Array[StringName] = []
 	if wave_idx == 1:
-		var count: int = maxi(4, roundi(float(base_quota) * 0.55))
-		for i: int in range(count):
-			if depth >= 7:
-				var mod7: int = i % 4
-				if mod7 == 0:
-					roster.append(&"hellbat")
-				elif mod7 == 1:
-					roster.append(&"hellhound")
-				elif mod7 == 2:
-					roster.append(&"armored_orc")
-				else:
-					roster.append(&"lava_slime")
-			elif depth >= 4:
-				var mod4: int = i % 4
-				if mod4 == 1:
-					roster.append(&"hellhound")
-				elif mod4 == 2:
-					roster.append(&"armored_orc")
-				elif mod4 == 3:
-					roster.append(&"lava_slime")
-				else:
-					roster.append(&"skeleton")
-			else:
-				roster.append(&"lava_slime" if (i % 4 == 3) else &"skeleton")
+		var w1: EncounterData.AmbushWaveConfig = cfg.wave_1
+		var count: int = maxi(w1.min_count, roundi(float(base_quota) * w1.quota_mult))
+		_append_cycled_roster(roster, w1.get_roster_cycle(depth), count)
 	elif wave_idx == 2:
-		var count: int = maxi(7, roundi(float(base_quota) * 1.05))
-		for i: int in range(count):
-			var mod: int = i % 5
-			if depth >= 7:
-				match mod:
-					0:
-						roster.append(&"hellhound")
-					1:
-						roster.append(&"ghostfire")
-					2:
-						roster.append(&"armored_orc")
-					3:
-						roster.append(&"skeleton_archer")
-					_:
-						roster.append(&"hellbat")
-			elif depth >= 4:
-				match mod:
-					1:
-						roster.append(&"skeleton_archer")
-					2:
-						roster.append(&"hellhound")
-					3:
-						roster.append(&"armored_orc")
-					4:
-						roster.append(&"lava_slime")
-					_:
-						roster.append(&"skeleton")
-			else:
-				if mod == 1 or mod == 3:
-					roster.append(&"skeleton_archer")
-				elif mod == 4:
-					roster.append(&"lava_slime")
-				else:
-					roster.append(&"skeleton")
+		var w2: EncounterData.AmbushWaveConfig = cfg.wave_2
+		var count: int = maxi(w2.min_count, roundi(float(base_quota) * w2.quota_mult))
+		_append_cycled_roster(roster, w2.get_roster_cycle(depth), count)
 	else:
-		# Double the normal NECRO_CRYPT summoner count (1->2 at depth<=6, 2->4 at depth>=7).
-		var necro_count: int = 2 if depth <= 6 else 4
+		var necro_count: int = cfg.get_necromancer_count(depth)
 		for _i: int in range(necro_count):
 			roster.append(&"necromancer")
-		var escort_count: int = maxi(4, roundi(float(base_quota) * 0.50))
-		for j: int in range(escort_count):
-			if depth >= 7:
-				var mod_e: int = j % 3
-				if mod_e == 0:
-					roster.append(&"armored_orc")
-				elif mod_e == 1:
-					roster.append(&"ghostfire")
-				else:
-					roster.append(&"hellhound")
-			elif depth >= 4:
-				var mod_e4: int = j % 3
-				if mod_e4 == 1:
-					roster.append(&"skeleton_archer")
-				elif mod_e4 == 2:
-					roster.append(&"hellhound")
-				else:
-					roster.append(&"skeleton")
-			else:
-				roster.append(&"skeleton_archer" if (j % 3 == 1) else &"skeleton")
+		var escort_count: int = maxi(cfg.escort_min_count, roundi(float(base_quota) * cfg.escort_quota_mult))
+		_append_cycled_roster(roster, cfg.get_final_escort_cycle(depth), escort_count)
 	return roster
+
+
+static func _append_cycled_roster(roster: Array[StringName], cycle: Array[StringName], count: int) -> void:
+	for i: int in range(count):
+		roster.append(cycle[i % cycle.size()])
 
 
 func pick_spawn_cells(plan: WorldPlan, count: int, player_cell: Vector2i) -> Array[Vector2i]:

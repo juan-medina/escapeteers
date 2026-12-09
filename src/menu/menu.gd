@@ -44,6 +44,7 @@ func _ready() -> void:
 	await HeroData.initialize()
 	await EnemyData.initialize()
 	await BossData.initialize()
+	await EncounterData.initialize()
 	await CodexItemsPanel.initialize_data()
 	await CodexEventsPanel.initialize_data()
 	await CodexMechanicsPanel.initialize_data()

@@ -9,24 +9,6 @@ const MIN_ROOM_DIM: int = 20
 const PLATE_COUNT: int = 3
 const MIN_BAIT_DIST_SQ: int = 25
 const MIN_PLATE_SPACING_SQ: int = 49
-const DEPTH_MID_MIN: int = 5
-const DEPTH_LATE_MIN: int = 10
-const OPENING_SPAWN_EARLY: int = 5
-const OPENING_SPAWN_MID: int = 7
-const OPENING_SPAWN_LATE: int = 9
-const TRICKLE_SPAWN_EARLY: int = 3
-const TRICKLE_SPAWN_MID: int = 4
-const TRICKLE_SPAWN_LATE: int = 5
-const TRICKLE_INTERVAL_EARLY: float = 4.0
-const TRICKLE_INTERVAL_MID: float = 3.2
-const TRICKLE_INTERVAL_LATE: float = 2.6
-const MAX_ALIVE_EARLY: int = 10
-const MAX_ALIVE_MID: int = 15
-const MAX_ALIVE_LATE: int = 22
-const PLATE_SURGE_EARLY: int = 2
-const PLATE_SURGE_MID: int = 3
-const PLATE_SURGE_LATE: int = 4
-const MAX_XP_GRANTS: int = 10
 
 var room: Rect2i = Rect2i()
 var bait_cell: Vector2i = Vector2i.ZERO
@@ -124,80 +106,30 @@ static func _is_open_plate_floor(plan: WorldPlan, c: Vector2i) -> bool:
 
 
 func get_opening_spawn_count() -> int:
-	if depth >= DEPTH_LATE_MIN:
-		return OPENING_SPAWN_LATE
-	if depth >= DEPTH_MID_MIN:
-		return OPENING_SPAWN_MID
-	return OPENING_SPAWN_EARLY
+	return EncounterData.rune_plates.get_spawn_tier(depth).opening_spawn
 
 
 func get_trickle_spawn_count() -> int:
-	if depth >= DEPTH_LATE_MIN:
-		return TRICKLE_SPAWN_LATE
-	if depth >= DEPTH_MID_MIN:
-		return TRICKLE_SPAWN_MID
-	return TRICKLE_SPAWN_EARLY
+	return EncounterData.rune_plates.get_spawn_tier(depth).trickle_spawn
 
 
 func get_max_alive() -> int:
-	if depth >= DEPTH_LATE_MIN:
-		return MAX_ALIVE_LATE
-	if depth >= DEPTH_MID_MIN:
-		return MAX_ALIVE_MID
-	return MAX_ALIVE_EARLY
+	return EncounterData.rune_plates.get_spawn_tier(depth).max_alive
 
 
 func get_trickle_interval() -> float:
-	if depth >= DEPTH_LATE_MIN:
-		return TRICKLE_INTERVAL_LATE
-	if depth >= DEPTH_MID_MIN:
-		return TRICKLE_INTERVAL_MID
-	return TRICKLE_INTERVAL_EARLY
+	return EncounterData.rune_plates.get_spawn_tier(depth).trickle_interval
 
 
 func get_plate_surge_count() -> int:
-	if depth >= DEPTH_LATE_MIN:
-		return PLATE_SURGE_LATE
-	if depth >= DEPTH_MID_MIN:
-		return PLATE_SURGE_MID
-	return PLATE_SURGE_EARLY
+	return EncounterData.rune_plates.get_spawn_tier(depth).plate_surge
 
 
 func build_spawn_roster(count: int) -> Array[StringName]:
+	var cycle: Array[StringName] = EncounterData.rune_plates.get_roster_cycle(depth)
 	var roster: Array[StringName] = []
 	for i: int in range(count):
-		var idx: int = (total_spawned + i) % 5
-		if depth >= 7:
-			match idx:
-				0:
-					roster.append(&"hellhound")
-				1:
-					roster.append(&"ghostfire")
-				2:
-					roster.append(&"armored_orc")
-				3:
-					roster.append(&"skeleton_archer")
-				_:
-					roster.append(&"hellbat")
-		elif depth >= 4:
-			match idx:
-				1:
-					roster.append(&"skeleton_archer")
-				2:
-					roster.append(&"hellhound")
-				3:
-					roster.append(&"armored_orc")
-				4:
-					roster.append(&"hellbat")
-				_:
-					roster.append(&"skeleton")
-		else:
-			if idx == 1 or idx == 3:
-				roster.append(&"skeleton_archer")
-			elif idx == 4:
-				roster.append(&"lava_slime")
-			else:
-				roster.append(&"skeleton")
+		roster.append(cycle[(total_spawned + i) % cycle.size()])
 	return roster
 
 

@@ -13,56 +13,22 @@ enum AttackState {
 	CLAW,
 }
 
-const MAX_SPLIT_TIER: int = 2
-const TIER_SCALES: Array[float] = [3.0, 2.0, 1.35]
-const TIER_HP_SHARES: Array[float] = [0.34, 0.18, 0.075]
-const TIER_UNBORN_SHARES: Array[float] = [0.66, 0.15, 0.0]
-const TIER_DAMAGE_MULTS: Array[float] = [1.0, 0.55, 0.34]
-const TIER_COOLDOWN_MULTS: Array[float] = [1.0, 1.35, 1.85]
-const TIER_SPEED_MULTS: Array[float] = [1.0, 1.18, 1.38]
-const TIER_HURTBOX_RADII: Array[float] = [24.0, 17.0, 12.0]
-const TIER_COLLISION_RADII: Array[float] = [16.0, 12.0, 9.0]
-const TIER_LEAP_RADII: Array[float] = [68.0, 52.0, 40.0]
-const TIER_SLAM_RADII: Array[float] = [76.0, 58.0, 44.0]
-const TIER_CLAW_RADII: Array[float] = [56.0, 44.0, 36.0]
-const TIER_SEAL_SCALES: Array[float] = [2.6, 1.8, 1.2]
-const TIER_LEAP_ARC_HEIGHTS: Array[float] = [44.0, 34.0, 24.0]
-
-const LEAP_TRIGGER_RADIUS: float = 320.0
-const LEAP_MIN_DIST: float = 48.0
-const LEAP_MAX_DIST: float = 260.0
 const LEAP_RAY_STEP: float = 8.0
 const LEAP_WALL_MARGIN_PAD: float = 4.0
 const COLLISION_FEET_OFFSET: Vector2 = Vector2(0.0, 8.0)
-const LEAP_WINDUP_TIME: float = 1.05
-const ENRAGED_LEAP_WINDUP_TIME: float = 0.88
-const LEAP_SPEED: float = 290.0
-const ENRAGED_LEAP_SPEED: float = 330.0
 const LEAP_BRACE_FRAME: int = 3
 const LEAP_RELEASE_FRAME: int = 5
-const LEAP_KNOCKBACK: float = 190.0
 
-const SLAM_TRIGGER_RADIUS: float = 96.0
-const SLAM_WINDUP_TIME: float = 1.00
-const ENRAGED_SLAM_WINDUP_TIME: float = 0.85
 const SLAM_BRACE_FRAME: int = 3
 const SLAM_RELEASE_FRAME: int = 4
-const SLAM_KNOCKBACK: float = 210.0
 const SLAM_MAX_DURATION: float = 1.60
 
-const CLAW_TRIGGER_RADIUS: float = 54.0
 const CLAW_HIT_FRAME: int = 4
 const CLAW_FALLBACK_HIT_TIME: float = 0.44
 const CLAW_MAX_DURATION: float = 0.95
-const CLAW_KNOCKBACK: float = 120.0
 
-const SPLIT_OFFSET_DIST: float = 64.0
 const SPAWN_POP_DURATION: float = 0.40
 const SPLIT_POP_ARC_HEIGHT: float = 22.0
-const MIN_ROOM_LEAP_GAP_MSEC: int = 2000
-const SIBLING_SEPARATION_RADIUS: float = 84.0
-const SIBLING_SEPARATION_WEIGHT: float = 0.85
-const FLANK_OFFSET_DIST: float = 56.0
 const NORMAL_COLLISION_MASK: int = 1 | 2 | 4
 const DASH_COLLISION_MASK: int = 1
 const ANNOUNCE_COLOR: Color = Color(0.95, 0.22, 0.38, 1.0)
@@ -74,6 +40,46 @@ static var _room_next_leap_msec: Dictionary[Rect2i, int] = {}
 var split_tier: int = 0
 var flank_index: int = 0
 var encounter_max_health: float = 3400.0
+
+var _max_split_tier: int = 2
+var _tier_scales: Array[float] = [3.0, 2.0, 1.35]
+var _tier_hp_shares: Array[float] = [0.34, 0.18, 0.075]
+var _tier_unborn_shares: Array[float] = [0.66, 0.15, 0.0]
+var _tier_damage_mults: Array[float] = [1.0, 0.55, 0.34]
+var _tier_cooldown_mults: Array[float] = [1.0, 1.35, 1.85]
+var _tier_speed_mults: Array[float] = [1.0, 1.18, 1.38]
+var _tier_hurtbox_radii: Array[float] = [24.0, 17.0, 12.0]
+var _tier_collision_radii: Array[float] = [16.0, 12.0, 9.0]
+var _tier_leap_radii: Array[float] = [68.0, 52.0, 40.0]
+var _tier_slam_radii: Array[float] = [76.0, 58.0, 44.0]
+var _tier_claw_radii: Array[float] = [56.0, 44.0, 36.0]
+var _tier_seal_scales: Array[float] = [2.6, 1.8, 1.2]
+var _tier_leap_arc_heights: Array[float] = [44.0, 34.0, 24.0]
+var _split_offset_dist: float = 64.0
+var _min_room_leap_gap_msec: int = 2000
+var _sibling_separation_radius: float = 84.0
+var _sibling_separation_weight: float = 0.85
+var _flank_offset_dist: float = 56.0
+
+var _leap_trigger_radius: float = 320.0
+var _leap_min_dist: float = 48.0
+var _leap_max_dist: float = 260.0
+var _leap_windup_time: float = 1.05
+var _enraged_leap_windup_time: float = 0.88
+var _leap_speed: float = 290.0
+var _enraged_leap_speed: float = 330.0
+var _leap_knockback: float = 190.0
+var _leap_initial_delay: float = 1.5
+
+var _slam_trigger_radius: float = 96.0
+var _slam_windup_time: float = 1.00
+var _enraged_slam_windup_time: float = 0.85
+var _slam_knockback: float = 210.0
+var _slam_initial_delay: float = 2.8
+
+var _claw_trigger_radius: float = 54.0
+var _claw_knockback: float = 120.0
+var _claw_initial_delay: float = 1.2
 
 var _attack_state: AttackState = AttackState.NONE
 var _action_triggered: bool = false
@@ -111,9 +117,9 @@ var _claw_cooldown: float = 2.3
 func _ready() -> void:
 	boss_id = &"adirban"
 	uses_shared_enrage = true
-	boss_hurtbox_radius = TIER_HURTBOX_RADII[0]
 	boss_hurtbox_offset = Vector2(0.0, 2.0)
 	super._ready()
+	_apply_tuning()
 	if not _active_instances.has(self):
 		_active_instances.append(self)
 	_base_speed = speed
@@ -122,6 +128,57 @@ func _ready() -> void:
 	_refresh_skill_stats()
 	_apply_tier_profile()
 	_animated_sprite.frame_changed.connect(_on_sprite_frame_changed)
+
+
+func _apply_tuning() -> void:
+	if boss_data == null:
+		return
+	var sp: Dictionary = CharacterData.req_dict(boss_data.tuning, &"split")
+	_max_split_tier = CharacterData.req_int(sp, &"max_tier")
+	_tier_scales = CharacterData.req_float_array(sp, &"tier_scales")
+	_tier_hp_shares = CharacterData.req_float_array(sp, &"tier_hp_shares")
+	_tier_unborn_shares = CharacterData.req_float_array(sp, &"tier_unborn_shares")
+	_tier_damage_mults = CharacterData.req_float_array(sp, &"tier_damage_mults")
+	_tier_cooldown_mults = CharacterData.req_float_array(sp, &"tier_cooldown_mults")
+	_tier_speed_mults = CharacterData.req_float_array(sp, &"tier_speed_mults")
+	_tier_hurtbox_radii = CharacterData.req_float_array(sp, &"tier_hurtbox_radii")
+	_tier_collision_radii = CharacterData.req_float_array(sp, &"tier_collision_radii")
+	_tier_leap_radii = CharacterData.req_float_array(sp, &"tier_leap_radii")
+	_tier_slam_radii = CharacterData.req_float_array(sp, &"tier_slam_radii")
+	_tier_claw_radii = CharacterData.req_float_array(sp, &"tier_claw_radii")
+	_tier_seal_scales = CharacterData.req_float_array(sp, &"tier_seal_scales")
+	_tier_leap_arc_heights = CharacterData.req_float_array(sp, &"tier_leap_arc_heights")
+	_split_offset_dist = CharacterData.req_float(sp, &"offset_dist")
+	_min_room_leap_gap_msec = CharacterData.req_int(sp, &"min_room_leap_gap_msec")
+	_sibling_separation_radius = CharacterData.req_float(sp, &"sibling_separation_radius")
+	_sibling_separation_weight = CharacterData.req_float(sp, &"sibling_separation_weight")
+	_flank_offset_dist = CharacterData.req_float(sp, &"flank_offset_dist")
+
+	var lp: Dictionary = CharacterData.req_dict(boss_data.tuning, &"leap")
+	_leap_trigger_radius = CharacterData.req_float(lp, &"trigger_radius")
+	_leap_min_dist = CharacterData.req_float(lp, &"min_dist")
+	_leap_max_dist = CharacterData.req_float(lp, &"max_dist")
+	_leap_windup_time = CharacterData.req_float(lp, &"windup_time")
+	_enraged_leap_windup_time = CharacterData.req_float(lp, &"enraged_windup_time")
+	_leap_speed = CharacterData.req_float(lp, &"speed")
+	_enraged_leap_speed = CharacterData.req_float(lp, &"enraged_speed")
+	_leap_knockback = CharacterData.req_float(lp, &"knockback")
+	_leap_initial_delay = CharacterData.req_float(lp, &"initial_delay")
+
+	var sl: Dictionary = CharacterData.req_dict(boss_data.tuning, &"slam")
+	_slam_trigger_radius = CharacterData.req_float(sl, &"trigger_radius")
+	_slam_windup_time = CharacterData.req_float(sl, &"windup_time")
+	_enraged_slam_windup_time = CharacterData.req_float(sl, &"enraged_windup_time")
+	_slam_knockback = CharacterData.req_float(sl, &"knockback")
+	_slam_initial_delay = CharacterData.req_float(sl, &"initial_delay")
+
+	var cl: Dictionary = CharacterData.req_dict(boss_data.tuning, &"claw")
+	_claw_trigger_radius = CharacterData.req_float(cl, &"trigger_radius")
+	_claw_knockback = CharacterData.req_float(cl, &"knockback")
+	_claw_initial_delay = CharacterData.req_float(cl, &"initial_delay")
+	_leap_timer = _leap_initial_delay
+	_slam_timer = _slam_initial_delay
+	_claw_timer = _claw_initial_delay
 
 
 func _exit_tree() -> void:
@@ -144,7 +201,7 @@ func configure_split(boss_level: int, spec: Dictionary) -> void:
 	var raw_max_hp: float = spec[&"encounter_max_hp"]
 	var origin_pos: Vector2 = spec[&"origin_pos"]
 	var target_pos: Vector2 = spec[&"pos"]
-	split_tier = clampi(raw_tier, 0, MAX_SPLIT_TIER)
+	split_tier = clampi(raw_tier, 0, _max_split_tier)
 	flank_index = raw_flank
 	show_individual_health_bar = split_tier > 0
 	set_level(boss_level)
@@ -186,13 +243,13 @@ func get_encounter_max_hp() -> float:
 func get_unborn_hp() -> float:
 	if _has_split or is_dead:
 		return 0.0
-	return encounter_max_health * TIER_UNBORN_SHARES[split_tier]
+	return encounter_max_health * _tier_unborn_shares[split_tier]
 
 
 func take_damage(amount: float, flash_hurt: bool = true) -> void:
 	if is_dead or not visible or not is_awakened:
 		return
-	if health - amount <= 0.0 and split_tier < MAX_SPLIT_TIER and not _has_split:
+	if health - amount <= 0.0 and split_tier < _max_split_tier and not _has_split:
 		_trigger_split()
 	super.take_damage(amount, flash_hurt)
 
@@ -214,24 +271,24 @@ func _refresh_skill_stats() -> void:
 
 
 func _apply_tier_profile() -> void:
-	var scale_val: float = TIER_SCALES[split_tier]
+	var scale_val: float = _tier_scales[split_tier]
 	boss_scale = scale_val
-	boss_hurtbox_radius = TIER_HURTBOX_RADII[split_tier]
-	var hp_share: float = TIER_HP_SHARES[split_tier]
+	boss_hurtbox_radius = _tier_hurtbox_radii[split_tier]
+	var hp_share: float = _tier_hp_shares[split_tier]
 	max_health = maxf(1.0, encounter_max_health * hp_share)
 	health = max_health
 	xp_value = maxf(1.0, _base_xp_value * hp_share)
-	speed = _base_speed * TIER_SPEED_MULTS[split_tier]
+	speed = _base_speed * _tier_speed_mults[split_tier]
 
 	if not is_node_ready():
 		return
 	_animated_sprite.scale = Vector2(scale_val, scale_val)
 	hurtbox.setup(self, boss_hurtbox_radius, boss_hurtbox_offset, 128)
-	_boss_seal.scale = Vector2(TIER_SEAL_SCALES[split_tier], TIER_SEAL_SCALES[split_tier])
+	_boss_seal.scale = Vector2(_tier_seal_scales[split_tier], _tier_seal_scales[split_tier])
 	var circle: CircleShape2D = _collision_shape.shape as CircleShape2D
 	if circle != null:
 		var unique_shape: CircleShape2D = circle.duplicate() as CircleShape2D
-		unique_shape.radius = TIER_COLLISION_RADII[split_tier]
+		unique_shape.radius = _tier_collision_radii[split_tier]
 		_collision_shape.shape = unique_shape
 	var scale_ratio: float = scale_val / 2.5
 	_status_vfx.head_y = -24.0 * scale_ratio
@@ -242,9 +299,9 @@ func _apply_tier_profile() -> void:
 func _on_boss_awakened() -> void:
 	_room_next_leap_msec.erase(home_room)
 	_boss_seal.custom_ring_color = Color(0.88, 0.16, 0.34, 0.42)
-	_leap_timer = 1.5
-	_slam_timer = 2.8
-	_claw_timer = 1.2
+	_leap_timer = _leap_initial_delay
+	_slam_timer = _slam_initial_delay
+	_claw_timer = _claw_initial_delay
 	_flank_phase = randf() * TAU
 
 
@@ -305,12 +362,12 @@ func _process_boss_ai(delta: float) -> void:
 		if leap_target != null and _start_leap(leap_target, cd_scale):
 			return
 
-	if _slam_timer <= 0.0 and _has_hero_within(SLAM_TRIGGER_RADIUS):
+	if _slam_timer <= 0.0 and _has_hero_within(_slam_trigger_radius):
 		_start_slam(cd_scale)
 		return
 
 	if _claw_timer <= 0.0:
-		var close_hero: Hero = _find_closest_hero_within(CLAW_TRIGGER_RADIUS)
+		var close_hero: Hero = _find_closest_hero_within(_claw_trigger_radius)
 		if close_hero != null:
 			_start_claw(close_hero, cd_scale)
 			return
@@ -326,7 +383,7 @@ func _process_boss_ai(delta: float) -> void:
 	var move_vec: Vector2 = (waypoint - global_position).normalized()
 	var sep_vec: Vector2 = _get_sibling_separation_vector()
 	if sep_vec.length_squared() > 0.001:
-		move_vec = (move_vec + sep_vec * SIBLING_SEPARATION_WEIGHT).normalized()
+		move_vec = (move_vec + sep_vec * _sibling_separation_weight).normalized()
 	velocity = (move_vec * get_enraged_speed()) + _knockback_velocity
 	move_and_slide()
 	_enforce_home_room_bounds()
@@ -341,7 +398,7 @@ func _get_flank_chase_goal(delta: float) -> Vector2:
 		return base_goal
 	var sector_angle: float = TAU / 2.0 if split_tier == 1 else TAU / 4.0
 	var flank_angle: float = float(flank_index) * sector_angle + _flank_phase
-	var offset_goal: Vector2 = target.global_position + Vector2.from_angle(flank_angle) * FLANK_OFFSET_DIST
+	var offset_goal: Vector2 = target.global_position + Vector2.from_angle(flank_angle) * _flank_offset_dist
 	return _clamp_point_in_room(offset_goal)
 
 
@@ -354,7 +411,7 @@ func _get_sibling_separation_vector() -> Vector2:
 	if split_tier == 0:
 		return Vector2.ZERO
 	var push: Vector2 = Vector2.ZERO
-	var rad_sq: float = SIBLING_SEPARATION_RADIUS * SIBLING_SEPARATION_RADIUS
+	var rad_sq: float = _sibling_separation_radius * _sibling_separation_radius
 	for sibling: Adirban in _active_instances:
 		if sibling == self or not is_instance_valid(sibling) or sibling.is_dead or sibling.home_room != home_room:
 			continue
@@ -367,7 +424,7 @@ func _get_sibling_separation_vector() -> Vector2:
 			push += Vector2.from_angle(fallback_angle)
 		else:
 			var dist: float = sqrt(d_sq)
-			push += (diff / dist) * (1.0 - dist / SIBLING_SEPARATION_RADIUS)
+			push += (diff / dist) * (1.0 - dist / _sibling_separation_radius)
 	return push.limit_length(1.0)
 
 
@@ -422,7 +479,7 @@ func _process_leap_dash(delta: float) -> void:
 	velocity = step_delta / maxf(delta, 0.0001)
 	move_and_slide()
 	_enforce_home_room_bounds()
-	_animated_sprite.position.y = -4.0 * TIER_LEAP_ARC_HEIGHTS[split_tier] * t * (1.0 - t)
+	_animated_sprite.position.y = -4.0 * _tier_leap_arc_heights[split_tier] * t * (1.0 - t)
 	if t >= 1.0:
 		_animated_sprite.position.y = 0.0
 		velocity = Vector2.ZERO
@@ -458,7 +515,7 @@ func _pick_leap_target() -> Hero:
 	var best_unclaimed_sq: float = -1.0
 	var best_fallback: Hero = null
 	var best_fallback_sq: float = -1.0
-	var max_sq: float = LEAP_TRIGGER_RADIUS * LEAP_TRIGGER_RADIUS
+	var max_sq: float = _leap_trigger_radius * _leap_trigger_radius
 	var claim_sq: float = 56.0 * 56.0
 	for hero: Hero in Hero.active_heroes:
 		if not CombatAction.is_valid_target(hero):
@@ -488,10 +545,10 @@ func _pick_leap_target() -> Hero:
 
 func _start_leap(leap_target: Hero, cd_scale: float) -> bool:
 	var diff: Vector2 = leap_target.global_position - global_position
-	var raw_dist: float = clampf(diff.length(), LEAP_MIN_DIST, LEAP_MAX_DIST)
+	var raw_dist: float = clampf(diff.length(), _leap_min_dist, _leap_max_dist)
 	var dir: Vector2 = (diff / diff.length()) if diff.length_squared() > 1.0 else (Vector2.LEFT if flip_h else Vector2.RIGHT)
 	var clear_dist: float = _compute_clear_distance(dir, raw_dist, split_tier)
-	if clear_dist < LEAP_MIN_DIST:
+	if clear_dist < _leap_min_dist:
 		return false
 	_leap_target_pos = global_position + dir * clear_dist
 	CombatAction.face_target(self, leap_target, 2.0)
@@ -499,14 +556,14 @@ func _start_leap(leap_target: Hero, cd_scale: float) -> bool:
 	_attack_state = AttackState.LEAP_WINDUP
 	_action_triggered = false
 	_attack_elapsed = 0.0
-	var windup: float = ENRAGED_LEAP_WINDUP_TIME if is_enraged else LEAP_WINDUP_TIME
+	var windup: float = _enraged_leap_windup_time if is_enraged else _leap_windup_time
 	_leap_windup_remaining = windup
-	_leap_timer = _leap_cooldown * TIER_COOLDOWN_MULTS[split_tier] * cd_scale
-	_room_next_leap_msec[home_room] = Time.get_ticks_msec() + MIN_ROOM_LEAP_GAP_MSEC
+	_leap_timer = _leap_cooldown * _tier_cooldown_mults[split_tier] * cd_scale
+	_room_next_leap_msec[home_room] = Time.get_ticks_msec() + _min_room_leap_gap_msec
 	combat_state = CombatState.ATTACKING
 
 	_leap_telegraph.global_position = _leap_target_pos
-	_leap_telegraph.radius = TIER_LEAP_RADII[split_tier]
+	_leap_telegraph.radius = _tier_leap_radii[split_tier]
 	_leap_telegraph.start(windup + 0.70, 0.70)
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
 	if split_tier == 0:
@@ -519,7 +576,7 @@ func _begin_leap_dash() -> void:
 	_attack_state = AttackState.LEAP_DASH
 	_attack_elapsed = 0.0
 	_leap_start_pos = global_position
-	var dash_speed: float = (ENRAGED_LEAP_SPEED if is_enraged else LEAP_SPEED) * TIER_SPEED_MULTS[split_tier]
+	var dash_speed: float = (_enraged_leap_speed if is_enraged else _leap_speed) * _tier_speed_mults[split_tier]
 	_leap_duration = clampf(_leap_start_pos.distance_to(_leap_target_pos) / maxf(1.0, dash_speed), 0.30, 0.65)
 	collision_mask = DASH_COLLISION_MASK
 	play(ANIM_ATTACK_MELEE2)
@@ -535,8 +592,8 @@ func _execute_leap_impact() -> void:
 		boss_shake_requested.emit(3.6, 0.20)
 	var center: Vector2 = _leap_telegraph.global_position
 	var leap_rad: float = _leap_telegraph.radius
-	var dmg: float = get_enraged_damage(_leap_damage * TIER_DAMAGE_MULTS[split_tier])
-	var kb: float = LEAP_KNOCKBACK * TIER_DAMAGE_MULTS[split_tier]
+	var dmg: float = get_enraged_damage(_leap_damage * _tier_damage_mults[split_tier])
+	var kb: float = _leap_knockback * _tier_damage_mults[split_tier]
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
@@ -558,11 +615,11 @@ func _start_slam(cd_scale: float) -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_slam_impacted = false
-	var windup: float = ENRAGED_SLAM_WINDUP_TIME if is_enraged else SLAM_WINDUP_TIME
+	var windup: float = _enraged_slam_windup_time if is_enraged else _slam_windup_time
 	_slam_windup_remaining = windup
-	_slam_timer = _slam_cooldown * TIER_COOLDOWN_MULTS[split_tier] * cd_scale
+	_slam_timer = _slam_cooldown * _tier_cooldown_mults[split_tier] * cd_scale
 	combat_state = CombatState.ATTACKING
-	_slam_telegraph.radius = TIER_SLAM_RADII[split_tier]
+	_slam_telegraph.radius = _tier_slam_radii[split_tier]
 	_slam_telegraph.start(windup, minf(0.25, windup * 0.26))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
 	if split_tier == 0:
@@ -579,8 +636,8 @@ func _execute_slam_impact() -> void:
 		boss_shake_requested.emit(3.6, 0.20)
 	var center: Vector2 = _slam_telegraph.global_position
 	var slam_rad: float = _slam_telegraph.radius
-	var dmg: float = get_enraged_damage(_slam_damage * TIER_DAMAGE_MULTS[split_tier])
-	var kb: float = SLAM_KNOCKBACK * TIER_DAMAGE_MULTS[split_tier]
+	var dmg: float = get_enraged_damage(_slam_damage * _tier_damage_mults[split_tier])
+	var kb: float = _slam_knockback * _tier_damage_mults[split_tier]
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
@@ -598,7 +655,7 @@ func _start_claw(close_hero: Hero, cd_scale: float) -> void:
 	_attack_state = AttackState.CLAW
 	_action_triggered = false
 	_attack_elapsed = 0.0
-	_claw_timer = _claw_cooldown * TIER_COOLDOWN_MULTS[split_tier] * cd_scale
+	_claw_timer = _claw_cooldown * _tier_cooldown_mults[split_tier] * cd_scale
 	combat_state = CombatState.ATTACKING
 	CombatAction.face_target(self, close_hero, 2.0)
 	play(ANIM_ATTACK_MELEE1)
@@ -607,9 +664,9 @@ func _start_claw(close_hero: Hero, cd_scale: float) -> void:
 func _execute_claw_hit() -> void:
 	Audio.play_sfx(Audio.Sfx.HEAVY_IMPACT)
 	var face_dir: Vector2 = Vector2.LEFT if flip_h else Vector2.RIGHT
-	var dmg: float = get_enraged_damage(_claw_damage * TIER_DAMAGE_MULTS[split_tier])
-	var kb: float = CLAW_KNOCKBACK * TIER_DAMAGE_MULTS[split_tier]
-	var claw_rad: float = TIER_CLAW_RADII[split_tier]
+	var dmg: float = get_enraged_damage(_claw_damage * _tier_damage_mults[split_tier])
+	var kb: float = _claw_knockback * _tier_damage_mults[split_tier]
+	var claw_rad: float = _tier_claw_radii[split_tier]
 	for hero: Hero in Hero.active_heroes.duplicate():
 		if not CombatAction.is_valid_target(hero):
 			continue
@@ -626,7 +683,7 @@ func _execute_claw_hit() -> void:
 
 
 func _on_death() -> void:
-	if split_tier < MAX_SPLIT_TIER and not _has_split:
+	if split_tier < _max_split_tier and not _has_split:
 		_trigger_split()
 	super._on_death()
 	_unregister_active_instance()
@@ -640,11 +697,11 @@ func _trigger_split() -> void:
 		if to_target.length_squared() > 0.01:
 			perp = Vector2(-to_target.y, to_target.x)
 	var alt_axis: Vector2 = Vector2(-perp.y, perp.x)
-	var child_tier: int = mini(split_tier + 1, MAX_SPLIT_TIER)
-	var p_a: Vector2 = global_position - perp * _compute_clear_distance(-perp, SPLIT_OFFSET_DIST, child_tier)
-	var p_b: Vector2 = global_position + perp * _compute_clear_distance(perp, SPLIT_OFFSET_DIST, child_tier)
-	var alt_a: Vector2 = global_position - alt_axis * _compute_clear_distance(-alt_axis, SPLIT_OFFSET_DIST, child_tier)
-	var alt_b: Vector2 = global_position + alt_axis * _compute_clear_distance(alt_axis, SPLIT_OFFSET_DIST, child_tier)
+	var child_tier: int = mini(split_tier + 1, _max_split_tier)
+	var p_a: Vector2 = global_position - perp * _compute_clear_distance(-perp, _split_offset_dist, child_tier)
+	var p_b: Vector2 = global_position + perp * _compute_clear_distance(perp, _split_offset_dist, child_tier)
+	var alt_a: Vector2 = global_position - alt_axis * _compute_clear_distance(-alt_axis, _split_offset_dist, child_tier)
+	var alt_b: Vector2 = global_position + alt_axis * _compute_clear_distance(alt_axis, _split_offset_dist, child_tier)
 	var chosen_positions: Array[Vector2] = [p_a, p_b]
 	if alt_a.distance_squared_to(alt_b) > p_a.distance_squared_to(p_b):
 		chosen_positions = [alt_a, alt_b]
@@ -673,7 +730,7 @@ func _trigger_split() -> void:
 func _compute_clear_distance(dir: Vector2, max_dist: float, tier_idx: int) -> float:
 	if map == null:
 		return max_dist
-	var radius: float = TIER_COLLISION_RADII[clampi(tier_idx, 0, MAX_SPLIT_TIER)]
+	var radius: float = _tier_collision_radii[clampi(tier_idx, 0, _max_split_tier)]
 	var wall_margin: float = radius + LEAP_WALL_MARGIN_PAD
 	var side_offset: Vector2 = Vector2(-dir.y, dir.x) * (radius * 0.75)
 	var interior: Rect2i = home_room.grow(-1) if home_room != Rect2i() else Rect2i()

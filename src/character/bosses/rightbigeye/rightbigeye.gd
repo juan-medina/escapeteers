@@ -13,34 +13,12 @@ enum AttackState {
 	LASH,
 }
 
-const BEAM_MAX_LENGTH: float = 320.0
-const BEAM_WIDTH: float = 20.0
-const BEAM_WINDUP_TIME: float = 1.15
-const ENRAGED_BEAM_WINDUP_TIME: float = 0.95
-const BEAM_SWEEP_DURATION: float = 3.0
-const ENRAGED_BEAM_SWEEP_DURATION: float = 3.2
-const BEAM_ANGULAR_SPEED: float = 0.54
-const ENRAGED_BEAM_ANGULAR_SPEED: float = 0.60
-const BEAM_TICK_INTERVAL: float = 0.55
-const BEAM_KNOCKBACK: float = 80.0
 const BEAM_CHARGE_FRAME: int = 1
 
-const POST_BEAM_SLAM_DELAY: float = 2.4
-const POST_SLAM_BEAM_DELAY: float = 2.0
-
-const SLAM_TRIGGER_RADIUS: float = 104.0
-const SLAM_IMPACT_RADIUS: float = 66.0
-const ENRAGED_SLAM_IMPACT_RADIUS: float = 72.0
-const SLAM_WINDUP_TIME: float = 1.35
-const ENRAGED_SLAM_WINDUP_TIME: float = 1.25
 const SLAM_BRACE_FRAME: int = 4
 const SLAM_RELEASE_FRAME: int = 5
-const SLAM_KNOCKBACK: float = 220.0
 const SLAM_MAX_DURATION: float = 2.05
 
-const LASH_TRIGGER_RADIUS: float = 56.0
-const LASH_HIT_RADIUS: float = 64.0
-const LASH_KNOCKBACK: float = 140.0
 const LASH_HIT_FRAME: int = 5
 const LASH_FALLBACK_HIT_TIME: float = 0.50
 const LASH_MAX_DURATION: float = 1.05
@@ -65,6 +43,34 @@ var _beam_timer: float = 1.6
 var _slam_timer: float = 3.4
 var _lash_timer: float = 1.4
 
+var _beam_max_length: float = 320.0
+var _beam_width: float = 20.0
+var _beam_windup_time: float = 1.15
+var _enraged_beam_windup_time: float = 0.95
+var _beam_sweep_duration: float = 3.0
+var _enraged_beam_sweep_duration: float = 3.2
+var _beam_angular_speed: float = 0.54
+var _enraged_beam_angular_speed: float = 0.60
+var _beam_tick_interval: float = 0.55
+var _beam_knockback: float = 80.0
+var _post_beam_slam_delay: float = 2.4
+var _beam_initial_delay: float = 1.6
+var _beam_enraged_timer_cap: float = 1.2
+
+var _slam_trigger_radius: float = 104.0
+var _slam_impact_radius: float = 66.0
+var _enraged_slam_impact_radius: float = 72.0
+var _slam_windup_time: float = 1.35
+var _enraged_slam_windup_time: float = 1.25
+var _slam_knockback: float = 220.0
+var _post_slam_beam_delay: float = 2.0
+var _slam_initial_delay: float = 3.4
+
+var _lash_trigger_radius: float = 56.0
+var _lash_hit_radius: float = 64.0
+var _lash_knockback: float = 140.0
+var _lash_initial_delay: float = 1.4
+
 var _beam_damage: float = 11.5
 var _beam_cooldown: float = 6.2
 var _slam_damage: float = 15.0
@@ -83,8 +89,47 @@ func _ready() -> void:
 	boss_hurtbox_radius = 22.0
 	boss_hurtbox_offset = Vector2(0.0, 2.0)
 	super._ready()
+	_apply_tuning()
 	_refresh_skill_stats()
 	_animated_sprite.frame_changed.connect(_on_sprite_frame_changed)
+
+
+func _apply_tuning() -> void:
+	if boss_data == null:
+		return
+	var bm: Dictionary = CharacterData.req_dict(boss_data.tuning, &"beam")
+	_beam_max_length = CharacterData.req_float(bm, &"max_length")
+	_beam_width = CharacterData.req_float(bm, &"width")
+	_beam_windup_time = CharacterData.req_float(bm, &"windup_time")
+	_enraged_beam_windup_time = CharacterData.req_float(bm, &"enraged_windup_time")
+	_beam_sweep_duration = CharacterData.req_float(bm, &"sweep_duration")
+	_enraged_beam_sweep_duration = CharacterData.req_float(bm, &"enraged_sweep_duration")
+	_beam_angular_speed = CharacterData.req_float(bm, &"angular_speed")
+	_enraged_beam_angular_speed = CharacterData.req_float(bm, &"enraged_angular_speed")
+	_beam_tick_interval = CharacterData.req_float(bm, &"tick_interval")
+	_beam_knockback = CharacterData.req_float(bm, &"knockback")
+	_post_beam_slam_delay = CharacterData.req_float(bm, &"post_beam_slam_delay")
+	_beam_initial_delay = CharacterData.req_float(bm, &"initial_delay")
+	_beam_enraged_timer_cap = CharacterData.req_float(bm, &"enraged_timer_cap")
+
+	var sl: Dictionary = CharacterData.req_dict(boss_data.tuning, &"slam")
+	_slam_trigger_radius = CharacterData.req_float(sl, &"trigger_radius")
+	_slam_impact_radius = CharacterData.req_float(sl, &"impact_radius")
+	_enraged_slam_impact_radius = CharacterData.req_float(sl, &"enraged_impact_radius")
+	_slam_windup_time = CharacterData.req_float(sl, &"windup_time")
+	_enraged_slam_windup_time = CharacterData.req_float(sl, &"enraged_windup_time")
+	_slam_knockback = CharacterData.req_float(sl, &"knockback")
+	_post_slam_beam_delay = CharacterData.req_float(sl, &"post_slam_beam_delay")
+	_slam_initial_delay = CharacterData.req_float(sl, &"initial_delay")
+
+	var ls: Dictionary = CharacterData.req_dict(boss_data.tuning, &"lash")
+	_lash_trigger_radius = CharacterData.req_float(ls, &"trigger_radius")
+	_lash_hit_radius = CharacterData.req_float(ls, &"hit_radius")
+	_lash_knockback = CharacterData.req_float(ls, &"knockback")
+	_lash_initial_delay = CharacterData.req_float(ls, &"initial_delay")
+	_beam_timer = _beam_initial_delay
+	_slam_timer = _slam_initial_delay
+	_lash_timer = _lash_initial_delay
 
 
 func set_level(new_level: int, _is_patrol: bool = false) -> void:
@@ -110,15 +155,15 @@ func _refresh_skill_stats() -> void:
 
 func _on_boss_awakened() -> void:
 	_boss_seal.custom_ring_color = Color(0.85, 0.28, 0.94, 0.42)
-	_beam_timer = 1.6
-	_slam_timer = 3.4
-	_lash_timer = 1.4
+	_beam_timer = _beam_initial_delay
+	_slam_timer = _slam_initial_delay
+	_lash_timer = _lash_initial_delay
 	_beam_sweep_dir = -1.0 if randi() % 2 == 0 else 1.0
 
 
 func _on_boss_enraged() -> void:
-	_beam_timer = minf(_beam_timer, 1.2)
-	_slam_timer = maxf(_slam_timer, POST_BEAM_SLAM_DELAY)
+	_beam_timer = minf(_beam_timer, _beam_enraged_timer_cap)
+	_slam_timer = maxf(_slam_timer, _post_beam_slam_delay)
 
 
 func _is_uninterruptible() -> bool:
@@ -152,12 +197,12 @@ func _process_boss_ai(delta: float) -> void:
 		_start_beam()
 		return
 
-	if _slam_timer <= 0.0 and _has_hero_within(SLAM_TRIGGER_RADIUS):
+	if _slam_timer <= 0.0 and _has_hero_within(_slam_trigger_radius):
 		_start_slam()
 		return
 
 	if _lash_timer <= 0.0:
-		var close_hero: Hero = _find_closest_hero_within(LASH_TRIGGER_RADIUS)
+		var close_hero: Hero = _find_closest_hero_within(_lash_trigger_radius)
 		if close_hero != null:
 			_start_lash(close_hero, cd_scale)
 			return
@@ -206,7 +251,7 @@ func _process_beam_windup(delta: float) -> void:
 
 func _process_beam_sweep(delta: float) -> void:
 	_beam_sweep_remaining -= delta
-	var angular_speed: float = ENRAGED_BEAM_ANGULAR_SPEED if is_enraged else BEAM_ANGULAR_SPEED
+	var angular_speed: float = _enraged_beam_angular_speed if is_enraged else _beam_angular_speed
 	_beam_angle = wrapf(_beam_angle + _beam_sweep_dir * angular_speed * delta, -PI, PI)
 	_beam_telegraph.set_beam_angle(_beam_angle)
 	flip_h = cos(_beam_angle) < 0.0
@@ -226,18 +271,18 @@ func _process_beam_sweep(delta: float) -> void:
 		var hero_id: int = hero.get_instance_id()
 		if _beam_hero_tick_timers.get(hero_id, 0.0) > 0.0:
 			continue
-		_beam_hero_tick_timers[hero_id] = BEAM_TICK_INTERVAL
+		_beam_hero_tick_timers[hero_id] = _beam_tick_interval
 		hero.take_damage(dmg)
 		var ray_dir: Vector2 = primary_dir
 		if _beam_is_twin and (hero_pos - beam_origin).dot(primary_dir) < 0.0:
 			ray_dir = -primary_dir
 		var behind_tangent: Vector2 = Vector2(-ray_dir.y, ray_dir.x) * (-_beam_sweep_dir)
-		hero.apply_knockback(behind_tangent * BEAM_KNOCKBACK)
+		hero.apply_knockback(behind_tangent * _beam_knockback)
 		attacked.emit(hero, dmg)
 
 	if _beam_sweep_remaining <= 0.0:
 		_beam_timer = _beam_cooldown * enrage_cooldown_mult
-		_slam_timer = maxf(_slam_timer, POST_BEAM_SLAM_DELAY)
+		_slam_timer = maxf(_slam_timer, _post_beam_slam_delay)
 		_beam_telegraph.finish()
 		_finish_attack_state()
 
@@ -281,12 +326,12 @@ func _start_beam() -> void:
 	_attack_state = AttackState.BEAM_WINDUP
 	_action_triggered = false
 	_attack_elapsed = 0.0
-	var windup: float = ENRAGED_BEAM_WINDUP_TIME if is_enraged else BEAM_WINDUP_TIME
+	var windup: float = _enraged_beam_windup_time if is_enraged else _beam_windup_time
 	_beam_windup_remaining = windup
 	combat_state = CombatState.ATTACKING
 	_beam_hero_tick_timers.clear()
 
-	_beam_telegraph.configure(_beam_angle, BEAM_MAX_LENGTH, BEAM_WIDTH, _beam_sweep_dir, _beam_is_twin)
+	_beam_telegraph.configure(_beam_angle, _beam_max_length, _beam_width, _beam_sweep_dir, _beam_is_twin)
 	_beam_telegraph.start(windup, minf(0.28, windup * 0.25))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
 	var msg: StringName = &"RightBigEye charges twin sweeping lasers!" if _beam_is_twin else &"RightBigEye charges a sweeping laser!"
@@ -296,7 +341,7 @@ func _start_beam() -> void:
 
 func _begin_beam_sweep() -> void:
 	_attack_state = AttackState.BEAM_SWEEP
-	_beam_sweep_remaining = ENRAGED_BEAM_SWEEP_DURATION if is_enraged else BEAM_SWEEP_DURATION
+	_beam_sweep_remaining = _enraged_beam_sweep_duration if is_enraged else _beam_sweep_duration
 	_beam_hero_tick_timers.clear()
 	_beam_telegraph.begin_firing()
 	Audio.play_sfx(Audio.Sfx.MAGIC_CAST)
@@ -310,10 +355,10 @@ func _start_slam() -> void:
 	_action_triggered = false
 	_attack_elapsed = 0.0
 	_slam_impacted = false
-	var windup: float = ENRAGED_SLAM_WINDUP_TIME if is_enraged else SLAM_WINDUP_TIME
+	var windup: float = _enraged_slam_windup_time if is_enraged else _slam_windup_time
 	_slam_windup_remaining = windup
 	combat_state = CombatState.ATTACKING
-	_slam_telegraph.radius = ENRAGED_SLAM_IMPACT_RADIUS if is_enraged else SLAM_IMPACT_RADIUS
+	_slam_telegraph.radius = _enraged_slam_impact_radius if is_enraged else _slam_impact_radius
 	_slam_telegraph.start(windup, minf(0.28, windup * 0.28))
 	Audio.play_sfx(Audio.Sfx.TELEGRAPH)
 	boss_action_announced.emit(&"RightBigEye slams the floor!", ENRAGED_ANNOUNCE_COLOR if is_enraged else ANNOUNCE_COLOR)
@@ -322,7 +367,7 @@ func _start_slam() -> void:
 
 func _execute_slam_impact() -> void:
 	_slam_timer = _slam_cooldown * enrage_cooldown_mult
-	_beam_timer = maxf(_beam_timer, POST_SLAM_BEAM_DELAY)
+	_beam_timer = maxf(_beam_timer, _post_slam_beam_delay)
 	_slam_telegraph.finish()
 	play(ANIM_ATTACK_MELEE1)
 	frame = SLAM_RELEASE_FRAME
@@ -340,7 +385,7 @@ func _execute_slam_impact() -> void:
 			var push_dir: Vector2 = (hero.global_position - center).normalized()
 			if push_dir.length_squared() < 0.01:
 				push_dir = Vector2.LEFT if flip_h else Vector2.RIGHT
-			hero.apply_knockback(push_dir * SLAM_KNOCKBACK)
+			hero.apply_knockback(push_dir * _slam_knockback)
 			attacked.emit(hero, dmg)
 
 
@@ -362,14 +407,14 @@ func _execute_lash_hit() -> void:
 		if not CombatAction.is_valid_target(hero):
 			continue
 		var diff: Vector2 = hero.get_hurtbox_position() - get_hurtbox_position()
-		var hit_range: float = LASH_HIT_RADIUS + hero.get_hurtbox_radius()
+		var hit_range: float = _lash_hit_radius + hero.get_hurtbox_radius()
 		if diff.length_squared() > hit_range * hit_range:
 			continue
 		if diff.length_squared() > 1.0 and diff.normalized().dot(face_dir) < -0.25:
 			continue
 		hero.take_damage(dmg)
 		var push_dir: Vector2 = diff.normalized() if diff.length_squared() > 1.0 else face_dir
-		hero.apply_knockback(push_dir * LASH_KNOCKBACK)
+		hero.apply_knockback(push_dir * _lash_knockback)
 		attacked.emit(hero, dmg)
 
 

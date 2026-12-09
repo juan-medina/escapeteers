@@ -44,8 +44,6 @@ const SPRINT_ACCELERATION: float = 50.0
 const COMBAT_EXIT_DELAY: float = 1.25
 const SPIKE_DAMAGE_MAX_HP_RATIO: float = 0.15
 const SPIKE_HIT_COOLDOWN: float = 0.65
-const BLOOD_SPIKE_DAMAGE_MAX_HP_RATIO: float = 0.30
-const BLOOD_SPIKE_HIT_COOLDOWN: float = 0.45
 
 const UNKNOWN_SCENE: PackedScene = preload("res://character/heroes/unknown/unknown.tscn")
 const KEY_PICKUP_SCENE: PackedScene = preload("res://key_pickup/key_pickup.tscn")
@@ -132,6 +130,7 @@ func _ready() -> void:
 	await HeroData.initialize()
 	await EnemyData.initialize()
 	await BossData.initialize()
+	await EncounterData.initialize()
 	await CodexItemsPanel.initialize_data()
 	await CodexEventsPanel.initialize_data()
 	await CodexMechanicsPanel.initialize_data()
@@ -607,8 +606,8 @@ func _on_enemy_minion_summon_requested(pos: Vector2, room: Rect2i, enemy_level: 
 	var summoned: int = _room_summoned_enemies.get(room, 0)
 	var spawned: int = _room_spawned_enemies.get(room, 0)
 	var enc: BossEncounter = _map.plan.boss_encounters.get(room, null)
-	var room_cap: int = (MAX_SUMMONS_PER_ROOM + enc.wing_index * 2) if enc != null else MAX_SUMMONS_PER_ROOM
-	var hp_mult: float = (0.55 + float(maxi(0, enc.wing_index - 1)) * 0.18) if enc != null else 0.4
+	var room_cap: int = BossData.shared.get_minion_room_cap(MAX_SUMMONS_PER_ROOM, enc.wing_index) if enc != null else MAX_SUMMONS_PER_ROOM
+	var hp_mult: float = BossData.shared.get_minion_hp_mult(enc.wing_index) if enc != null else 0.4
 	if _enemies.size() >= MAX_ENEMIES or summoned >= room_cap or (spawned + summoned) >= MAX_ALIVE_FOR_SUMMON:
 		return
 	var spawn_pos: Vector2 = pos
@@ -984,8 +983,8 @@ func _check_character_spike(character: Character, is_enemy: bool = false) -> flo
 	if is_enemy and (is_blood or (character as Enemy).is_damage_immune):
 		return 0.0
 	Audio.play_sfx(Audio.Sfx.SPIKE_TRAP)
-	_spike_hit_cooldowns[character] = BLOOD_SPIKE_HIT_COOLDOWN if is_blood else SPIKE_HIT_COOLDOWN
-	var ratio: float = BLOOD_SPIKE_DAMAGE_MAX_HP_RATIO if is_blood else SPIKE_DAMAGE_MAX_HP_RATIO
+	_spike_hit_cooldowns[character] = EncounterData.closing_spikes.hit_cooldown if is_blood else SPIKE_HIT_COOLDOWN
+	var ratio: float = EncounterData.closing_spikes.damage_max_hp_ratio if is_blood else SPIKE_DAMAGE_MAX_HP_RATIO
 	var damage: float = maxf(1.0, roundf(character.max_health * ratio))
 	character.take_damage(damage)
 	return damage

@@ -1,0 +1,160 @@
+{
+	"rune_plates": {
+		"max_xp_grants": 10,
+		"plate_radius": 44.0,
+		"charge_duration": 5.5,
+		"decay_duration": 16.5,
+		"shockwave_radius": 110.0,
+		"shockwave_knockback": 280.0,
+		"spawn_tiers": [
+			{
+				"min_depth": 1,
+				"opening_spawn": 5,
+				"trickle_spawn": 3,
+				"trickle_interval": 4.0,
+				"max_alive": 10,
+				"plate_surge": 2
+			},
+			{
+				"min_depth": 5,
+				"opening_spawn": 7,
+				"trickle_spawn": 4,
+				"trickle_interval": 3.2,
+				"max_alive": 15,
+				"plate_surge": 3
+			},
+			{
+				"min_depth": 10,
+				"opening_spawn": 9,
+				"trickle_spawn": 5,
+				"trickle_interval": 2.6,
+				"max_alive": 22,
+				"plate_surge": 4
+			}
+		],
+		"roster_tiers": [
+			{
+				"min_depth": 1,
+				"cycle": ["skeleton", "skeleton_archer", "skeleton", "skeleton_archer", "lava_slime"]
+			},
+			{
+				"min_depth": 4,
+				"cycle": ["skeleton", "skeleton_archer", "hellhound", "armored_orc", "hellbat"]
+			},
+			{
+				"min_depth": 7,
+				"cycle": ["hellhound", "ghostfire", "armored_orc", "skeleton_archer", "hellbat"]
+			}
+		]
+	},
+	"cursed_obelisks": {
+		"aura_radius_room_ratio": 0.42,
+		"min_aura_radius": 128.0,
+		"max_aura_radius": 224.0,
+		"default_aura_radius": 144.0,
+		"base_health": 260.0,
+		"health_growth": 0.18,
+		"guard_tiers": [
+			{
+				"min_depth": 1,
+				"even": ["skeleton", "skeleton", "skeleton_archer"],
+				"odd": ["skeleton", "skeleton_archer", "lava_slime"]
+			},
+			{
+				"min_depth": 4,
+				"even": ["armored_orc", "hellhound", "skeleton_archer", "hellbat"],
+				"odd": ["skeleton", "hellhound", "lava_slime", "hellbat"]
+			},
+			{
+				"min_depth": 7,
+				"even": ["armored_orc", "hellhound", "ghostfire", "hellbat", "skeleton_archer"],
+				"odd": ["armored_orc", "hellbat", "ghostfire", "lava_slime", "hellhound"]
+			},
+			{
+				"min_depth": 11,
+				"even": ["armored_orc", "hellhound", "ghostfire", "hellbat", "skeleton_archer", "hellhound"],
+				"odd": ["armored_orc", "hellbat", "ghostfire", "lava_slime", "hellhound", "skeleton_archer"]
+			}
+		]
+	},
+	"wave_ambush": {
+		"total_waves": 3,
+		"wave_start_delay": 0.8,
+		"inter_wave_delay": 1.4,
+		"pentagram_delay": 0.65,
+		"wave_1": {
+			"min_count": 4,
+			"quota_mult": 0.55,
+			"roster_tiers": [
+				{
+					"min_depth": 1,
+					"cycle": ["skeleton", "skeleton", "skeleton", "lava_slime"]
+				},
+				{
+					"min_depth": 4,
+					"cycle": ["skeleton", "hellhound", "armored_orc", "lava_slime"]
+				},
+				{
+					"min_depth": 7,
+					"cycle": ["hellbat", "hellhound", "armored_orc", "lava_slime"]
+				}
+			]
+		},
+		"wave_2": {
+			"min_count": 7,
+			"quota_mult": 1.05,
+			"roster_tiers": [
+				{
+					"min_depth": 1,
+					"cycle": ["skeleton", "skeleton_archer", "skeleton", "skeleton_archer", "lava_slime"]
+				},
+				{
+					"min_depth": 4,
+					"cycle": ["skeleton", "skeleton_archer", "hellhound", "armored_orc", "lava_slime"]
+				},
+				{
+					"min_depth": 7,
+					"cycle": ["hellhound", "ghostfire", "armored_orc", "skeleton_archer", "hellbat"]
+				}
+			]
+		},
+		"final_wave": {
+			"necromancer_tiers": [
+				{
+					"min_depth": 1,
+					"count": 2
+				},
+				{
+					"min_depth": 7,
+					"count": 4
+				}
+			],
+			"escort_min_count": 4,
+			"escort_quota_mult": 0.50,
+			"escort_roster_tiers": [
+				{
+					"min_depth": 1,
+					"cycle": ["skeleton", "skeleton_archer", "skeleton"]
+				},
+				{
+					"min_depth": 4,
+					"cycle": ["skeleton", "skeleton_archer", "hellhound"]
+				},
+				{
+					"min_depth": 7,
+					"cycle": ["armored_orc", "ghostfire", "hellhound"]
+				}
+			]
+		}
+	},
+	"closing_spikes": {
+		"initial_arm_delay": 0.6,
+		"ring_telegraph_1_time": 1.0,
+		"ring_telegraph_2_time": 0.35,
+		"next_ring_interval": 3.0,
+		"retract_step_time": 0.10,
+		"retreat_reset_delay": 1.0,
+		"damage_max_hp_ratio": 0.30,
+		"hit_cooldown": 0.45
+	}
+}
