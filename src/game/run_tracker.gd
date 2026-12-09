@@ -33,8 +33,9 @@ func start_run(map: Map, hud: Hud, leader_id: StringName) -> void:
 	for escapee_count: int in _room_remaining_escapees.values():
 		total_escapees += escapee_count
 
-	stats.reset(total_escapees, map.plan.rooms.size() + 1, leader_id)
-	hud.setup_run_tracker(total_escapees, _room_remaining_escapees, _total_bosses)
+	var active_mode: RunMode.Id = RunMode.infer_from_gate_count(map.plan.sector_gates.size())
+	stats.reset(total_escapees, map.plan.rooms.size() + 1, leader_id, active_mode, _total_bosses)
+	hud.setup_run_tracker(total_escapees, _room_remaining_escapees, _total_bosses, active_mode)
 	hud.update_run_time(0.0)
 
 

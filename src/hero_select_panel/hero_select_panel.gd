@@ -7,6 +7,7 @@ extends MenuPanel
 signal hero_selected(hero: HeroData)
 signal codex_requested
 
+@onready var _title_label: Label = $VBox/Title
 @onready var _grid: GridContainer = $VBox/GridMargin/Grid
 @onready var _codex_badge: Control = $VBox/Buttons/Codex/UnreadBadge
 
@@ -25,6 +26,10 @@ func _notification(what: int) -> void:
 func initialize() -> void:
 	for child: Node in _grid.get_children():
 		(child as HeroSelectCard).initialize()
+
+
+func set_run_mode(mode: RunMode.Id) -> void:
+	_title_label.text = &"Choose Your Hero - %s" % RunMode.get_display_name(mode)
 
 
 func _sync_codex_badge() -> void:

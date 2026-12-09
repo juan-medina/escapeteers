@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://codex_panel/codex_items_panel.tscn" id="15_codex_items"]
 [ext_resource type="PackedScene" path="res://codex_panel/codex_events_panel.tscn" id="16_codex_events"]
 [ext_resource type="PackedScene" path="res://codex_panel/codex_bosses_panel.tscn" id="17_codex_bosses"]
+[ext_resource type="PackedScene" path="res://run_mode_panel/run_mode_panel.tscn" id="18_run_mode"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_torch_0"]
 atlas = ExtResource("9_tileset")
@@ -185,6 +186,10 @@ grow_vertical = 2
 visible = false
 layout_mode = 2
 
+[node name="RunModePanel" parent="Center" unique_id=1558250469 instance=ExtResource("18_run_mode")]
+visible = false
+layout_mode = 2
+
 [node name="HeroSelectPanel" parent="Center" unique_id=1558250468 instance=ExtResource("3_hero_select")]
 visible = false
 layout_mode = 2
@@ -239,7 +244,9 @@ layout_mode = 2
 [connection signal="exit_requested" from="Center/MainMenuPanel" to="." method="_on_exit_requested"]
 [connection signal="play_requested" from="Center/MainMenuPanel" to="." method="_on_play_requested"]
 [connection signal="settings_requested" from="Center/MainMenuPanel" to="." method="_on_settings_requested"]
-[connection signal="back_requested" from="Center/HeroSelectPanel" to="." method="_on_panel_back_requested"]
+[connection signal="back_requested" from="Center/RunModePanel" to="." method="_on_panel_back_requested"]
+[connection signal="mode_selected" from="Center/RunModePanel" to="." method="_on_run_mode_selected"]
+[connection signal="back_requested" from="Center/HeroSelectPanel" to="." method="_on_hero_select_back_requested"]
 [connection signal="codex_requested" from="Center/HeroSelectPanel" to="." method="_on_hero_select_codex_requested"]
 [connection signal="hero_selected" from="Center/HeroSelectPanel" to="." method="_on_hero_selected"]
 [connection signal="back_requested" from="Center/SettingsPanel" to="." method="_on_panel_back_requested"]

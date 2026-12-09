@@ -25,6 +25,7 @@ var _codex_return_panel: UiPanel = null
 @onready var _light_bottom_left: PointLight2D = $Backdrop/CandlePostLeft/PointLight2D
 @onready var _light_bottom_right: PointLight2D = $Backdrop/CandlePostRight/PointLight2D
 @onready var _main_menu_panel: MainMenuPanel = $Center/MainMenuPanel
+@onready var _run_mode_panel: RunModePanel = $Center/RunModePanel
 @onready var _hero_select_panel: HeroSelectPanel = $Center/HeroSelectPanel
 @onready var _settings_panel: SettingsPanel = $Center/SettingsPanel
 @onready var _about_panel: AboutPanel = $Center/AboutPanel
@@ -121,6 +122,7 @@ func _get_start_panel() -> UiPanel:
 		return _changelog_panel
 	if Transition.select_hero_on_menu:
 		Transition.select_hero_on_menu = false
+		_hero_select_panel.set_run_mode(Transition.run_mode)
 		return _hero_select_panel
 	return _main_menu_panel
 
@@ -138,7 +140,19 @@ func _on_license_requested() -> void:
 
 
 func _on_play_requested() -> void:
+	_run_mode_panel.refresh()
+	show_panel(_run_mode_panel)
+
+
+func _on_run_mode_selected(mode: RunMode.Id) -> void:
+	Transition.run_mode = mode
+	_hero_select_panel.set_run_mode(mode)
 	show_panel(_hero_select_panel)
+
+
+func _on_hero_select_back_requested() -> void:
+	_run_mode_panel.refresh()
+	show_panel(_run_mode_panel)
 
 
 func _on_hero_selected(hero: HeroData) -> void:

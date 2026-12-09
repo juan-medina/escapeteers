@@ -48,18 +48,19 @@ func _notification(what: int) -> void:
 
 
 func populate(stats: RunStats, score: RunScore) -> void:
+	var mode_tag: String = RunMode.get_display_name(stats.run_mode)
 	if stats.escaped:
 		_title_label.text = &"Escaped!"
 		_title_label.add_theme_color_override(&"font_color", GOLD_COLOR)
-		if stats.bosses_defeated >= BossEncounter.WING_COUNT:
-			_body_label.text = &"All four bosses defeated - you conquered the dungeon!"
+		if stats.bosses_defeated >= stats.total_bosses:
+			_body_label.text = &"%s — All %d bosses defeated - you conquered the dungeon!" % [mode_tag, stats.total_bosses]
 		else:
-			_body_label.text = &"Your fellowship broke free from the dungeon!"
+			_body_label.text = &"%s — Your fellowship broke free from the dungeon!" % mode_tag
 		_retry_button.text = &"Play Again"
 	else:
 		_title_label.text = &"Game Over"
 		_title_label.remove_theme_color_override(&"font_color")
-		_body_label.text = &"Your leader has fallen."
+		_body_label.text = &"%s — Your leader has fallen." % mode_tag
 		_retry_button.text = &"Retry"
 
 	for i: int in range(score.lines.size()):
@@ -93,7 +94,7 @@ func populate(stats: RunStats, score: RunScore) -> void:
 	var esc_text: String = &"%d / %d (%d%%)" % [stats.escapees_rescued, stats.total_escapees, stats.get_rescue_percent()]
 	_apply_record_value(_escapees_value, esc_text, score.is_new_highest_rescue, DEFAULT_VALUE_COLOR)
 
-	var bosses_text: String = &"%d / %d" % [stats.bosses_defeated, BossEncounter.WING_COUNT]
+	var bosses_text: String = &"%d / %d" % [stats.bosses_defeated, stats.total_bosses]
 	_apply_record_value(_bosses_value, bosses_text, score.is_new_best_bosses, DEFAULT_VALUE_COLOR)
 
 	_trap_value.text = DamageMeter.format_compact(stats.trap_damage_taken)

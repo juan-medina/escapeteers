@@ -109,11 +109,11 @@ func audit_seed(seed_val: int, max_depth: int) -> Dictionary:
 			ring_seam_shortcuts += 1
 
 	var first_gate_color: int = int(plan.sector_gates[0].color) if not plan.sector_gates.is_empty() else -1
-	var check_full_targets: bool = max_depth >= WorldPlan.MAX_DEPTH
-	var wrong_room_count: bool = check_full_targets and room_count != WorldPlan.TARGET_TOTAL_ROOMS
-	var wrong_escapee_count: bool = check_full_targets and escapee_count != WorldPlan.TARGET_TOTAL_ESCAPEES
-	var wrong_gate_count: bool = check_full_targets and plan.sector_gates.size() != 4
-	var wrong_boss_lair_count: bool = check_full_targets and plan.boss_encounters.size() != BossEncounter.WING_COUNT
+	var check_full_targets: bool = max_depth == WorldPlan.QUICK_MAX_DEPTH or max_depth >= WorldPlan.MAX_DEPTH
+	var wrong_room_count: bool = check_full_targets and room_count != WorldPlan.get_target_room_count(max_depth)
+	var wrong_escapee_count: bool = check_full_targets and escapee_count != WorldPlan.get_target_escapee_count(max_depth)
+	var wrong_gate_count: bool = check_full_targets and plan.sector_gates.size() != WorldPlan.get_target_wing_count(max_depth)
+	var wrong_boss_lair_count: bool = check_full_targets and plan.boss_encounters.size() != WorldPlan.get_target_wing_count(max_depth)
 	var wrong_escape_exit: bool = check_full_targets and (plan.escape_exit_room.size == Vector2i.ZERO or not visited.has(plan.escape_exit_cell))
 
 	var passed: bool = (

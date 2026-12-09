@@ -37,6 +37,8 @@ const TOMBSTONE_MARKER_SCENE: PackedScene = preload("res://hud/map_overlay/map_t
 const ESCAPEE_MARKER_SCENE: PackedScene = preload("res://hud/map_overlay/map_escapee_marker.tscn")
 const ESCAPEE_LABEL_OFFSET: Vector2 = Vector2(-10.0, -16.0)
 
+var summary_run_mode: RunMode.Id = RunMode.Id.STANDARD
+
 var _summary_label: Label = null
 var _escapee_container: Node2D = null
 var _tombstone_container: Node2D = null
@@ -474,11 +476,11 @@ static func format_room_label(depth: int, active_event: bool, is_boss: bool, is_
 
 
 func _update_summary_label() -> void:
-	var tier: RunScore.SpeedTier = RunScore.get_speed_tier(_summary_elapsed_secs)
+	var tier: RunScore.SpeedTier = RunScore.get_speed_tier(_summary_elapsed_secs, summary_run_mode)
 	var tier_suffix: String = ""
 	if tier != RunScore.SpeedTier.NONE:
 		var tier_name: String = RunScore.get_speed_tier_name(tier)
-		var cutoff: String = RunStats.format_duration(RunScore.get_speed_tier_cutoff(tier))
+		var cutoff: String = RunStats.format_duration(RunScore.get_speed_tier_cutoff(tier, summary_run_mode))
 		tier_suffix = " [%s < %s]" % [tier_name, cutoff]
 	_summary_label.text = (
 		&"Escapees: %d/%d | Fallen: %d | Bosses: %d/%d | Explored: %d%% | %s%s"

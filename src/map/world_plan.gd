@@ -50,6 +50,7 @@ enum RoomEventType {
 }
 
 const MAX_DEPTH: int = 15
+const QUICK_MAX_DEPTH: int = 9
 const WORLD_SIZE_TILES: int = 4096
 const HALF_WORLD_SIZE: int = 2048
 
@@ -63,9 +64,11 @@ const MIN_ROOM_GAP: float = 6.0
 const MAX_ROOM_GAP: float = 12.0
 const SECTOR_TARGET_ROOMS: Array[int] = [9, 10, 10, 10, 10]
 const TARGET_TOTAL_ROOMS: int = 50
+const QUICK_TARGET_ROOMS: int = 30
 const STARTER_ESCAPEE_COUNT: int = 2
 const SECTOR_ESCAPEE_QUOTAS: Array[int] = [7, 11, 14, 16, 19]
 const TARGET_TOTAL_ESCAPEES: int = 69
+const QUICK_TARGET_ESCAPEES: int = 34
 const QUADRANT_SEAM_MARGIN: int = 4
 const MAX_GENERATION_ATTEMPTS: int = 16
 const MAX_ROOM_DEGREE: int = 3
@@ -129,6 +132,24 @@ var _carve_rect_sectors: Array[int] = []
 var _next_spike_group: int = 0
 
 
+static func get_target_wing_count(max_depth: int) -> int:
+	if max_depth == QUICK_MAX_DEPTH:
+		return 2
+	return BossEncounter.WING_COUNT
+
+
+static func get_target_room_count(max_depth: int) -> int:
+	if max_depth == QUICK_MAX_DEPTH:
+		return QUICK_TARGET_ROOMS
+	return TARGET_TOTAL_ROOMS
+
+
+static func get_target_escapee_count(max_depth: int) -> int:
+	if max_depth == QUICK_MAX_DEPTH:
+		return QUICK_TARGET_ESCAPEES
+	return TARGET_TOTAL_ESCAPEES
+
+
 func generate(seed_val: int = 0, max_depth: int = MAX_DEPTH) -> void:
 	var base_seed: int = seed_val
 	if base_seed == 0:
@@ -148,12 +169,12 @@ func generate(seed_val: int = 0, max_depth: int = MAX_DEPTH) -> void:
 func _is_plan_valid(max_depth: int) -> bool:
 	if not SectorGatePlanner.verify_solvability(self):
 		return false
-	if max_depth >= MAX_DEPTH:
-		if rooms.size() != TARGET_TOTAL_ROOMS - 1 or sector_gates.size() != 4:
+	if max_depth == QUICK_MAX_DEPTH or max_depth >= MAX_DEPTH:
+		if rooms.size() != get_target_room_count(max_depth) - 1 or sector_gates.size() != get_target_wing_count(max_depth):
 			return false
-		if boss_encounters.size() != BossEncounter.WING_COUNT or escape_exit_room.size == Vector2i.ZERO:
+		if boss_encounters.size() != get_target_wing_count(max_depth) or escape_exit_room.size == Vector2i.ZERO:
 			return false
-		if SpikePlanner.get_total_escapee_count(self) != TARGET_TOTAL_ESCAPEES:
+		if SpikePlanner.get_total_escapee_count(self) != get_target_escapee_count(max_depth):
 			return false
 	return true
 

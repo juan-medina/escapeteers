@@ -13,6 +13,7 @@ const LOADING_SCREEN_SCENE: PackedScene = preload("res://loading_screen/loading_
 const MENU_SCENE: PackedScene = preload("res://menu/menu.tscn")
 
 var starting_hero_id: StringName = &"soldier"
+var run_mode: RunMode.Id = RunMode.Id.STANDARD
 var select_hero_on_menu: bool = false
 
 var _filler: ColorRect = null
@@ -59,13 +60,15 @@ func hide_loading() -> void:
 	_in_transition = false
 
 
-func reload_game(hero_id: StringName = &"") -> void:
+func reload_game(hero_id: StringName = &"", p_run_mode: int = -1) -> void:
 	if not _begin_transition():
 		return
 
 	Audio.stop_music()
 	if not hero_id.is_empty():
 		starting_hero_id = hero_id
+	if p_run_mode == RunMode.Id.STANDARD or p_run_mode == RunMode.Id.QUICK:
+		run_mode = p_run_mode as RunMode.Id
 
 	await _loading_screen.fade_in(SCENE_FADE_DURATION)
 	await _change_scene(GAME_SCENE)

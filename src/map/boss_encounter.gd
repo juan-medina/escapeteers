@@ -43,7 +43,8 @@ static func plan_wing_boss_lairs(plan: WorldPlan) -> void:
 		shortcut_rooms[sc.room_far] = true
 		_add_edge(shortcut_edges, sc.room_near, sc.room_far)
 
-	for wing_idx: int in range(1, WING_COUNT + 1):
+	var wing_count: int = mini(WING_COUNT, plan.sector_gates.size())
+	for wing_idx: int in range(1, wing_count + 1):
 		var chosen_room: Rect2i = _pick_wing_lair_room(plan, wing_idx, gate_rooms, shortcut_rooms, shortcut_edges)
 		if chosen_room.size == Vector2i.ZERO:
 			continue

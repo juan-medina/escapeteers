@@ -688,22 +688,23 @@ static func _try_add_vertical_bridge(top_rect: Rect2i, bottom_rect: Rect2i, brid
 
 
 static func plan_escape_exit_room(plan: WorldPlan) -> void:
-	if plan.sector_gates.size() < 4:
+	var final_wing: int = plan.sector_gates.size()
+	if final_wing < 2:
 		return
-	var s4_rooms: Array[Rect2i] = []
+	var final_rooms: Array[Rect2i] = []
 	for r: Rect2i in plan.rooms:
-		if plan._get_room_sector(r) == 4:
-			s4_rooms.append(r)
-	if s4_rooms.is_empty():
+		if plan._get_room_sector(r) == final_wing:
+			final_rooms.append(r)
+	if final_rooms.is_empty():
 		return
 
-	var entry_room: Rect2i = plan.sector_gates[3].next_room
+	var entry_room: Rect2i = plan.sector_gates[final_wing - 1].next_room
 	var candidates: Array[Rect2i] = []
-	for r: Rect2i in s4_rooms:
+	for r: Rect2i in final_rooms:
 		if not plan.boss_encounters.has(r) and r != entry_room:
 			candidates.append(r)
 	if candidates.is_empty():
-		for r: Rect2i in s4_rooms:
+		for r: Rect2i in final_rooms:
 			if not plan.boss_encounters.has(r):
 				candidates.append(r)
 	if candidates.is_empty():
@@ -711,12 +712,12 @@ static func plan_escape_exit_room(plan: WorldPlan) -> void:
 
 	var hop_dists: Dictionary[Rect2i, int] = {}
 	if entry_room.size != Vector2i.ZERO:
-		hop_dists = SectorGatePlanner._bfs_sector_distances(plan, entry_room, s4_rooms)
+		hop_dists = SectorGatePlanner._bfs_sector_distances(plan, entry_room, final_rooms)
 
 	var boss_center: Vector2 = Vector2.ZERO
 	var has_boss: bool = false
 	for enc: BossEncounter in plan.boss_encounters.values():
-		if enc.wing_index == 4:
+		if enc.wing_index == final_wing:
 			boss_center = Vector2(enc.room.get_center())
 			has_boss = true
 			break
@@ -724,7 +725,7 @@ static func plan_escape_exit_room(plan: WorldPlan) -> void:
 	var best_room: Rect2i = candidates[0]
 	var best_score: int = -999999999
 	for r: Rect2i in candidates:
-		var deg: int = SectorGatePlanner._get_sector_degree(plan, r, s4_rooms)
+		var deg: int = SectorGatePlanner._get_sector_degree(plan, r, final_rooms)
 		var hops: int = hop_dists.get(r, 1)
 		var depth: int = plan.get_room_depth(r)
 		var shape: WorldPlan.RoomShape = plan._room_shapes.get(r, WorldPlan.RoomShape.RECTANGLE)
@@ -757,7 +758,7 @@ static func plan_escape_exit_room(plan: WorldPlan) -> void:
 			if p_var is Rect2i:
 				var p: Rect2i = p_var
 				if p.intersects(clear_rect):
-					plan._add_carve_rect(p, 4)
+					plan._add_carve_rect(p, final_wing)
 					plan._all_pillars.erase(p)
 				else:
 					kept_pillars.append(p)

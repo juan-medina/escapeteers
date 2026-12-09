@@ -271,6 +271,7 @@ func setup(plan: WorldPlan, target: Hero) -> void:
 	_wait_right_stick_release = false
 	_last_zoom_pct = -1
 	_build_chunks(plan)
+	_run_markers.summary_run_mode = RunMode.infer_from_gate_count(plan.sector_gates.size())
 	set_process(true)
 	if is_instance_valid(_target):
 		_camera_world_pos = _target.global_position

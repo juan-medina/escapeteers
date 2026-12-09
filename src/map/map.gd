@@ -210,7 +210,7 @@ func generate_map() -> void:
 	for child: Node in _shortcut_walls_container.get_children():
 		child.queue_free()
 
-	plan.generate()
+	plan.generate(0, RunMode.get_max_depth(Transition.run_mode))
 	hero_room = plan.hero_room
 	_expanded_rooms[hero_room] = true
 

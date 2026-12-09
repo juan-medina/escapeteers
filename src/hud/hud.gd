@@ -58,6 +58,7 @@ var _key_pop_tween: Tween = null
 var _held_keys: Array[WorldPlan.KeyColor] = []
 var _boss_pill_style: StyleBoxFlat = null
 var _boss_pop_tween: Tween = null
+var _run_mode: RunMode.Id = RunMode.Id.STANDARD
 
 @onready var _damage_meter: DamageMeter = $DamageMeter
 @onready var _squad_grid: SquadGrid = $SquadGrid
@@ -241,7 +242,13 @@ func setup_map(plan: WorldPlan, target: Hero) -> void:
 	_map_overlay.setup(plan, target)
 
 
-func setup_run_tracker(total_escapees: int, room_escapees: Dictionary[Rect2i, int], total_bosses: int = BossEncounter.WING_COUNT) -> void:
+func setup_run_tracker(
+	total_escapees: int,
+	room_escapees: Dictionary[Rect2i, int],
+	total_bosses: int = BossEncounter.WING_COUNT,
+	run_mode: RunMode.Id = RunMode.Id.STANDARD,
+) -> void:
+	_run_mode = run_mode
 	_map_overlay.set_room_escapee_counts(room_escapees)
 	update_run_progress(0, total_escapees, 0, 0, total_bosses)
 
@@ -285,7 +292,7 @@ func _update_boss_progress(defeated: int, total: int, pop: bool) -> void:
 
 func update_run_time(elapsed_seconds: float) -> void:
 	_time_label.text = RunStats.format_duration(elapsed_seconds)
-	var tier: RunScore.SpeedTier = RunScore.get_speed_tier(elapsed_seconds)
+	var tier: RunScore.SpeedTier = RunScore.get_speed_tier(elapsed_seconds, _run_mode)
 	if tier == RunScore.SpeedTier.NONE:
 		_tier_label.visible = false
 	else:

@@ -30,6 +30,8 @@ enum SpeedTier {
 
 const RECORDS_PATH: StringName = &"user://records.cfg"
 const SECTION_RECORDS: StringName = &"records"
+const SECTION_PREFS: StringName = &"preferences"
+const KEY_LAST_RUN_MODE: StringName = &"last_run_mode"
 const KEY_BEST_SCORE: StringName = &"best_score"
 const KEY_BEST_ESCAPE_SCORE: StringName = &"best_escape_score"
 const KEY_FASTEST_ESCAPE_TIME: StringName = &"fastest_escape_time"
@@ -66,6 +68,7 @@ const COLOR_RANK_A: Color = Color(0.45, 0.95, 0.72, 1.0)
 const COLOR_RANK_B: Color = Color(0.48, 0.82, 1.0, 1.0)
 
 var lines: Array[ScoreLine] = []
+var run_mode: RunMode.Id = RunMode.Id.STANDARD
 var total_score: int = 0
 var best_score: int = 0
 var is_new_best: bool = false
@@ -87,15 +90,23 @@ var is_new_best_bosses: bool = false
 
 static func calculate(stats: RunStats) -> RunScore:
 	var score: RunScore = RunScore.new()
+	score.run_mode = stats.run_mode
 	score.escaped = stats.escaped
 
 	if stats.escaped:
 		score.lines.append(ScoreLine.new(&"dungeon_escaped", "Dungeon Escaped", "Escaped!", ESCAPE_BONUS_POINTS, false))
-		score.speed_tier = get_speed_tier(stats.elapsed_time)
+		score.speed_tier = get_speed_tier(stats.elapsed_time, stats.run_mode)
 		score.speed_bonus = get_speed_bonus_for_tier(score.speed_tier)
-		var speed_detail: String = "Over %s" % RunStats.format_duration(SPEED_BRONZE_MAX_SECONDS)
+		var bronze_cutoff: float = get_speed_tier_cutoff(SpeedTier.BRONZE, stats.run_mode)
+		var speed_detail: String = "Over %s" % RunStats.format_duration(bronze_cutoff)
 		if score.speed_tier != SpeedTier.NONE:
-			speed_detail = "%s < %s" % [get_speed_tier_name(score.speed_tier), RunStats.format_duration(get_speed_tier_cutoff(score.speed_tier))]
+			speed_detail = (
+				"%s < %s"
+				% [
+					get_speed_tier_name(score.speed_tier),
+					RunStats.format_duration(get_speed_tier_cutoff(score.speed_tier, stats.run_mode)),
+				]
+			)
 		score.lines.append(ScoreLine.new(&"speed_bonus", "Speed Bonus", speed_detail, score.speed_bonus, false))
 
 	var rescue_pts: int = stats.escapees_rescued * POINTS_PER_RESCUED
@@ -118,28 +129,30 @@ static func calculate(stats: RunStats) -> RunScore:
 	for line: ScoreLine in score.lines:
 		raw_total += line.points
 	score.total_score = maxi(0, raw_total)
-	score.arcade_rank = compute_arcade_rank(score.total_score, stats.escaped)
+	score.arcade_rank = compute_arcade_rank(score.total_score, stats.escaped, stats.run_mode)
 	return score
 
 
-static func compute_arcade_rank(score_total: int, did_escape: bool) -> String:
-	if did_escape and score_total >= RANK_S_PLUS_MIN:
+static func compute_arcade_rank(score_total: int, did_escape: bool, mode: RunMode.Id = RunMode.Id.STANDARD) -> String:
+	var ranks: Array[int] = RunMode.get_rank_cutoffs(mode)
+	if did_escape and score_total >= ranks[0]:
 		return "S+"
-	if did_escape and score_total >= RANK_S_MIN:
+	if did_escape and score_total >= ranks[1]:
 		return "S"
-	if score_total >= RANK_A_MIN:
+	if score_total >= ranks[2]:
 		return "A"
-	if score_total >= RANK_B_MIN:
+	if score_total >= ranks[3]:
 		return "B"
 	return "C"
 
 
-static func get_speed_tier(elapsed_seconds: float) -> SpeedTier:
-	if elapsed_seconds < SPEED_GOLD_MAX_SECONDS:
+static func get_speed_tier(elapsed_seconds: float, mode: RunMode.Id = RunMode.Id.STANDARD) -> SpeedTier:
+	var cutoffs: Array[float] = RunMode.get_speed_cutoffs(mode)
+	if elapsed_seconds < cutoffs[0]:
 		return SpeedTier.GOLD
-	if elapsed_seconds < SPEED_SILVER_MAX_SECONDS:
+	if elapsed_seconds < cutoffs[1]:
 		return SpeedTier.SILVER
-	if elapsed_seconds < SPEED_BRONZE_MAX_SECONDS:
+	if elapsed_seconds < cutoffs[2]:
 		return SpeedTier.BRONZE
 	return SpeedTier.NONE
 
@@ -168,14 +181,15 @@ static func get_speed_tier_name(tier: SpeedTier) -> String:
 			return ""
 
 
-static func get_speed_tier_cutoff(tier: SpeedTier) -> float:
+static func get_speed_tier_cutoff(tier: SpeedTier, mode: RunMode.Id = RunMode.Id.STANDARD) -> float:
+	var cutoffs: Array[float] = RunMode.get_speed_cutoffs(mode)
 	match tier:
 		SpeedTier.GOLD:
-			return SPEED_GOLD_MAX_SECONDS
+			return cutoffs[0]
 		SpeedTier.SILVER:
-			return SPEED_SILVER_MAX_SECONDS
+			return cutoffs[1]
 		SpeedTier.BRONZE:
-			return SPEED_BRONZE_MAX_SECONDS
+			return cutoffs[2]
 		_:
 			return 0.0
 
@@ -206,26 +220,53 @@ static func get_rank_color(rank: String) -> Color:
 			return COLOR_MUTED
 
 
-static func load_best_score() -> int:
+static func load_best_score(mode: RunMode.Id = RunMode.Id.STANDARD) -> int:
 	var config: ConfigFile = _load_records_config()
-	return _read_int(config, KEY_BEST_SCORE, 0)
+	var section: StringName = RunMode.get_records_section(mode)
+	return _read_int(config, section, KEY_BEST_SCORE, 0)
+
+
+static func load_mode_summary(mode: RunMode.Id) -> Dictionary:
+	var config: ConfigFile = _load_records_config()
+	var section: StringName = RunMode.get_records_section(mode)
+	return {
+		&"best_score": _read_int(config, section, KEY_BEST_SCORE, 0),
+		&"best_escape_score": _read_int(config, section, KEY_BEST_ESCAPE_SCORE, 0),
+		&"fastest_escape_time": _read_float(config, section, KEY_FASTEST_ESCAPE_TIME, -1.0),
+		&"total_escapes": _read_int(config, section, KEY_TOTAL_ESCAPES, 0),
+	}
+
+
+static func load_last_run_mode() -> RunMode.Id:
+	var config: ConfigFile = _load_records_config()
+	var key: Variant = config.get_value(SECTION_PREFS, KEY_LAST_RUN_MODE, "standard")
+	return RunMode.from_key(str(key))
+
+
+static func save_last_run_mode(mode: RunMode.Id) -> void:
+	var config: ConfigFile = _load_records_config()
+	config.set_value(SECTION_PREFS, KEY_LAST_RUN_MODE, RunMode.get_key(mode))
+	var err: Error = config.save(RECORDS_PATH)
+	if err != OK:
+		printerr(&"RunScore: Failed to save mode preference to %s. Error: %d !" % [RECORDS_PATH, err])
 
 
 func commit_records(stats: RunStats) -> void:
 	var config: ConfigFile = _load_records_config()
-	var prev_best: int = _read_int(config, KEY_BEST_SCORE, 0)
-	var prev_best_escape: int = _read_int(config, KEY_BEST_ESCAPE_SCORE, 0)
-	var prev_fastest_time: float = _read_float(config, KEY_FASTEST_ESCAPE_TIME, -1.0)
-	var prev_highest_rescue: int = _read_int(config, KEY_HIGHEST_RESCUE_PCT, 0)
-	var prev_best_bosses: int = _read_int(config, KEY_BEST_BOSSES_IN_RUN, 0)
-	var prev_total_bosses: int = _read_int(config, KEY_TOTAL_BOSSES_DEFEATED, 0)
-	var prev_total_escapes: int = _read_int(config, KEY_TOTAL_ESCAPES, 0)
+	var section: StringName = RunMode.get_records_section(stats.run_mode)
+	var prev_best: int = _read_int(config, section, KEY_BEST_SCORE, 0)
+	var prev_best_escape: int = _read_int(config, section, KEY_BEST_ESCAPE_SCORE, 0)
+	var prev_fastest_time: float = _read_float(config, section, KEY_FASTEST_ESCAPE_TIME, -1.0)
+	var prev_highest_rescue: int = _read_int(config, section, KEY_HIGHEST_RESCUE_PCT, 0)
+	var prev_best_bosses: int = _read_int(config, section, KEY_BEST_BOSSES_IN_RUN, 0)
+	var prev_total_bosses: int = _read_int(config, section, KEY_TOTAL_BOSSES_DEFEATED, 0)
+	var prev_total_escapes: int = _read_int(config, section, KEY_TOTAL_ESCAPES, 0)
 
 	var dirty: bool = false
 	if total_score > prev_best:
 		is_new_best = true
 		best_score = total_score
-		config.set_value(SECTION_RECORDS, KEY_BEST_SCORE, best_score)
+		config.set_value(section, KEY_BEST_SCORE, best_score)
 		dirty = true
 	else:
 		is_new_best = false
@@ -235,7 +276,7 @@ func commit_records(stats: RunStats) -> void:
 	if rescue_pct > prev_highest_rescue:
 		is_new_highest_rescue = true
 		highest_rescue_pct = rescue_pct
-		config.set_value(SECTION_RECORDS, KEY_HIGHEST_RESCUE_PCT, highest_rescue_pct)
+		config.set_value(section, KEY_HIGHEST_RESCUE_PCT, highest_rescue_pct)
 		dirty = true
 	else:
 		is_new_highest_rescue = false
@@ -244,7 +285,7 @@ func commit_records(stats: RunStats) -> void:
 	if stats.bosses_defeated > prev_best_bosses:
 		is_new_best_bosses = true
 		best_bosses_in_run = stats.bosses_defeated
-		config.set_value(SECTION_RECORDS, KEY_BEST_BOSSES_IN_RUN, best_bosses_in_run)
+		config.set_value(section, KEY_BEST_BOSSES_IN_RUN, best_bosses_in_run)
 		dirty = true
 	else:
 		is_new_best_bosses = false
@@ -252,19 +293,19 @@ func commit_records(stats: RunStats) -> void:
 
 	if stats.bosses_defeated > 0:
 		total_bosses_defeated = prev_total_bosses + stats.bosses_defeated
-		config.set_value(SECTION_RECORDS, KEY_TOTAL_BOSSES_DEFEATED, total_bosses_defeated)
+		config.set_value(section, KEY_TOTAL_BOSSES_DEFEATED, total_bosses_defeated)
 		dirty = true
 	else:
 		total_bosses_defeated = prev_total_bosses
 
 	if stats.escaped:
 		total_escapes = prev_total_escapes + 1
-		config.set_value(SECTION_RECORDS, KEY_TOTAL_ESCAPES, total_escapes)
+		config.set_value(section, KEY_TOTAL_ESCAPES, total_escapes)
 		dirty = true
 		if total_score > prev_best_escape:
 			is_new_best_escape = true
 			best_escape_score = total_score
-			config.set_value(SECTION_RECORDS, KEY_BEST_ESCAPE_SCORE, best_escape_score)
+			config.set_value(section, KEY_BEST_ESCAPE_SCORE, best_escape_score)
 		else:
 			is_new_best_escape = false
 			best_escape_score = prev_best_escape
@@ -272,7 +313,7 @@ func commit_records(stats: RunStats) -> void:
 		if prev_fastest_time < 0.0 or stats.elapsed_time < prev_fastest_time:
 			is_new_fastest_escape = true
 			fastest_escape_time = stats.elapsed_time
-			config.set_value(SECTION_RECORDS, KEY_FASTEST_ESCAPE_TIME, fastest_escape_time)
+			config.set_value(section, KEY_FASTEST_ESCAPE_TIME, fastest_escape_time)
 		else:
 			is_new_fastest_escape = false
 			fastest_escape_time = prev_fastest_time
@@ -297,16 +338,16 @@ static func _load_records_config() -> ConfigFile:
 	return config
 
 
-static func _read_int(config: ConfigFile, key: StringName, fallback: int) -> int:
-	var val: Variant = config.get_value(SECTION_RECORDS, key, fallback)
+static func _read_int(config: ConfigFile, section: StringName, key: StringName, fallback: int) -> int:
+	var val: Variant = config.get_value(section, key, fallback)
 	if val is int:
 		var int_val: int = val
 		return maxi(0, int_val)
 	return fallback
 
 
-static func _read_float(config: ConfigFile, key: StringName, fallback: float) -> float:
-	var val: Variant = config.get_value(SECTION_RECORDS, key, fallback)
+static func _read_float(config: ConfigFile, section: StringName, key: StringName, fallback: float) -> float:
+	var val: Variant = config.get_value(section, key, fallback)
 	if val is float:
 		var f_val: float = val
 		return f_val

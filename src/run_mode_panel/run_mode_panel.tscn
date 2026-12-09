@@ -1,0 +1,367 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://run_mode_panel/run_mode_panel.gd" id="1_panel"]
+[ext_resource type="FontFile" uid="uid://bg6arvysy4jwv" path="res://data/assets/pixel_ui_theme/m6x11plus.ttf" id="2_m6x11plus"]
+[ext_resource type="FontFile" uid="uid://bst61g6fxq6sj" path="res://data/assets/pixel_ui_theme/m6x11.ttf" id="3_m6x11"]
+[ext_resource type="FontFile" uid="uid://dlxxgod8ydjxc" path="res://data/assets/pixel_ui_theme/m3x6.ttf" id="4_m3x6"]
+[ext_resource type="Texture2D" uid="uid://bew3b5nrsmhiw" path="res://data/assets/map/tiles/Tileset.png" id="5_tileset"]
+
+[sub_resource type="InputEventAction" id="InputEventAction_pause"]
+device = -1
+action = &"pause"
+
+[sub_resource type="InputEventAction" id="InputEventAction_back"]
+device = -1
+action = &"back"
+
+[sub_resource type="Shortcut" id="Shortcut_back"]
+events = [SubResource("InputEventAction_pause"), SubResource("InputEventAction_back")]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_blue_key"]
+atlas = ExtResource("5_tileset")
+region = Rect2(160, 464, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_green_key"]
+atlas = ExtResource("5_tileset")
+region = Rect2(128, 480, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yellow_key"]
+atlas = ExtResource("5_tileset")
+region = Rect2(112, 480, 16, 16)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_red_key"]
+atlas = ExtResource("5_tileset")
+region = Rect2(144, 464, 16, 16)
+
+[node name="RunModePanel" type="PanelContainer" node_paths=PackedStringArray("first_focus", "back_button")]
+script = ExtResource("1_panel")
+first_focus = NodePath("VBox/CardsMargin/CardsRow/StandardCard")
+back_button = NodePath("VBox/Buttons/Back")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Title" type="Label" parent="VBox"]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_m6x11plus")
+theme_override_font_sizes/font_size = 18
+text = "Choose Your Run"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.75, 0.84, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "Pick a dungeon length for this expedition"
+horizontal_alignment = 1
+
+[node name="CardsMargin" type="MarginContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_right = 8
+
+[node name="CardsRow" type="HBoxContainer" parent="VBox/CardsMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="QuickCard" type="Button" parent="VBox/CardsMargin/CardsRow"]
+custom_minimum_size = Vector2(216, 198)
+layout_mode = 2
+focus_neighbor_right = NodePath("../StandardCard")
+focus_neighbor_bottom = NodePath("../../../Buttons/Back")
+focus_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="VBox/CardsMargin/CardsRow/QuickCard"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="IconsRow" type="HBoxContainer" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Key1" type="TextureRect" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox/IconsRow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("AtlasTexture_blue_key")
+stretch_mode = 5
+
+[node name="Key2" type="TextureRect" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox/IconsRow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("AtlasTexture_green_key")
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("3_m6x11")
+theme_override_font_sizes/font_size = 16
+text = "Quick / Daily"
+horizontal_alignment = 1
+
+[node name="TimeLabel" type="Label" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "~15-20 min"
+horizontal_alignment = 1
+
+[node name="Sep1" type="HSeparator" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SummaryLabel" type="Label" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.94, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "2 Wings - 2 Keys - 2 Bosses"
+horizontal_alignment = 1
+
+[node name="RoomsLabel" type="Label" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.68, 0.74, 0.82, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "30 Rooms - 34 Escapees"
+horizontal_alignment = 1
+
+[node name="MedalsHeader" type="Label" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.62, 0.68, 0.76, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "SPEED MEDALS"
+horizontal_alignment = 1
+
+[node name="GoldLabel" type="Label" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.36, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "Gold < 10:00"
+horizontal_alignment = 1
+
+[node name="SilverLabel" type="Label" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.86, 0.94, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "Silver < 15:00"
+horizontal_alignment = 1
+
+[node name="BronzeLabel" type="Label" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.88, 0.62, 0.4, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "Bronze < 20:00"
+horizontal_alignment = 1
+
+[node name="Sep2" type="HSeparator" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RecordLabel" type="Label" parent="VBox/CardsMargin/CardsRow/QuickCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.9, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "No Runs Yet"
+horizontal_alignment = 1
+
+[node name="StandardCard" type="Button" parent="VBox/CardsMargin/CardsRow"]
+custom_minimum_size = Vector2(216, 198)
+layout_mode = 2
+focus_neighbor_left = NodePath("../QuickCard")
+focus_neighbor_bottom = NodePath("../../../Buttons/Back")
+focus_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="VBox/CardsMargin/CardsRow/StandardCard"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="IconsRow" type="HBoxContainer" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Key1" type="TextureRect" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox/IconsRow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("AtlasTexture_blue_key")
+stretch_mode = 5
+
+[node name="Key2" type="TextureRect" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox/IconsRow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("AtlasTexture_green_key")
+stretch_mode = 5
+
+[node name="Key3" type="TextureRect" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox/IconsRow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("AtlasTexture_yellow_key")
+stretch_mode = 5
+
+[node name="Key4" type="TextureRect" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox/IconsRow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+texture = SubResource("AtlasTexture_red_key")
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("3_m6x11")
+theme_override_font_sizes/font_size = 16
+text = "Standard"
+horizontal_alignment = 1
+
+[node name="TimeLabel" type="Label" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "~30-40 min"
+horizontal_alignment = 1
+
+[node name="Sep1" type="HSeparator" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="SummaryLabel" type="Label" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.94, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "4 Wings - 4 Keys - 4 Bosses"
+horizontal_alignment = 1
+
+[node name="RoomsLabel" type="Label" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.68, 0.74, 0.82, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "50 Rooms - 69 Escapees"
+horizontal_alignment = 1
+
+[node name="MedalsHeader" type="Label" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.62, 0.68, 0.76, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "SPEED MEDALS"
+horizontal_alignment = 1
+
+[node name="GoldLabel" type="Label" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.36, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "Gold < 20:00"
+horizontal_alignment = 1
+
+[node name="SilverLabel" type="Label" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.86, 0.94, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "Silver < 30:00"
+horizontal_alignment = 1
+
+[node name="BronzeLabel" type="Label" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.88, 0.62, 0.4, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "Bronze < 40:00"
+horizontal_alignment = 1
+
+[node name="Sep2" type="HSeparator" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RecordLabel" type="Label" parent="VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.82, 0.9, 1)
+theme_override_fonts/font = ExtResource("4_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "No Runs Yet"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 8
+
+[node name="Back" type="Button" parent="VBox/Buttons" groups=["ui_return"]]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+focus_neighbor_top = NodePath("../../CardsMargin/CardsRow/StandardCard")
+shortcut = SubResource("Shortcut_back")
+text = "Back"
+
+[connection signal="pressed" from="VBox/CardsMargin/CardsRow/QuickCard" to="." method="_on_quick_pressed"]
+[connection signal="pressed" from="VBox/CardsMargin/CardsRow/StandardCard" to="." method="_on_standard_pressed"]
+[connection signal="pressed" from="VBox/Buttons/Back" to="." method="_on_back_pressed"]

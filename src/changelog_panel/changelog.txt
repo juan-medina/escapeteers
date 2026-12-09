@@ -3,6 +3,7 @@
 [color=#ffffff][b]v1.0.0 - WIP[/b][/color]
 
 [color=#e0e0e0][b]Added[/b][/color]
+- [color=#ffffff][b]Quick / Daily Mode:[/b][/color] Bite-sized two-wing dungeons for shorter sessions.
 - [color=#ffffff][b]Boss Kill Counter:[/b][/color] Track defeated wing bosses on HUD and map.
 - [color=#ffffff][b]Direct Hero Pick:[/b][/color] Spend 6 coins to choose any hero.
 

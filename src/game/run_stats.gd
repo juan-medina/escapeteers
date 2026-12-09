@@ -34,11 +34,19 @@ var class_breakdown: Array[ClassBreakdownEntry] = []
 var mvp_class_id: StringName = &""
 var mvp_damage: float = 0.0
 var bosses_defeated: int = 0
+var total_bosses: int = BossEncounter.WING_COUNT
 var defeated_boss_ids: Array[StringName] = []
 var escaped: bool = false
+var run_mode: RunMode.Id = RunMode.Id.STANDARD
 
 
-func reset(p_total_escapees: int, p_total_rooms: int, p_leader_id: StringName) -> void:
+func reset(
+	p_total_escapees: int,
+	p_total_rooms: int,
+	p_leader_id: StringName,
+	p_run_mode: RunMode.Id = RunMode.Id.STANDARD,
+	p_total_bosses: int = BossEncounter.WING_COUNT,
+) -> void:
 	total_escapees = p_total_escapees
 	escapees_rescued = 0
 	fallen_companions = 0
@@ -56,8 +64,10 @@ func reset(p_total_escapees: int, p_total_rooms: int, p_leader_id: StringName) -
 	mvp_class_id = &""
 	mvp_damage = 0.0
 	bosses_defeated = 0
+	total_bosses = p_total_bosses
 	defeated_boss_ids.clear()
 	escaped = false
+	run_mode = p_run_mode
 
 
 func record_rescue() -> void:

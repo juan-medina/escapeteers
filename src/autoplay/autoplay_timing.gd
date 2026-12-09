@@ -62,6 +62,8 @@ static func compute_run_score_snapshot(game: Game, escaped: bool) -> Dictionary:
 	snap.elapsed_time = stats.elapsed_time
 	snap.explored_percent = game._hud._map_overlay.get_explored_percent()
 	snap.bosses_defeated = stats.bosses_defeated
+	snap.total_bosses = stats.total_bosses
+	snap.run_mode = stats.run_mode
 	snap.escaped = escaped
 	var score: RunScore = RunScore.calculate(snap)
 	return {
