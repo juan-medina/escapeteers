@@ -222,9 +222,7 @@ func _on_choose_pressed() -> void:
 	if not _can_spend_coins or _last_coins < Coin.CHOOSE_COST:
 		return
 	_is_choose_mode = true
-	var all_heroes: Array[HeroData] = HeroData.get_standard_heroes()
-	if _last_unit_counts.get(&"torchero", 0) > 0:
-		all_heroes.append(HeroData.get_hero(&"torchero"))
+	var all_heroes: Array[HeroData] = HeroData.get_unlocked_heroes()
 	_apply_choices(all_heroes, _last_class_levels, _last_unit_counts, true)
 	_update_reroll_ui(_last_coins, _can_spend_coins)
 	grab_first_focus()

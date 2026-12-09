@@ -247,11 +247,9 @@ func _on_choose_pressed() -> void:
 		return
 	_is_choose_mode = true
 	var active_heroes: Array[HeroData] = []
-	for hero: HeroData in HeroData.get_standard_heroes():
+	for hero: HeroData in HeroData.get_unlocked_heroes():
 		if _last_unit_counts.has(hero.id):
 			active_heroes.append(hero)
-	if _last_unit_counts.has(&"torchero"):
-		active_heroes.append(HeroData.get_hero(&"torchero"))
 	_apply_choices(active_heroes, _last_class_levels, _last_unit_counts, true)
 	_update_reroll_ui(_last_coins, _can_spend_coins)
 	grab_first_focus()

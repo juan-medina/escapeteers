@@ -101,10 +101,10 @@ Before entering the dungeon, the player selects a starting hero class to act as 
 - **Positioning:** Formation anchor.
 
 #### 9. Torchero (Secret — Flame-Bearing Melee Brawler)
-- **Role:** Secret illumination & burn damage-over-time brawler (unlocked via hidden dormant torches in the dungeon).
+- **Role:** Secret illumination & burn damage-over-time brawler. Discovering Torchero once via the starting chamber's dormant torches permanently unlocks him as the 9th Starting Leader on Hero Select and in the normal Recruit draft pool (retiring the starting-room torch puzzle on future runs).
 - **Abilities:**
   - *Torch Strike:* Fiery melee strikes inflicting *Burn* damage over time.
-  - *Torchlight (Passive):* Illuminates surrounding darkness and smartly prioritizes unburned foes.
+  - *Torchlight (Passive):* Smartly prioritizes unburned foes while living Torcheros share a single pooled squad `PointLight2D` aura (gently widening with count, leader-prioritized) to illuminate darkness without additive washout or WebGL2 light-cap issues.
 - **Positioning:** Melee leash brawler spreading fire across packs.
 
 ---

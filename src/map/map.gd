@@ -267,7 +267,8 @@ func generate_map() -> void:
 		start_bounds = start_bounds.merge(r)
 	streamer.materialize_rect_immediate(start_bounds.grow(ROOM_PADDING))
 
-	_setup_secret_torches()
+	if not Codex.is_discovered(Codex.Category.HEROES, &"torchero"):
+		_setup_secret_torches()
 
 	generation_progress_updated.emit(0.90)
 	await get_tree().process_frame

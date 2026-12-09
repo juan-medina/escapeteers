@@ -62,23 +62,24 @@ hero_id = &"swordsman"
 
 [node name="Card5" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
 layout_mode = 2
-focus_neighbor_bottom = NodePath("../../../Buttons/Back")
 hero_id = &"archer"
 
 [node name="Card6" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
 layout_mode = 2
-focus_neighbor_bottom = NodePath("../../../Buttons/Back")
 hero_id = &"wizard"
 
 [node name="Card7" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
 layout_mode = 2
-focus_neighbor_bottom = NodePath("../../../Buttons/Codex")
 hero_id = &"priest"
 
 [node name="Card8" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
 layout_mode = 2
-focus_neighbor_bottom = NodePath("../../../Buttons/Codex")
 hero_id = &"soldier"
+
+[node name="Card9" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
+visible = false
+layout_mode = 2
+hero_id = &"torchero"
 
 [node name="Buttons" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
@@ -88,7 +89,6 @@ theme_override_constants/separation = 8
 [node name="Back" type="Button" parent="VBox/Buttons" groups=["ui_return"]]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
-focus_neighbor_top = NodePath("../../GridMargin/Grid/Card6")
 focus_neighbor_right = NodePath("../Codex")
 shortcut = SubResource("Shortcut_back")
 text = "Back"
@@ -97,7 +97,6 @@ text = "Back"
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 focus_neighbor_left = NodePath("../Back")
-focus_neighbor_top = NodePath("../../GridMargin/Grid/Card7")
 text = "Codex"
 
 [node name="UnreadBadge" parent="VBox/Buttons/Codex" instance=ExtResource("4_badge")]
@@ -111,5 +110,6 @@ layout_mode = 1
 [connection signal="chosen" from="VBox/GridMargin/Grid/Card6" to="." method="_on_card_chosen"]
 [connection signal="chosen" from="VBox/GridMargin/Grid/Card7" to="." method="_on_card_chosen"]
 [connection signal="chosen" from="VBox/GridMargin/Grid/Card8" to="." method="_on_card_chosen"]
+[connection signal="chosen" from="VBox/GridMargin/Grid/Card9" to="." method="_on_card_chosen"]
 [connection signal="pressed" from="VBox/Buttons/Back" to="." method="_on_back_pressed"]
 [connection signal="pressed" from="VBox/Buttons/Codex" to="." method="_on_codex_pressed"]

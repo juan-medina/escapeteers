@@ -88,5 +88,6 @@ theme_override_fonts/font = ExtResource("2_m3x6")
 theme_override_font_sizes/font_size = 16
 text = "High-HP tank; taunts & stuns"
 horizontal_alignment = 1
+autowrap_mode = 2
 
 [connection signal="pressed" from="." to="." method="_on_pressed"]

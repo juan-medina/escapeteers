@@ -361,7 +361,10 @@ func _on_shortcut_opened(shortcut: ShortcutTunnelPlanner.LocalShortcut) -> void:
 
 
 func _spawn_hero(hero_data: HeroData, pos: Vector2, is_leader: bool) -> Hero:
+	var is_first_secret_unlock: bool = hero_data.is_secret and not Codex.is_discovered(Codex.Category.HEROES, hero_data.id)
 	Codex.discover(Codex.Category.HEROES, hero_data.id)
+	if is_first_secret_unlock:
+		_hud.show_event_banner(&"SECRET UNLOCKED", hero_data.name, &"Added to Hero Select & Recruit Pool!", hero_data.color)
 	if not _class_levels.has(hero_data.id):
 		_class_levels[hero_data.id] = 1
 	var hero_level: int = _class_levels[hero_data.id]

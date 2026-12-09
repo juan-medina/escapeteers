@@ -302,7 +302,7 @@
 			{
 				"name": "Torchlight",
 				"type": "PASSIVE",
-				"description": "Illuminates nearby darkness and prioritizes igniting unburned foes."
+				"description": "Illuminates nearby darkness (shared squad aura) and prioritizes igniting unburned foes."
 			}
 		]
 	}

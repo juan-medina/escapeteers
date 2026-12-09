@@ -47,13 +47,26 @@ static func get_standard_heroes() -> Array[HeroData]:
 	return _heroes_by_role.duplicate()
 
 
+static func is_hero_unlocked(hero: HeroData) -> bool:
+	return not hero.is_secret or Codex.is_discovered(Codex.Category.HEROES, hero.id)
+
+
+static func get_unlocked_heroes() -> Array[HeroData]:
+	var result: Array[HeroData] = _heroes_by_role.duplicate()
+	for hero: HeroData in _heroes.values():
+		if hero.is_secret and Codex.is_discovered(Codex.Category.HEROES, hero.id):
+			result.append(hero)
+	return result
+
+
 static func get_random_choices(count: int, unit_counts: Dictionary[StringName, int] = {}, excluded_ids: Array[StringName] = []) -> Array[HeroData]:
+	var unlocked: Array[HeroData] = get_unlocked_heroes()
 	var candidates: Array[HeroData] = []
-	for hero: HeroData in _heroes_by_role:
+	for hero: HeroData in unlocked:
 		if not excluded_ids.has(hero.id):
 			candidates.append(hero)
 	if candidates.size() < count:
-		candidates = _heroes_by_role.duplicate()
+		candidates = unlocked
 
 	var weights: Array[float] = _build_recruit_weights(candidates, unit_counts)
 	return pick_weighted_choices(candidates, weights, count)
@@ -65,8 +78,9 @@ static func get_reroll_choices(
 	unit_counts: Dictionary[StringName, int] = {},
 	previous_ids: Array[StringName] = [],
 ) -> Array[HeroData]:
+	var unlocked: Array[HeroData] = get_unlocked_heroes()
 	var fresh: Array[HeroData] = []
-	for hero: HeroData in _heroes_by_role:
+	for hero: HeroData in unlocked:
 		if not previous_ids.has(hero.id):
 			fresh.append(hero)
 
@@ -74,7 +88,7 @@ static func get_reroll_choices(
 	var choices: Array[HeroData] = pick_weighted_choices(fresh, fresh_weights, mini(guaranteed_new, count))
 
 	var remaining: Array[HeroData] = []
-	for hero: HeroData in _heroes_by_role:
+	for hero: HeroData in unlocked:
 		if not choices.has(hero):
 			remaining.append(hero)
 
