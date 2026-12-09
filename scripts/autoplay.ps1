@@ -4,10 +4,12 @@
 param(
     [ValidateSet("perf", "balance", "matrix", "watch", "audit")]
     [string]$Mode = "perf",
-    [ValidateSet("all", "balanced", "mono", "comps", "profiles")]
+    [ValidateSet("all", "balanced", "mono", "comps", "profiles", "human")]
     [string]$MatrixSet = "all",
     [ValidateSet("completionist", "boss_hunter", "minimal")]
     [string]$Profile = "completionist",
+    [ValidateSet("none", "novice", "experienced", "veteran")]
+    [string]$Human = "none",
     [string]$Build = "balanced",
     [string]$Leader = "knight",
     [int]$Seeds = 0,
@@ -61,6 +63,7 @@ $userArgs = @(
     "--mode=$Mode",
     "--build=$Build",
     "--profile=$Profile",
+    "--human=$Human",
     "--leader=$Leader",
     "--seeds=$effectiveSeeds",
     "--seed=$effectiveSeed",
@@ -139,6 +142,7 @@ try {
             "--leader", $Leader,
             "--build", $Build,
             "--profile", $Profile,
+            "--human", $Human,
             "--seeds", $effectiveSeeds,
             "--seed", $effectiveSeed,
             "--max-depth", $MaxDepth,

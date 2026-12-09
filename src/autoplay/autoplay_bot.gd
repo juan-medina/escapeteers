@@ -33,9 +33,9 @@ var rooms_cleared_count: int = 0
 var has_won: bool = false
 var tactics: AutoplayTactics = AutoplayTactics.new()
 var recruiter: AutoplayRecruiter = AutoplayRecruiter.new()
+var human: AutoplayHuman = AutoplayHuman.new()
 
 var _room_graph: Dictionary[Rect2i, Array] = {}
-var _highest_depth: int = 1
 var _last_known_room: Rect2i = Rect2i()
 var _goal_room: Rect2i = Rect2i()
 var _room_path: Array[Rect2i] = []
@@ -54,6 +54,9 @@ var _repath_timer: float = 0.0
 var _strafe_sign: float = 1.0
 var _strafe_timer: float = 0.0
 var _map_toggle_timer: float = MAP_CLOSED_DURATION
+var _active_game: Game = null
+var _prev_room_enemies: int = -1
+var _sim_elapsed: float = 0.0
 
 
 func setup(
@@ -62,6 +65,8 @@ func setup(
 	max_depth: int,
 	rush_deep_mode: bool = false,
 	profile: String = PROFILE_COMPLETIONIST,
+	human_mode: String = AutoplayHuman.MODE_NONE,
+	run_seed: int = 0,
 ) -> void:
 	build_policy = policy
 	strategy_profile = profile
@@ -87,8 +92,13 @@ func setup(
 	_cached_path_dest = Vector2.ZERO
 	_repath_timer = 0.0
 	_map_toggle_timer = MAP_CLOSED_DURATION
+	_active_game = null
+	_prev_room_enemies = -1
+	_sim_elapsed = 0.0
 	tactics.reset()
-	_build_room_graph(map)
+	recruiter.reset_counts()
+	human.setup(human_mode, map, run_seed)
+	_room_graph = AutoplayPlan.build_room_graph(map)
 	release_movement()
 
 
@@ -109,6 +119,7 @@ func update_map_toggle(game: Game, delta: float) -> bool:
 
 
 func update(game: Game, map: Map, delta: float) -> void:
+	_active_game = game
 	if game.get_tree().paused:
 		release_movement()
 		recruiter.handle_paused_panels(game)
@@ -119,14 +130,24 @@ func update(game: Game, map: Map, delta: float) -> void:
 		release_movement()
 		return
 
+	_sim_elapsed += delta
 	tactics.update(game, leader, delta)
 	_update_room_progress(game, map, leader, delta)
 	var skip_cursed: bool = _should_skip_cursed_events()
-	var in_special_room: bool = not _is_fast_pass_through(map) and AutoplaySpecialRooms.is_in_active_special_room(map, leader, skip_cursed)
+	var locked_in: bool = map.barriers.get_locked_room() != Rect2i()
+	var in_special_room: bool = (
+		(not _is_fast_pass_through(map) or locked_in) and AutoplaySpecialRooms.is_in_active_special_room(map, leader, skip_cursed)
+	)
 	var in_closing_spikes: bool = in_special_room and AutoplaySpecialRooms.is_in_closing_spikes_room(map, leader)
+	var in_hazard_or_boss: bool = in_special_room or _is_in_live_boss_room(map) or AutoplayTactics.has_threat_within(game, leader, 110.0)
 	var move_dir: Vector2 = (
 		AutoplaySpecialRooms.decide_move(self, game, map, leader, delta) if in_special_room else _decide_move_direction(game, map, leader, delta)
 	)
+	human.tick(delta, in_hazard_or_boss, move_dir.length_squared() >= 0.01)
+	if human.is_paused() and not in_hazard_or_boss:
+		move_dir = Vector2.ZERO
+	elif not in_special_room and game._room_remaining_enemies.get(_last_known_room, 0) <= 0:
+		move_dir = human.apply_steering_imperfection(move_dir, _sim_elapsed, in_hazard_or_boss)
 	if not _is_exit_goal_ready(game, map) and _last_known_room == map.plan.escape_exit_room and map.plan.escape_exit_room != Rect2i():
 		var exit_pos: Vector2 = _get_exit_approach_pos(map)
 		if leader.global_position.distance_squared_to(exit_pos) <= EXIT_AVOID_RADIUS_SQ:
@@ -144,56 +165,25 @@ func update(game: Game, map: Map, delta: float) -> void:
 	_apply_movement(move_dir)
 
 
-func _build_room_graph(map: Map) -> void:
-	_room_graph.clear()
-	_highest_depth = 1
-	var plan: WorldPlan = map.plan
-	_room_graph[plan.hero_room] = []
-
-	for room: Rect2i in plan.rooms:
-		_room_graph[room] = []
-		var depth: int = map.get_room_depth(room)
-		if depth > _highest_depth:
-			_highest_depth = depth
-
-	for d1_room: Rect2i in plan.get_depth_rooms(1):
-		_connect_rooms(plan.hero_room, d1_room)
-
-	for parent_room: Rect2i in plan.room_children:
-		var children: Array = plan.room_children[parent_room]
-		for child_var: Variant in children:
-			if child_var is Rect2i:
-				var child_room: Rect2i = child_var
-				_connect_rooms(parent_room, child_room)
-
-	for room_a: Rect2i in plan._room_neighbors:
-		var neighbors: Array = plan._room_neighbors[room_a]
-		for n_var: Variant in neighbors:
-			if n_var is Rect2i:
-				var n_room: Rect2i = n_var
-				_connect_rooms(room_a, n_room)
-
-
-func _connect_rooms(room_a: Rect2i, room_b: Rect2i) -> void:
-	if not _room_graph.has(room_a):
-		_room_graph[room_a] = []
-	if not _room_graph[room_a].has(room_b):
-		_room_graph[room_a].append(room_b)
-	if not _room_graph.has(room_b):
-		_room_graph[room_b] = []
-	if not _room_graph[room_b].has(room_a):
-		_room_graph[room_b].append(room_a)
-
-
 func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> void:
 	var leader_cell: Vector2i = map.local_to_map(leader.global_position)
 	var current_room: Rect2i = map.plan.get_room_at(leader_cell)
 	if current_room != Rect2i():
+		var room_changed: bool = current_room != _last_known_room
+		var was_visited: bool = _visited_rooms.has(current_room)
 		_last_known_room = current_room
 		_visited_rooms[current_room] = true
 		var depth: int = map.get_room_depth(current_room)
 		if depth > max_depth_reached:
 			max_depth_reached = depth
+		if room_changed:
+			_prev_room_enemies = game._room_remaining_enemies.get(current_room, 0)
+			human.on_room_entered(was_visited, _is_in_live_boss_room(map))
+
+	var cur_rem: int = game._room_remaining_enemies.get(_last_known_room, 0)
+	if _prev_room_enemies > 0 and cur_rem <= 0:
+		human.on_room_cleared(_is_in_live_boss_room(map))
+	_prev_room_enemies = cur_rem
 
 	var stats: RunStats = game._run_tracker.stats
 	if map.plan.escape_exit_room == Rect2i():
@@ -207,7 +197,7 @@ func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> 
 			cleared_now += 1
 	rooms_cleared_count = cleared_now
 
-	if _is_exit_goal_ready(game, map):
+	if _is_exit_goal_ready(game, map) and human.is_exit_known(self, game, map):
 		if _goal_room != map.plan.escape_exit_room:
 			_goal_room = map.plan.escape_exit_room
 			_room_path = _find_room_chain(map, _last_known_room, _goal_room)
@@ -241,7 +231,7 @@ func _update_room_progress(game: Game, map: Map, leader: Hero, delta: float) -> 
 		_min_room_remaining = rem_goal
 		_room_stall_timer = 0.0
 	else:
-		_room_stall_timer += 0.0 if tactics.is_regrouping() else delta
+		_room_stall_timer += 0.0 if (tactics.is_regrouping() or human.is_paused()) else delta
 
 	if _room_stall_timer >= ROOM_STALL_TIMEOUT:
 		_handle_room_stall(game, map, leader)
@@ -285,7 +275,8 @@ func _handle_room_stall(game: Game, map: Map, leader: Hero) -> void:
 
 
 func _assign_next_goal(game: Game, map: Map, leader: Hero) -> void:
-	var dest_room: Rect2i = _pick_next_goal_room(game, map, leader)
+	var prev_goal: Rect2i = _goal_room
+	var dest_room: Rect2i = human.pick_goal_room(self, game, map, leader) if human.is_enabled() else _pick_next_goal_room(game, map, leader)
 	var chain: Array[Rect2i] = _find_room_chain(map, _last_known_room, dest_room)
 	var next_target: Rect2i = dest_room
 	var target_idx: int = chain.size() - 1
@@ -300,6 +291,8 @@ func _assign_next_goal(game: Game, map: Map, leader: Hero) -> void:
 	_room_stall_timer = 0.0
 	_stall_room = _last_known_room
 	_min_room_remaining = 999999
+	if _goal_room != prev_goal:
+		human.on_goal_assigned(_room_path.size(), _room_graph.get(_last_known_room, []).size(), _is_in_live_boss_room(map))
 
 
 func _has_remaining_escapees(game: Game, room: Rect2i) -> bool:
@@ -313,19 +306,24 @@ func _is_progression_room(game: Game, room: Rect2i) -> bool:
 		if needs_key or needs_door:
 			return true
 	for shortcut: ShortcutTunnelPlanner.LocalShortcut in game._map.plan.local_shortcuts:
-		if not shortcut.opened and room == shortcut.room_far and _last_known_room == shortcut.room_far:
+		if (
+			not shortcut.opened
+			and human.should_open_shortcut(game._map, shortcut)
+			and room == shortcut.room_far
+			and _last_known_room == shortcut.room_far
+		):
 			return true
 	return false
 
 
 func _is_room_done(game: Game, room: Rect2i) -> bool:
-	if room == Rect2i():
+	if room == Rect2i() or _skipped_rooms.has(room):
 		return true
-	if room == game._map.plan.escape_exit_room and _is_exit_goal_ready(game, game._map):
+	if human.is_enabled() and not _visited_rooms.has(room):
 		return false
-	if _is_progression_room(game, room):
+	if (room == game._map.plan.escape_exit_room and _is_exit_goal_ready(game, game._map)) or _is_progression_room(game, room):
 		return false
-	if _skipped_rooms.has(room) or strategy_profile == PROFILE_MINIMAL:
+	if strategy_profile == PROFILE_MINIMAL:
 		return true
 	var skip_cursed: bool = _should_skip_cursed_events()
 	var has_event: bool = AutoplaySpecialRooms.is_active_special_room(game._map, room, skip_cursed)
@@ -373,7 +371,7 @@ func _is_edge_passable(map: Map, room_a: Rect2i, room_b: Rect2i) -> bool:
 			if (room_a == gate.gate_room and room_b == gate.next_room) or (room_b == gate.gate_room and room_a == gate.next_room):
 				return false
 	for shortcut: ShortcutTunnelPlanner.LocalShortcut in map.plan.local_shortcuts:
-		if not shortcut.opened:
+		if not shortcut.opened or not human.can_use_shortcut(map, shortcut):
 			if (room_a == shortcut.room_near and room_b == shortcut.room_far) or (room_b == shortcut.room_near and room_a == shortcut.room_far):
 				return false
 	return true
@@ -510,6 +508,8 @@ func _pick_fallback_room(map: Map, leader: Hero, current_room: Rect2i) -> Rect2i
 
 
 func _find_room_chain(map: Map, start_room: Rect2i, target_room: Rect2i) -> Array[Rect2i]:
+	if human.is_enabled() and _active_game != null:
+		return human.find_room_chain(self, _active_game, map, start_room, target_room)
 	if target_room == Rect2i():
 		return []
 	var origin: Rect2i = start_room if start_room != Rect2i() else map.hero_room
@@ -549,7 +549,7 @@ func _find_room_chain(map: Map, start_room: Rect2i, target_room: Rect2i) -> Arra
 
 func _decide_move_direction(game: Game, map: Map, leader: Hero, delta: float) -> Vector2:
 	var steer_dest: Vector2 = Vector2.ZERO
-	if _is_exit_goal_ready(game, map):
+	if _is_exit_goal_ready(game, map) and human.is_exit_known(self, game, map):
 		steer_dest = _get_exit_approach_pos(map) if _last_known_room == map.plan.escape_exit_room else _get_exploration_destination(map, leader)
 
 	var fast_pass: bool = _is_fast_pass_through(map)
@@ -693,7 +693,7 @@ func _get_gate_objective_pos(game: Game, map: Map) -> Vector2:
 		if game._collected_keys.has(active_gate.color) and _last_known_room == active_gate.gate_room:
 			return _get_door_approach_pos(map, active_gate)
 	for shortcut: ShortcutTunnelPlanner.LocalShortcut in map.plan.local_shortcuts:
-		if not shortcut.opened and _last_known_room == shortcut.room_far:
+		if not shortcut.opened and human.should_open_shortcut(map, shortcut) and _last_known_room == shortcut.room_far:
 			return map.map_to_local(shortcut.lever_cell)
 	for gate: SectorGatePlanner.SectorGate in map.plan.sector_gates:
 		if gate.has_key and not game._collected_keys.has(gate.color) and _last_known_room == gate.key_room:
@@ -847,31 +847,9 @@ func _get_exploration_destination(map: Map, leader: Hero) -> Vector2:
 	return Vector2.ZERO
 
 
-func get_keys_mask(game: Game) -> String:
-	var color_chars: Array[String] = ["B", "G", "Y", "R"]
-	var keys_str: String = ""
-	for i: int in range(color_chars.size()):
-		var kc: WorldPlan.KeyColor = i as WorldPlan.KeyColor
-		if game._collected_keys.has(kc):
-			keys_str += color_chars[i]
-	return keys_str if keys_str != "" else "-"
-
-
-func get_doors_mask(map: Map) -> String:
-	var color_chars: Array[String] = ["B", "G", "Y", "R"]
-	var doors_str: String = ""
-	for i: int in range(color_chars.size()):
-		var kc: WorldPlan.KeyColor = i as WorldPlan.KeyColor
-		for gate: SectorGatePlanner.SectorGate in map.plan.sector_gates:
-			if gate.color == kc and gate.door_unlocked:
-				doors_str += color_chars[i]
-				break
-	return doors_str if doors_str != "" else "-"
-
-
-func get_gate_progress_tag(game: Game, map: Map) -> String:
-	var goal_d: int = map.get_room_depth(_goal_room) if _goal_room != Rect2i() else -1
-	return "keys=%s doors=%s goalD=%d" % [get_keys_mask(game), get_doors_mask(map), goal_d]
+func _is_in_live_boss_room(map: Map) -> bool:
+	var boss_enc: BossEncounter = map.plan.boss_encounters.get(_last_known_room, null)
+	return boss_enc != null and not boss_enc.is_cleared
 
 
 func _steer_toward(map: Map, leader: Hero, world_dest: Vector2, delta: float) -> Vector2:

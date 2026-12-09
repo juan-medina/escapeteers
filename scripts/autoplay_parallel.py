@@ -26,6 +26,30 @@ MATRIX_HEROES = [
 
 
 def build_tasks(args: argparse.Namespace) -> list[dict]:
+    if args.mode == "matrix" and args.matrix_set == "human":
+        human_presets = (
+            ("minimal", "veteran"),
+            ("boss_hunter", "experienced"),
+            ("completionist", "experienced"),
+            ("completionist", "novice"),
+        )
+        tasks: list[dict] = []
+        for prof, hum in human_presets:
+            for idx in range(args.seeds):
+                s = args.seed + idx
+                tasks.append(
+                    {
+                        "label": f"{hum}+{prof} (seed {s})",
+                        "leader": "knight",
+                        "build": "healer_heavy",
+                        "profile": prof,
+                        "human": hum,
+                        "seed": s,
+                        "seeds": 1,
+                    }
+                )
+        return tasks
+
     if args.mode == "matrix" and args.matrix_set == "profiles":
         tasks: list[dict] = []
         for prof in ("minimal", "boss_hunter", "completionist"):
@@ -128,6 +152,7 @@ def run_worker(
             f"--leader={task['leader']}",
             f"--build={task['build']}",
             f"--profile={task.get('profile', args.profile)}",
+            f"--human={task.get('human', args.human)}",
             f"--seeds={task['seeds']}",
             f"--seed={task['seed']}",
             f"--max_depth={args.max_depth}",
@@ -529,7 +554,19 @@ def aggregate_by_profile(runs: list[dict]) -> list[dict]:
         prof = str(r.get("profile", "completionist"))
         groups.setdefault(prof, []).append(r)
 
-    order = [p for p in ("minimal", "boss_hunter", "completionist") if p in groups]
+    order = [
+        p
+        for p in (
+            "minimal",
+            "boss_hunter",
+            "completionist",
+            "veteran+minimal",
+            "experienced+boss_hunter",
+            "experienced+completionist",
+            "novice+completionist",
+        )
+        if p in groups
+    ]
     for p in groups:
         if p not in order:
             order.append(p)
@@ -544,6 +581,11 @@ def aggregate_by_profile(runs: list[dict]) -> list[dict]:
         if wins > 0:
             mid = wins // 2
             med = times[mid] if wins % 2 == 1 else (times[mid - 1] + times[mid]) * 0.5
+        sum_est = sum(float(r.get("est_session_sec", r.get("run_clock_sec", r.get("duration_sec", 0.0)))) for r in win_runs)
+        gold_cnt = sum(1 for r in win_runs if r.get("speed_tier") == "Gold")
+        silver_cnt = sum(1 for r in win_runs if r.get("speed_tier") == "Silver")
+        bronze_cnt = sum(1 for r in win_runs if r.get("speed_tier") == "Bronze")
+        none_cnt = wins - gold_cnt - silver_cnt - bronze_cnt
         results.append(
             {
                 "profile": prof,
@@ -553,6 +595,11 @@ def aggregate_by_profile(runs: list[dict]) -> list[dict]:
                 "med_sec": med,
                 "avg_sec": (sum(times) / float(wins)) if wins > 0 else 0.0,
                 "max_sec": times[-1] if wins > 0 else 0.0,
+                "avg_est_sec": (sum_est / float(wins)) if wins > 0 else 0.0,
+                "gold": gold_cnt,
+                "silver": silver_cnt,
+                "bronze": bronze_cnt,
+                "none": none_cnt,
                 "avg_bosses": (sum(float(r.get("bosses_defeated", 0)) for r in win_runs) / float(wins)) if wins > 0 else 0.0,
                 "avg_rescued": (sum(float(r.get("escapees_rescued", 0)) for r in win_runs) / float(wins)) if wins > 0 else 0.0,
                 "avg_total_escapees": (sum(float(r.get("total_escapees", 0)) for r in win_runs) / float(wins)) if wins > 0 else 0.0,
@@ -597,7 +644,7 @@ def print_report(report: dict, title: str) -> None:
 
     if report.get("profiles"):
         print("\nESCAPE CLEAR TIMES BY PROFILE:")
-        print(f"  {'Profile':<15s}  Wins     Min       Med       Avg       Max      Boss  Rescued  Expl%  AvgScore")
+        print(f"  {'Profile':<24s}  Wins     Min       Med       Avg       Max       EstReal   G/S/B/-      Boss  Rescued  Expl%  AvgScore")
         for p in report["profiles"]:
             wins = p["wins"]
             win_str = f"{wins}/{p['runs']}"
@@ -605,10 +652,12 @@ def print_report(report: dict, title: str) -> None:
             med_s = _fmt_mmss(p["med_sec"]) if wins > 0 else "-"
             avg_s = _fmt_mmss(p["avg_sec"]) if wins > 0 else "-"
             max_s = _fmt_mmss(p["max_sec"]) if wins > 0 else "-"
+            est_s = _fmt_mmss(p.get("avg_est_sec", p["avg_sec"])) if wins > 0 else "-"
+            med_cnt = f"{p.get('gold', 0)}/{p.get('silver', 0)}/{p.get('bronze', 0)}/{p.get('none', 0)}" if wins > 0 else "-"
             resc = f"{p['avg_rescued']:4.1f}/{p['avg_total_escapees']:<2.0f}"
             print(
-                f"  {p['profile']:<15s}  {win_str:<5s}  {min_s:<8s}  {med_s:<8s}  {avg_s:<8s}  {max_s:<8s}"
-                f"  {p['avg_bosses']:4.1f}  {resc:<7s}  {p['avg_explored_pct']:4.0f}%  {p['avg_score']:8.0f}"
+                f"  {p['profile']:<24s}  {win_str:<5s}  {min_s:<8s}  {med_s:<8s}  {avg_s:<8s}  {max_s:<8s}"
+                f"  {est_s:<8s}  {med_cnt:<11s}  {p['avg_bosses']:4.1f}  {resc:<7s}  {p['avg_explored_pct']:4.0f}%  {p['avg_score']:8.0f}"
             )
 
     print("\nBUILD LEADERBOARD:")
@@ -676,10 +725,11 @@ def print_report(report: dict, title: str) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Parallel headless Autoplay runner")
     parser.add_argument("--mode", choices=["balance", "matrix"], required=True)
-    parser.add_argument("--matrix-set", choices=["all", "balanced", "mono", "comps", "profiles"], default="all")
+    parser.add_argument("--matrix-set", choices=["all", "balanced", "mono", "comps", "profiles", "human"], default="all")
     parser.add_argument("--leader", default="knight")
     parser.add_argument("--build", default="balanced")
     parser.add_argument("--profile", default="completionist")
+    parser.add_argument("--human", choices=["none", "novice", "experienced", "veteran"], default="none")
     parser.add_argument("--seeds", type=int, default=5)
     parser.add_argument("--seed", type=int, default=12345)
     parser.add_argument("--max-depth", type=int, default=15)

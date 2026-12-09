@@ -17,7 +17,7 @@ static func is_active_special_room(map: Map, room: Rect2i, skip_cursed_events: b
 			return hazard != null and not hazard.is_cleared and (not skip_cursed_events or hazard.is_triggered)
 		WorldPlan.RoomEventType.WAVE_AMBUSH:
 			var ambush: WaveAmbush = map.plan.wave_ambushes.get(room, null)
-			return ambush != null and not ambush.is_cleared and (not skip_cursed_events or ambush.is_triggered)
+			return ambush != null and not ambush.is_cleared and (not skip_cursed_events or ambush.state != WaveAmbush.State.WAITING)
 		WorldPlan.RoomEventType.CURSED_OBELISKS:
 			var enc: ObeliskEncounter = map.plan.obelisk_encounters.get(room, null)
 			return enc != null and not enc.is_cleared and (not skip_cursed_events or enc.is_triggered)

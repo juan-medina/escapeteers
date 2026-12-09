@@ -27,6 +27,13 @@ const HEALER_RATIO_BY_POLICY: Dictionary[String, int] = {
 
 var build_policy: String = "balanced"
 var strategy_profile: String = AutoplayBot.PROFILE_COMPLETIONIST
+var recruit_panels_handled: int = 0
+var level_up_panels_handled: int = 0
+
+
+func reset_counts() -> void:
+	recruit_panels_handled = 0
+	level_up_panels_handled = 0
 
 
 func handle_paused_panels(game: Game) -> void:
@@ -43,6 +50,7 @@ func handle_paused_panels(game: Game) -> void:
 			if chosen_id == &"":
 				break
 			game._recruit_panel._on_card_chosen(HeroData.get_hero(chosen_id))
+			recruit_panels_handled += 1
 		elif game._level_up_panel.visible:
 			if _try_spend_level_up_coins(game, level_up_rerolls < MAX_REROLLS_PER_PANEL):
 				level_up_rerolls += 1
@@ -51,6 +59,7 @@ func handle_paused_panels(game: Game) -> void:
 			if chosen_id == &"":
 				break
 			game._level_up_panel._on_card_chosen(HeroData.get_hero(chosen_id))
+			level_up_panels_handled += 1
 		elif game._hud._map_overlay.visible:
 			game._hud._map_overlay.set_map_visible(false)
 		else:

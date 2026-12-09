@@ -5,7 +5,52 @@
 class_name AutoplayTiming
 extends RefCounted
 
-const PROFILE_ORDER: Array[String] = ["minimal", "boss_hunter", "completionist"]
+const PROFILE_ORDER: Array[String] = [
+	"minimal",
+	"boss_hunter",
+	"completionist",
+	"veteran+minimal",
+	"experienced+boss_hunter",
+	"experienced+completionist",
+	"novice+completionist",
+]
+
+
+static func get_keys_mask(game: Game) -> String:
+	var color_chars: Array[String] = ["B", "G", "Y", "R"]
+	var keys_str: String = ""
+	for i: int in range(color_chars.size()):
+		var kc: WorldPlan.KeyColor = i as WorldPlan.KeyColor
+		if game._collected_keys.has(kc):
+			keys_str += color_chars[i]
+	return keys_str if keys_str != "" else "-"
+
+
+static func get_doors_mask(map: Map) -> String:
+	var color_chars: Array[String] = ["B", "G", "Y", "R"]
+	var doors_str: String = ""
+	for i: int in range(color_chars.size()):
+		var kc: WorldPlan.KeyColor = i as WorldPlan.KeyColor
+		for gate: SectorGatePlanner.SectorGate in map.plan.sector_gates:
+			if gate.color == kc and gate.door_unlocked:
+				doors_str += color_chars[i]
+				break
+	return doors_str if doors_str != "" else "-"
+
+
+static func get_gate_progress_tag(game: Game, map: Map, goal_room: Rect2i) -> String:
+	var goal_d: int = map.get_room_depth(goal_room) if goal_room != Rect2i() else -1
+	return "keys=%s doors=%s goalD=%d" % [get_keys_mask(game), get_doors_mask(map), goal_d]
+
+
+static func get_profile_label(bot: AutoplayBot) -> String:
+	return "%s+%s" % [bot.human.mode, bot.strategy_profile] if bot.human.is_enabled() else bot.strategy_profile
+
+
+static func compute_est_session_sec(bot: AutoplayBot, elapsed_sec: float) -> float:
+	if not bot.human.is_enabled():
+		return elapsed_sec
+	return elapsed_sec + bot.human.estimate_menu_seconds(bot.recruiter.recruit_panels_handled, bot.recruiter.level_up_panels_handled)
 
 
 static func compute_run_score_snapshot(game: Game, escaped: bool) -> Dictionary:
@@ -73,6 +118,11 @@ static func aggregate_by_profile(runs: Array[Dictionary]) -> Array[Dictionary]:
 		var total_runs: int = list.size()
 		var win_times: Array[float] = []
 		var sum_time: float = 0.0
+		var sum_est: float = 0.0
+		var gold_cnt: int = 0
+		var silver_cnt: int = 0
+		var bronze_cnt: int = 0
+		var none_cnt: int = 0
 		var sum_bosses: float = 0.0
 		var sum_rescued: float = 0.0
 		var sum_total_esc: float = 0.0
@@ -85,6 +135,16 @@ static func aggregate_by_profile(runs: Array[Dictionary]) -> Array[Dictionary]:
 			var t: float = float(r.get(&"run_clock_sec", r.get(&"duration_sec", 0.0)))
 			win_times.append(t)
 			sum_time += t
+			sum_est += float(r.get(&"est_session_sec", t))
+			var tier: String = str(r.get(&"speed_tier", ""))
+			if tier == "Gold":
+				gold_cnt += 1
+			elif tier == "Silver":
+				silver_cnt += 1
+			elif tier == "Bronze":
+				bronze_cnt += 1
+			else:
+				none_cnt += 1
 			sum_bosses += float(r.get(&"bosses_defeated", 0))
 			sum_rescued += float(r.get(&"escapees_rescued", 0))
 			sum_total_esc += float(r.get(&"total_escapees", 0))
@@ -97,6 +157,7 @@ static func aggregate_by_profile(runs: Array[Dictionary]) -> Array[Dictionary]:
 		var max_sec: float = win_times[wins - 1] if wins > 0 else 0.0
 		var med_sec: float = _compute_median(win_times)
 		var avg_sec: float = (sum_time / float(wins)) if wins > 0 else 0.0
+		var avg_est_sec: float = (sum_est / float(wins)) if wins > 0 else 0.0
 		(
 			results
 			. append(
@@ -109,6 +170,11 @@ static func aggregate_by_profile(runs: Array[Dictionary]) -> Array[Dictionary]:
 					&"med_sec": med_sec,
 					&"avg_sec": avg_sec,
 					&"max_sec": max_sec,
+					&"avg_est_sec": avg_est_sec,
+					&"gold": gold_cnt,
+					&"silver": silver_cnt,
+					&"bronze": bronze_cnt,
+					&"none": none_cnt,
 					&"avg_bosses": (sum_bosses / float(wins)) if wins > 0 else 0.0,
 					&"avg_rescued": (sum_rescued / float(wins)) if wins > 0 else 0.0,
 					&"avg_total_escapees": (sum_total_esc / float(wins)) if wins > 0 else 0.0,
@@ -124,20 +190,32 @@ static func print_profile_timing_table(profiles: Array[Dictionary]) -> void:
 	if profiles.is_empty():
 		return
 	print(&"\nESCAPE CLEAR TIMES BY PROFILE:")
-	print(&"  %-15s  Wins     Min       Med       Avg       Max      Boss  Rescued  Expl%%  AvgScore" % "Profile")
+	print(&"  %-24s  Wins     Min       Med       Avg       Max       EstReal   G/S/B/-      Boss  Rescued  Expl%%  AvgScore" % "Profile")
 	for p: Dictionary in profiles:
-		var win_str: String = "%d/%d" % [p[&"wins"], p[&"runs"]]
-		var min_str: String = _format_time_cell(p[&"min_sec"], p[&"wins"])
-		var med_str: String = _format_time_cell(p[&"med_sec"], p[&"wins"])
-		var avg_str: String = _format_time_cell(p[&"avg_sec"], p[&"wins"])
-		var max_str: String = _format_time_cell(p[&"max_sec"], p[&"wins"])
+		var wins: int = p[&"wins"]
+		var win_str: String = "%d/%d" % [wins, p[&"runs"]]
+		var min_str: String = _format_time_cell(p[&"min_sec"], wins)
+		var med_str: String = _format_time_cell(p[&"med_sec"], wins)
+		var avg_str: String = _format_time_cell(p[&"avg_sec"], wins)
+		var max_str: String = _format_time_cell(p[&"max_sec"], wins)
+		var est_str: String = _format_time_cell(p[&"avg_est_sec"], wins)
+		var med_cnt: String = ("%d/%d/%d/%d" % [p[&"gold"], p[&"silver"], p[&"bronze"], p[&"none"]]) if wins > 0 else "-"
 		var resc_str: String = "%4.1f/%-2.0f" % [p[&"avg_rescued"], p[&"avg_total_escapees"]]
-		print(
-			(
-				&"  %-15s  %-5s  %-8s  %-8s  %-8s  %-8s  %4.1f  %-7s  %4.0f%%  %8.0f"
-				% [p[&"profile"], win_str, min_str, med_str, avg_str, max_str, p[&"avg_bosses"], resc_str, p[&"avg_explored_pct"], p[&"avg_score"]]
-			)
-		)
+		var row_args: Array = [
+			p[&"profile"],
+			win_str,
+			min_str,
+			med_str,
+			avg_str,
+			max_str,
+			est_str,
+			med_cnt,
+			p[&"avg_bosses"],
+			resc_str,
+			p[&"avg_explored_pct"],
+			p[&"avg_score"],
+		]
+		print(&"  %-24s  %-5s  %-8s  %-8s  %-8s  %-8s  %-8s  %-11s  %4.1f  %-7s  %4.0f%%  %8.0f" % row_args)
 
 
 static func _compute_median(sorted_vals: Array[float]) -> float:

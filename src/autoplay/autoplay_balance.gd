@@ -92,8 +92,8 @@ func finish_run(bot: AutoplayBot, game: Game, map: Map, reason: String = "") -> 
 	for gate: SectorGatePlanner.SectorGate in map.plan.sector_gates:
 		if gate.door_unlocked:
 			doors_unlocked += 1
-	var doors_mask: String = bot.get_doors_mask(map)
-	var keys_mask: String = bot.get_keys_mask(game)
+	var doors_mask: String = AutoplayTiming.get_doors_mask(map)
+	var keys_mask: String = AutoplayTiming.get_keys_mask(game)
 
 	var final_class_stats: Dictionary = {}
 	for cid: StringName in _cur_class_stats:
@@ -142,7 +142,8 @@ func finish_run(bot: AutoplayBot, game: Game, map: Map, reason: String = "") -> 
 		&"seed": _cur_seed,
 		&"leader": String(_cur_leader),
 		&"build": _cur_build,
-		&"profile": bot.strategy_profile,
+		&"profile": AutoplayTiming.get_profile_label(bot),
+		&"human": bot.human.mode,
 		&"won": won_now,
 		&"escaped": escaped_now,
 		&"reason": reason,
@@ -164,6 +165,7 @@ func finish_run(bot: AutoplayBot, game: Game, map: Map, reason: String = "") -> 
 		&"bosses_defeated": stats.bosses_defeated,
 		&"duration_sec": _cur_sim_time,
 		&"run_clock_sec": stats.elapsed_time,
+		&"est_session_sec": AutoplayTiming.compute_est_session_sec(bot, stats.elapsed_time),
 		&"score": score_snap[&"score"],
 		&"rank": score_snap[&"rank"],
 		&"speed_tier": score_snap[&"speed_tier"],

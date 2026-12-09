@@ -31,6 +31,7 @@ var _base_seed: int = 12345
 var _leader_id: String = "knight"
 var _build_policy: String = "balanced"
 var _profile: String = AutoplayBot.PROFILE_COMPLETIONIST
+var _human_mode: String = AutoplayHuman.MODE_NONE
 var _forced_boss_id: String = ""
 var _max_depth: int = WorldPlan.MAX_DEPTH
 var _max_frames: int = 3600
@@ -69,10 +70,11 @@ func _ready() -> void:
 	_build_run_queue()
 	_profiler.reset_session()
 	_balance.reset_session()
+	var human_tag: String = (" human=%s" % _human_mode) if _human_mode != AutoplayHuman.MODE_NONE else ""
 	print(
 		(
-			&"[Autoplay] mode=%s runs=%d base_seed=%d max_depth=%d max_frames=%d speed=%.1fx immortal=%s"
-			% [_mode, _total_runs, _base_seed, _max_depth, _max_frames, _speed, str(_immortal)]
+			&"[Autoplay] mode=%s runs=%d base_seed=%d max_depth=%d max_frames=%d speed=%.1fx immortal=%s%s"
+			% [_mode, _total_runs, _base_seed, _max_depth, _max_frames, _speed, str(_immortal), human_tag]
 		)
 	)
 	_start_next_run()
@@ -108,6 +110,7 @@ func _parse_args() -> void:
 	_leader_id = _get_arg(args, "leader", "knight")
 	_build_policy = _get_arg(args, "build", "balanced")
 	_profile = _get_arg(args, "profile", AutoplayBot.PROFILE_COMPLETIONIST).to_lower()
+	_human_mode = _get_arg(args, "human", AutoplayHuman.MODE_NONE).to_lower()
 	_forced_boss_id = _get_arg(args, "boss", "").to_lower()
 	_max_depth = maxi(1, int(_get_arg(args, "max_depth", str(WorldPlan.MAX_DEPTH))))
 	_out_path = _get_arg(args, "out", "")
@@ -139,6 +142,27 @@ func _build_run_queue() -> void:
 		for prof: String in [AutoplayBot.PROFILE_MINIMAL, AutoplayBot.PROFILE_BOSS_HUNTER, AutoplayBot.PROFILE_COMPLETIONIST]:
 			for i: int in range(_seeds_count):
 				_run_queue.append({&"seed": _base_seed + i, &"leader": "knight", &"build": "healer_heavy", &"profile": prof})
+	elif _mode == "matrix" and _matrix_set == "human":
+		var human_presets: Array[Dictionary] = [
+			{&"profile": AutoplayBot.PROFILE_MINIMAL, &"human": AutoplayHuman.MODE_VETERAN},
+			{&"profile": AutoplayBot.PROFILE_BOSS_HUNTER, &"human": AutoplayHuman.MODE_EXPERIENCED},
+			{&"profile": AutoplayBot.PROFILE_COMPLETIONIST, &"human": AutoplayHuman.MODE_EXPERIENCED},
+			{&"profile": AutoplayBot.PROFILE_COMPLETIONIST, &"human": AutoplayHuman.MODE_NOVICE},
+		]
+		for preset: Dictionary in human_presets:
+			for i: int in range(_seeds_count):
+				(
+					_run_queue
+					. append(
+						{
+							&"seed": _base_seed + i,
+							&"leader": "knight",
+							&"build": "healer_heavy",
+							&"profile": preset[&"profile"],
+							&"human": preset[&"human"],
+						}
+					)
+				)
 	elif _mode == "matrix":
 		var configs: Array[Dictionary] = []
 		if _matrix_set == "all" or _matrix_set == "balanced":
@@ -221,7 +245,8 @@ func _tick_loading() -> void:
 	var build: String = _current_run_cfg[&"build"]
 
 	var run_profile: String = _current_run_cfg.get(&"profile", _profile)
-	_bot.setup(_map, build, _max_depth, _mode == "perf" and not _full_combat, run_profile)
+	var run_human: String = _current_run_cfg.get(&"human", _human_mode)
+	_bot.setup(_map, build, _max_depth, _mode == "perf" and not _full_combat, run_profile, run_human, run_seed)
 	_balance.begin_run(_game, _map, run_seed, StringName(leader), build)
 
 	if _profile_enabled:
@@ -311,7 +336,7 @@ func _finish_current_run(reason: String) -> void:
 		summary = _balance.finish_run(_bot, _game, _map, reason)
 
 	if not summary.is_empty():
-		var gate_tag: String = _bot.get_gate_progress_tag(_game, _map)
+		var gate_tag: String = AutoplayTiming.get_gate_progress_tag(_game, _map, _bot._goal_room)
 		var oob_ev: int = summary.get(&"oob_events", 0)
 		var oob_tag: String = (" OOB=%d" % oob_ev) if oob_ev > 0 else ""
 		var fmt: String = (
