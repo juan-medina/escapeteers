@@ -16,6 +16,7 @@ const ZERO_COLOR: Color = Color(0.60, 0.65, 0.72, 1.0)
 func setup(line: RunScore.ScoreLine) -> void:
 	_name_label.text = line.label
 	_detail_label.text = line.detail
+	_detail_label.add_theme_color_override(&"font_color", line.detail_color)
 	if line.points > 0:
 		_points_label.text = &"+%d" % line.points
 		_points_label.add_theme_color_override(&"font_color", POSITIVE_COLOR)

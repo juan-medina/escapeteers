@@ -11,15 +11,24 @@ const CLASS_ROW_SCENE: PackedScene = preload("res://game_over_dialog/class_break
 const GOLD_COLOR: Color = Color(1.0, 0.85, 0.40, 1.0)
 const MUTED_COLOR: Color = Color(0.70, 0.75, 0.84, 1.0)
 const DEFAULT_VALUE_COLOR: Color = Color(1.0, 1.0, 1.0, 1.0)
+const COPIED_COLOR: Color = Color(0.45, 0.95, 0.58, 1.0)
+const COPIED_FEEDBACK_SECONDS: float = 2.0
+const WEB_COPY_TIMEOUT_MS: int = 2000
+const SHARE_LABEL_DEFAULT: StringName = &"Share Run"
+const SHARE_LABEL_COPIED: StringName = &"Copied!"
 
 var _score_row_pool: Array[ScoreCardRow] = []
 var _class_row_pool: Array[ClassBreakdownRow] = []
+var _share_summary: String = ""
+var _share_feedback_token: int = 0
 
 @onready var _title_label: Label = $VBox/Header/Title
 @onready var _body_label: Label = $VBox/Header/Body
 @onready var _score_rows_container: VBoxContainer = $VBox/Content/ScoreColumn/ScoreRows
 @onready var _total_value: Label = $VBox/Content/ScoreColumn/TotalRow/TotalValue
 @onready var _rank_value: Label = $VBox/Content/ScoreColumn/RankRow/RankValue
+@onready var _medal_par_label: Label = $VBox/Content/ScoreColumn/MedalRow/ParLabel
+@onready var _medal_value: Label = $VBox/Content/ScoreColumn/MedalRow/MedalValue
 @onready var _best_label: Label = $VBox/Content/ScoreColumn/BestRow/Label
 @onready var _best_value: Label = $VBox/Content/ScoreColumn/BestRow/BestValue
 @onready var _time_value: Label = $VBox/Content/ScoreColumn/TimeRow/Value
@@ -33,6 +42,7 @@ var _class_row_pool: Array[ClassBreakdownRow] = []
 @onready var _living_label: RichTextLabel = $VBox/Content/BreakdownColumn/LivingLabel
 @onready var _fallen_label: RichTextLabel = $VBox/Content/BreakdownColumn/FallenLabel
 @onready var _retry_button: Button = $VBox/Buttons/Retry
+@onready var _share_button: Button = $VBox/Buttons/Share
 @onready var _codex_badge: Control = $VBox/Buttons/Codex/UnreadBadge
 
 
@@ -43,8 +53,11 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_VISIBILITY_CHANGED and is_node_ready() and is_visible_in_tree():
-		_sync_codex_badge()
+	if what == NOTIFICATION_VISIBILITY_CHANGED and is_node_ready():
+		if is_visible_in_tree():
+			_sync_codex_badge()
+		else:
+			_reset_share_button()
 
 
 func populate(stats: RunStats, score: RunScore) -> void:
@@ -80,6 +93,7 @@ func populate(stats: RunStats, score: RunScore) -> void:
 	_total_value.text = &"%d" % score.total_score
 	_rank_value.text = score.arcade_rank
 	_rank_value.add_theme_color_override(&"font_color", RunScore.get_rank_color(score.arcade_rank))
+	_populate_speed_medal(stats, score)
 
 	if stats.escaped:
 		_best_label.text = &"BEST ESCAPE"
@@ -123,6 +137,26 @@ func populate(stats: RunStats, score: RunScore) -> void:
 		_class_row_pool[i].visible = false
 
 	_populate_roll_call(stats)
+	_share_summary = RunScore.format_share_summary(stats, score)
+	_reset_share_button()
+
+
+func _populate_speed_medal(stats: RunStats, score: RunScore) -> void:
+	if stats.escaped and score.speed_tier != RunScore.SpeedTier.NONE:
+		var cutoff: float = RunScore.get_speed_tier_cutoff(score.speed_tier, stats.run_mode)
+		_medal_par_label.text = &"(< %s)" % RunStats.format_duration(cutoff)
+		_medal_value.text = RunScore.get_speed_tier_name(score.speed_tier).to_upper()
+		_medal_value.add_theme_color_override(&"font_color", RunScore.get_speed_tier_color(score.speed_tier))
+	else:
+		_medal_par_label.text = RunScore.format_speed_pars(stats.run_mode)
+		_medal_value.text = &"NONE"
+		_medal_value.add_theme_color_override(&"font_color", RunScore.COLOR_MUTED)
+
+
+func _reset_share_button() -> void:
+	_share_feedback_token += 1
+	_share_button.text = SHARE_LABEL_DEFAULT
+	_share_button.remove_theme_color_override(&"font_color")
 
 
 static func _apply_record_value(label: Label, base_text: String, is_new: bool, default_color: Color) -> void:
@@ -188,6 +222,38 @@ func _sync_codex_badge() -> void:
 
 func _on_retry_pressed() -> void:
 	await Transition.go_to_menu(true)
+
+
+func _on_share_pressed() -> void:
+	if _share_summary.is_empty():
+		return
+	_share_feedback_token += 1
+	var token: int = _share_feedback_token
+	var result: StringName = await _copy_to_clipboard(_share_summary)
+	if token != _share_feedback_token or not is_inside_tree():
+		return
+	if result == &"copied":
+		_share_button.text = SHARE_LABEL_COPIED
+		_share_button.add_theme_color_override(&"font_color", COPIED_COLOR)
+		await get_tree().create_timer(COPIED_FEEDBACK_SECONDS, true).timeout
+		if token == _share_feedback_token and is_inside_tree():
+			_reset_share_button()
+
+
+func _copy_to_clipboard(text: String) -> StringName:
+	if OS.has_feature(&"web"):
+		var js: String = "typeof window.escapeteersCopyText === 'function' ? window.escapeteersCopyText(%s) : 'missing'" % JSON.stringify(text)
+		var status: String = str(JavaScriptBridge.eval(js))
+		if status == "missing":
+			DisplayServer.clipboard_set(text)
+			return &"copied"
+		var deadline_ms: int = Time.get_ticks_msec() + WEB_COPY_TIMEOUT_MS
+		while status == "pending" and Time.get_ticks_msec() < deadline_ms and is_inside_tree():
+			await get_tree().process_frame
+			status = str(JavaScriptBridge.eval(&"window._escapeteersCopyStatus || ''"))
+		return &"copied" if status == "copied" else &"fallback"
+	DisplayServer.clipboard_set(text)
+	return &"copied"
 
 
 func _on_codex_pressed() -> void:

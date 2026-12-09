@@ -6,6 +6,7 @@
 - [color=#ffffff][b]Quick / Daily Mode:[/b][/color] Bite-sized two-wing dungeons for shorter sessions.
 - [color=#ffffff][b]Boss Kill Counter:[/b][/color] Track defeated wing bosses on HUD and map.
 - [color=#ffffff][b]Direct Hero Pick:[/b][/color] Spend 6 coins to choose any hero.
+- [color=#ffffff][b]Share Run Summary:[/b][/color] Copy your end-screen results with one click.
 
 [color=#e0e0e0][b]Changed[/b][/color]
 - [color=#ffffff][b]Boss Lair Entry:[/b][/color] Extra breathing room before boss fights lock in.
@@ -16,7 +17,7 @@
 - [color=#ffffff][b]Event Chambers:[/b][/color] Rune Plates and Obelisks escalate across deeper wings.
 - [color=#ffffff][b]Hero Scaling:[/b][/color] High-level hero growth tapers smoothly past level six.
 - [color=#ffffff][b]Boss Balance:[/b][/color] Tuned Elozeny, Adirban, and RightBigEye fights.
-- [color=#ffffff][b]Speed Medals:[/b][/color] More generous Gold, Silver, and Bronze times.
+- [color=#ffffff][b]Speed Medals:[/b][/color] Generous medal times, clearly shown at finish.
 - [color=#ffffff][b]Torchero Permanent Unlock:[/b][/color] Discover once to unlock as leader and recruit.
 
 [color=#e0e0e0][b]Fixed[/b][/color]

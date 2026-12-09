@@ -15,7 +15,7 @@ first_focus = NodePath("VBox/Buttons/Retry")
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 alignment = 1
 
 [node name="Header" type="VBoxContainer" parent="VBox"]
@@ -45,9 +45,9 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="ScoreColumn" type="VBoxContainer" parent="VBox/Content"]
-custom_minimum_size = Vector2(236, 0)
+custom_minimum_size = Vector2(246, 0)
 layout_mode = 2
-theme_override_constants/separation = 1
+theme_override_constants/separation = 0
 
 [node name="ScoreHeader" type="Label" parent="VBox/Content/ScoreColumn"]
 layout_mode = 2
@@ -58,7 +58,7 @@ text = "SCORE CARD"
 
 [node name="ScoreRows" type="VBoxContainer" parent="VBox/Content/ScoreColumn"]
 layout_mode = 2
-theme_override_constants/separation = 1
+theme_override_constants/separation = 0
 
 [node name="TotalSeparator" type="HSeparator" parent="VBox/Content/ScoreColumn"]
 layout_mode = 2
@@ -98,6 +98,34 @@ theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_fonts/font = ExtResource("2_m6x11plus")
 theme_override_font_sizes/font_size = 18
 text = "C"
+horizontal_alignment = 2
+
+[node name="MedalRow" type="HBoxContainer" parent="VBox/Content/ScoreColumn"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Label" type="Label" parent="VBox/Content/ScoreColumn/MedalRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.62, 0.68, 0.78, 1)
+theme_override_fonts/font = ExtResource("6_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "SPEED MEDAL"
+
+[node name="ParLabel" type="Label" parent="VBox/Content/ScoreColumn/MedalRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.62, 0.72, 1)
+theme_override_fonts/font = ExtResource("6_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "G<20:00 S<30:00 B<40:00"
+horizontal_alignment = 2
+
+[node name="MedalValue" type="Label" parent="VBox/Content/ScoreColumn/MedalRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.75, 0.84, 1)
+theme_override_fonts/font = ExtResource("5_m5x7")
+theme_override_font_sizes/font_size = 16
+text = "NONE"
 horizontal_alignment = 2
 
 [node name="BestRow" type="HBoxContainer" parent="VBox/Content/ScoreColumn"]
@@ -322,6 +350,12 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Retry"
 
+[node name="Share" type="Button" parent="VBox/Buttons"]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Share Run"
+
 [node name="Codex" type="Button" parent="VBox/Buttons"]
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
@@ -338,5 +372,6 @@ size_flags_horizontal = 4
 text = "Main Menu"
 
 [connection signal="pressed" from="VBox/Buttons/Retry" to="." method="_on_retry_pressed"]
+[connection signal="pressed" from="VBox/Buttons/Share" to="." method="_on_share_pressed"]
 [connection signal="pressed" from="VBox/Buttons/Codex" to="." method="_on_codex_pressed"]
 [connection signal="pressed" from="VBox/Buttons/BackToMenu" to="." method="_on_back_to_menu_pressed"]

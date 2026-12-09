@@ -121,6 +121,76 @@ body {
 	text-align: center;
 	z-index: 1;
 }
+
+#copy-fallback {
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1rem;
+	background: rgba(12, 12, 20, 0.78);
+}
+
+#copy-fallback[hidden] {
+	display: none;
+}
+
+#copy-fallback-card {
+	width: min(440px, 100%);
+	background: #1f1f2e;
+	border: 2px solid #e0c060;
+	border-radius: 6px;
+	padding: 14px 16px;
+	color: #eef2fa;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+#copy-fallback-title {
+	font-size: 15px;
+	font-weight: 700;
+	color: #ffd966;
+	margin: 0 0 8px 0;
+}
+
+#copy-fallback-text {
+	width: 100%;
+	box-sizing: border-box;
+	background: #141420;
+	color: #f4f6fc;
+	border: 1px solid #444966;
+	border-radius: 4px;
+	padding: 8px;
+	font-family: monospace;
+	font-size: 13px;
+	line-height: 1.4;
+	resize: none;
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+#copy-fallback-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+#copy-fallback-actions button {
+	background: #2e334d;
+	color: #f4f6fc;
+	border: 1px solid #58608a;
+	border-radius: 4px;
+	padding: 6px 14px;
+	font-size: 13px;
+	cursor: pointer;
+}
+
+#copy-fallback-actions button:hover {
+	background: #3d4466;
+}
 		</style>
 		$GODOT_HEAD_INCLUDE
 	</head>
@@ -139,6 +209,17 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
+		<div id="copy-fallback" hidden role="dialog" aria-modal="true" aria-labelledby="copy-fallback-title">
+			<div id="copy-fallback-card">
+				<h2 id="copy-fallback-title">Copy Run Summary</h2>
+				<textarea id="copy-fallback-text" readonly rows="5"></textarea>
+				<div id="copy-fallback-actions">
+					<button id="copy-fallback-copy" type="button">Copy</button>
+					<button id="copy-fallback-close" type="button">Close</button>
+				</div>
+			</div>
+		</div>
+
 		<!-- Audio gate: the game calls webAudioState() to learn whether this
 		     browser will start Web Audio without a user gesture. Returns the
 		     AudioContext state as a string ("running" when audio is unlocked)
@@ -155,6 +236,133 @@ window.webAudioState = function () {
 		return "error";
 	}
 };
+
+window._escapeteersCopyStatus = "";
+
+(function () {
+	var modal = document.getElementById("copy-fallback");
+	var card = document.getElementById("copy-fallback-card");
+	var textarea = document.getElementById("copy-fallback-text");
+	var copyBtn = document.getElementById("copy-fallback-copy");
+	var closeBtn = document.getElementById("copy-fallback-close");
+	var canvas = document.getElementById("canvas");
+
+	function tryExecCommandCopy(text) {
+		var probe = document.createElement("textarea");
+		probe.value = text;
+		probe.setAttribute("readonly", "");
+		probe.style.position = "fixed";
+		probe.style.top = "-9999px";
+		probe.style.left = "-9999px";
+		probe.style.userSelect = "text";
+		probe.style.webkitUserSelect = "text";
+		document.body.appendChild(probe);
+		probe.focus();
+		probe.select();
+		probe.setSelectionRange(0, text.length);
+		var ok = false;
+		try {
+			ok = document.execCommand("copy");
+		} catch (e) {
+			ok = false;
+		}
+		document.body.removeChild(probe);
+		if (canvas) {
+			canvas.focus();
+		}
+		return ok;
+	}
+
+	function hideCopyFallback() {
+		modal.setAttribute("hidden", "");
+		copyBtn.textContent = "Copy";
+		if (canvas) {
+			canvas.focus();
+		}
+	}
+
+	function showCopyFallback(text) {
+		textarea.value = text;
+		copyBtn.textContent = "Copy";
+		modal.removeAttribute("hidden");
+		textarea.focus();
+		textarea.select();
+	}
+
+	function stopLeak(e) {
+		e.stopPropagation();
+	}
+
+	card.addEventListener("pointerdown", stopLeak);
+	card.addEventListener("mousedown", stopLeak);
+	card.addEventListener("keydown", function (e) {
+		if (e.key === "Escape") {
+			e.preventDefault();
+			e.stopPropagation();
+			hideCopyFallback();
+			return;
+		}
+		e.stopPropagation();
+	});
+
+	modal.addEventListener("click", function (e) {
+		if (e.target === modal) {
+			hideCopyFallback();
+		}
+	});
+
+	closeBtn.addEventListener("click", hideCopyFallback);
+
+	copyBtn.addEventListener("click", function () {
+		var text = textarea.value;
+		if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+			navigator.clipboard.writeText(text).then(function () {
+				copyBtn.textContent = "Copied!";
+				setTimeout(hideCopyFallback, 700);
+			}).catch(function () {
+				if (tryExecCommandCopy(text)) {
+					copyBtn.textContent = "Copied!";
+					setTimeout(hideCopyFallback, 700);
+				} else {
+					textarea.focus();
+					textarea.select();
+				}
+			});
+			return;
+		}
+		if (tryExecCommandCopy(text)) {
+			copyBtn.textContent = "Copied!";
+			setTimeout(hideCopyFallback, 700);
+		} else {
+			textarea.focus();
+			textarea.select();
+		}
+	});
+
+	window.escapeteersCopyText = function (text) {
+		window._escapeteersCopyStatus = "pending";
+		if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+			navigator.clipboard.writeText(text).then(function () {
+				window._escapeteersCopyStatus = "copied";
+			}).catch(function () {
+				if (tryExecCommandCopy(text)) {
+					window._escapeteersCopyStatus = "copied";
+				} else {
+					showCopyFallback(text);
+					window._escapeteersCopyStatus = "fallback";
+				}
+			});
+			return "pending";
+		}
+		if (tryExecCommandCopy(text)) {
+			window._escapeteersCopyStatus = "copied";
+			return "copied";
+		}
+		showCopyFallback(text);
+		window._escapeteersCopyStatus = "fallback";
+		return "fallback";
+	};
+}());
 		</script>
 
 		<script src="$GODOT_URL"></script>

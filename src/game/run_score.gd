@@ -10,13 +10,22 @@ class ScoreLine:
 	var id: StringName = &""
 	var label: String = ""
 	var detail: String = ""
+	var detail_color: Color = Color(0.62, 0.68, 0.78, 1.0)
 	var points: int = 0
 	var is_penalty: bool = false
 
-	func _init(line_id: StringName, line_label: String, line_detail: String, line_points: int, line_penalty: bool = false) -> void:
+	func _init(
+		line_id: StringName,
+		line_label: String,
+		line_detail: String,
+		line_points: int,
+		line_penalty: bool = false,
+		line_detail_color: Color = Color(0.62, 0.68, 0.78, 1.0),
+	) -> void:
 		id = line_id
 		label = line_label
 		detail = line_detail
+		detail_color = line_detail_color
 		points = line_points
 		is_penalty = line_penalty
 
@@ -98,16 +107,18 @@ static func calculate(stats: RunStats) -> RunScore:
 		score.speed_tier = get_speed_tier(stats.elapsed_time, stats.run_mode)
 		score.speed_bonus = get_speed_bonus_for_tier(score.speed_tier)
 		var bronze_cutoff: float = get_speed_tier_cutoff(SpeedTier.BRONZE, stats.run_mode)
-		var speed_detail: String = "Over %s" % RunStats.format_duration(bronze_cutoff)
+		var speed_detail: String = "None (> %s)" % RunStats.format_duration(bronze_cutoff)
 		if score.speed_tier != SpeedTier.NONE:
 			speed_detail = (
-				"%s < %s"
+				"%s (< %s)"
 				% [
-					get_speed_tier_name(score.speed_tier),
+					get_speed_tier_name(score.speed_tier).to_upper(),
 					RunStats.format_duration(get_speed_tier_cutoff(score.speed_tier, stats.run_mode)),
 				]
 			)
-		score.lines.append(ScoreLine.new(&"speed_bonus", "Speed Bonus", speed_detail, score.speed_bonus, false))
+		score.lines.append(
+			ScoreLine.new(&"speed_bonus", "Speed Bonus", speed_detail, score.speed_bonus, false, get_speed_tier_color(score.speed_tier))
+		)
 
 	var rescue_pts: int = stats.escapees_rescued * POINTS_PER_RESCUED
 	var rescue_detail: String = "%d x +%d" % [stats.escapees_rescued, POINTS_PER_RESCUED]
@@ -204,6 +215,88 @@ static func get_speed_tier_color(tier: SpeedTier) -> Color:
 			return COLOR_BRONZE
 		_:
 			return COLOR_MUTED
+
+
+static func get_speed_tier_emoji(tier: SpeedTier) -> String:
+	match tier:
+		SpeedTier.GOLD:
+			return "🥇"
+		SpeedTier.SILVER:
+			return "🥈"
+		SpeedTier.BRONZE:
+			return "🥉"
+		_:
+			return ""
+
+
+static func format_speed_pars(mode: RunMode.Id = RunMode.Id.STANDARD) -> String:
+	var gold_s: float = get_speed_tier_cutoff(SpeedTier.GOLD, mode)
+	var silver_s: float = get_speed_tier_cutoff(SpeedTier.SILVER, mode)
+	var bronze_s: float = get_speed_tier_cutoff(SpeedTier.BRONZE, mode)
+	return (
+		"G<%s S<%s B<%s"
+		% [
+			RunStats.format_duration(gold_s),
+			RunStats.format_duration(silver_s),
+			RunStats.format_duration(bronze_s),
+		]
+	)
+
+
+static func format_share_summary(stats: RunStats, score: RunScore) -> String:
+	var header_icon: String = "🏰" if stats.escaped else "💀"
+	var outcome_label: String = "Escaped!" if stats.escaped else "Fallen"
+	var mode_name: String = RunMode.get_display_name(stats.run_mode)
+	var duration: String = RunStats.format_duration(stats.elapsed_time)
+
+	var time_part: String = "⏱️ %s" % duration
+	if stats.escaped:
+		if score.speed_tier != SpeedTier.NONE:
+			time_part = "⏱️ %s (%s %s)" % [duration, get_speed_tier_emoji(score.speed_tier), get_speed_tier_name(score.speed_tier)]
+		else:
+			time_part = "⏱️ %s (No Medal)" % duration
+
+	var lines_out: Array[String] = [
+		"%s Escapeteers (%s) — %s" % [header_icon, mode_name, outcome_label],
+		"🏆 Rank %s | %s pts" % [score.arcade_rank, _format_thousands(score.total_score)],
+		"%s | 👹 %d/%d Bosses" % [time_part, stats.bosses_defeated, stats.total_bosses],
+		(
+			"🧭 %d/%d Rescued (%d%%) | 🗺️ %d%% Explored"
+			% [
+				stats.escapees_rescued,
+				stats.total_escapees,
+				stats.get_rescue_percent(),
+				stats.explored_percent,
+			]
+		),
+	]
+
+	var squad_parts: Array[String] = []
+	var leader_data: HeroData = HeroData.get_hero(stats.leader_class_id)
+	if leader_data != null:
+		squad_parts.append("Leader: %s Lv.%d" % [leader_data.name, stats.leader_level])
+	var mvp_data: HeroData = HeroData.get_hero(stats.mvp_class_id) if not stats.mvp_class_id.is_empty() else null
+	if mvp_data != null:
+		squad_parts.append("MVP: %s" % mvp_data.name)
+	if not squad_parts.is_empty():
+		lines_out.append("⚔️ %s" % " | ".join(squad_parts))
+
+	return "\n".join(lines_out)
+
+
+static func _format_thousands(value: int) -> String:
+	var sign_prefix: String = "-" if value < 0 else ""
+	var digits: String = str(absi(value))
+	var length: int = digits.length()
+	if length <= 3:
+		return sign_prefix + digits
+	var parts: Array[String] = []
+	var idx: int = length
+	while idx > 0:
+		var start: int = maxi(0, idx - 3)
+		parts.push_front(digits.substr(start, idx - start))
+		idx = start
+	return sign_prefix + ",".join(parts)
 
 
 static func get_rank_color(rank: String) -> Color:
