@@ -49,6 +49,7 @@ func _ready() -> void:
 	await CodexItemsPanel.initialize_data()
 	await CodexEventsPanel.initialize_data()
 	await CodexMechanicsPanel.initialize_data()
+	_run_mode_panel.initialize()
 	_hero_select_panel.initialize()
 	_codex_heroes_panel.initialize()
 	_codex_enemies_panel.initialize()
