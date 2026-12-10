@@ -14,6 +14,7 @@ const CARD_SIZE: Vector2 = Vector2(114.0, 120.0)
 var _initialized: bool = false
 
 @onready var _title_label: Label = $VBox/Title
+@onready var _progress_label: Label = $VBox/ProgressLabel
 @onready var _grid: GridContainer = $VBox/GridMargin/Grid
 @onready var _back_button: Button = $VBox/Buttons/Back
 @onready var _codex_button: Button = $VBox/Buttons/Codex
@@ -49,7 +50,12 @@ func _refresh_cards() -> void:
 		card.visible = true
 		card.custom_minimum_size = CARD_SIZE
 		card.set_locked(not unlocked)
+		card.set_mastery(Codex.get_hero_mastery(card.hero_id))
 		cards.append(card)
+	_progress_label.text = (
+		&"Leaders Escaped: %d / %d   |   Feats: %d / %d"
+		% [Codex.get_escaped_hero_count(), FeatData.TOTAL_LEADERS, Codex.get_unlocked_feat_count(), FeatData.get_total_count()]
+	)
 
 	_grid.columns = GRID_COLS
 	_grid.add_theme_constant_override(&"h_separation", GRID_H_SEP)

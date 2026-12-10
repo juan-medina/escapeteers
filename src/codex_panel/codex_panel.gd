@@ -10,6 +10,7 @@ signal bosses_requested
 signal items_requested
 signal events_requested
 signal mechanics_requested
+signal feats_requested
 
 @onready var _heroes_button: Button = $VBox/ButtonsVBox/Heroes
 @onready var _heroes_badge: Control = $VBox/ButtonsVBox/Heroes/UnreadBadge
@@ -22,6 +23,8 @@ signal mechanics_requested
 @onready var _events_button: Button = $VBox/ButtonsVBox/Events
 @onready var _events_badge: Control = $VBox/ButtonsVBox/Events/UnreadBadge
 @onready var _mechanics_button: Button = $VBox/ButtonsVBox/Mechanics
+@onready var _feats_button: Button = $VBox/ButtonsVBox/Feats
+@onready var _feats_badge: Control = $VBox/ButtonsVBox/Feats/UnreadBadge
 
 
 func _ready() -> void:
@@ -45,6 +48,7 @@ func _sync_badges() -> void:
 	_bosses_badge.visible = Codex.has_unread(Codex.Category.BOSSES)
 	_items_badge.visible = Codex.has_unread(Codex.Category.ITEMS)
 	_events_badge.visible = Codex.has_unread(Codex.Category.EVENTS)
+	_feats_badge.visible = Codex.has_unread(Codex.Category.FEATS)
 
 
 func _on_heroes_pressed() -> void:
@@ -75,3 +79,8 @@ func _on_events_pressed() -> void:
 func _on_mechanics_pressed() -> void:
 	first_focus = _mechanics_button
 	mechanics_requested.emit()
+
+
+func _on_feats_pressed() -> void:
+	first_focus = _feats_button
+	feats_requested.emit()

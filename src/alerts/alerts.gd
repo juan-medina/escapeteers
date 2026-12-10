@@ -51,6 +51,10 @@ func controller_disconnected() -> void:
 	_toast.show_message(&"Controller Disconnected")
 
 
+func feat_unlocked(feat_name: String) -> void:
+	_toast.show_message(StringName(&"Feat Unlocked: %s" % feat_name))
+
+
 func is_terminating() -> bool:
 	return _terminating
 

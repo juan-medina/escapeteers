@@ -59,6 +59,8 @@ static func compute_run_score_snapshot(game: Game, escaped: bool) -> Dictionary:
 	snap.total_escapees = stats.total_escapees
 	snap.escapees_rescued = stats.escapees_rescued
 	snap.fallen_companions = stats.fallen_companions
+	snap.trap_damage_taken = stats.trap_damage_taken
+	snap.recruited_class_ids = stats.recruited_class_ids.duplicate()
 	snap.elapsed_time = stats.elapsed_time
 	snap.explored_percent = game._hud._map_overlay.get_explored_percent()
 	snap.bosses_defeated = stats.bosses_defeated

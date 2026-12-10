@@ -41,6 +41,9 @@ var _share_feedback_token: int = 0
 @onready var _leader_label: RichTextLabel = $VBox/Content/BreakdownColumn/LeaderLabel
 @onready var _living_label: RichTextLabel = $VBox/Content/BreakdownColumn/LivingLabel
 @onready var _fallen_label: RichTextLabel = $VBox/Content/BreakdownColumn/FallenLabel
+@onready var _feats_separator: HSeparator = $VBox/Content/BreakdownColumn/FeatsSeparator
+@onready var _bonuses_label: RichTextLabel = $VBox/Content/BreakdownColumn/BonusesLabel
+@onready var _new_feats_label: RichTextLabel = $VBox/Content/BreakdownColumn/NewFeatsLabel
 @onready var _retry_button: Button = $VBox/Buttons/Retry
 @onready var _share_button: Button = $VBox/Buttons/Share
 @onready var _codex_badge: Control = $VBox/Buttons/Codex/UnreadBadge
@@ -66,14 +69,14 @@ func populate(stats: RunStats, score: RunScore) -> void:
 		_title_label.text = &"Escaped!"
 		_title_label.add_theme_color_override(&"font_color", GOLD_COLOR)
 		if stats.bosses_defeated >= stats.total_bosses:
-			_body_label.text = &"%s — All %d bosses defeated - you conquered the dungeon!" % [mode_tag, stats.total_bosses]
+			_body_label.text = &"%s - All %d bosses defeated! You conquered the dungeon!" % [mode_tag, stats.total_bosses]
 		else:
-			_body_label.text = &"%s — Your fellowship broke free from the dungeon!" % mode_tag
+			_body_label.text = &"%s - Your fellowship broke free from the dungeon!" % mode_tag
 		_retry_button.text = &"Play Again"
 	else:
 		_title_label.text = &"Game Over"
 		_title_label.remove_theme_color_override(&"font_color")
-		_body_label.text = &"%s — Your leader has fallen." % mode_tag
+		_body_label.text = &"%s - Your leader has fallen." % mode_tag
 		_retry_button.text = &"Retry"
 
 	for i: int in range(score.lines.size()):
@@ -137,6 +140,7 @@ func populate(stats: RunStats, score: RunScore) -> void:
 		_class_row_pool[i].visible = false
 
 	_populate_roll_call(stats)
+	_populate_feats_summary(stats, score)
 	_share_summary = RunScore.format_share_summary(stats, score)
 	_reset_share_button()
 
@@ -196,6 +200,27 @@ func _populate_roll_call(stats: RunStats) -> void:
 			_format_class_counts(stats.fallen_counts),
 		]
 	)
+
+
+func _populate_feats_summary(stats: RunStats, score: RunScore) -> void:
+	var has_bonuses: bool = not score.challenge_bonuses.is_empty()
+	_bonuses_label.visible = has_bonuses
+	if has_bonuses:
+		var bonus_parts: Array[String] = []
+		for bonus: FeatData in score.challenge_bonuses:
+			bonus_parts.append("%s (+%d)" % [bonus.bonus_tag, bonus.bonus_points])
+		_bonuses_label.text = "[color=#ffdc5c]Bonuses:[/color] [color=#e2e8f0]%s[/color]" % ", ".join(bonus_parts)
+
+	var feat_names: Array[String] = []
+	for fid: StringName in stats.newly_unlocked_feat_ids:
+		var feat: FeatData = FeatData.get_feat(fid)
+		feat_names.append(feat.name if feat != null else String(fid))
+	var has_new_feats: bool = not feat_names.is_empty()
+	_new_feats_label.visible = has_new_feats
+	if has_new_feats:
+		_new_feats_label.text = "[color=#7be39b]New Feats (%d):[/color] [color=#ffffff]%s[/color]" % [feat_names.size(), ", ".join(feat_names)]
+
+	_feats_separator.visible = has_bonuses or has_new_feats
 
 
 static func _format_class_counts(counts: Dictionary[StringName, int]) -> String:

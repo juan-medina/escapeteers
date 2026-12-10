@@ -128,6 +128,7 @@ func _ready() -> void:
 	set_process(false)
 
 	await HeroData.initialize()
+	await FeatData.initialize()
 	await EnemyData.initialize()
 	await BossData.initialize()
 	await EncounterData.initialize()
@@ -143,7 +144,7 @@ func _ready() -> void:
 	_map.door_unlocked.connect(_on_door_unlocked)
 	_map.locked_door_bumped.connect(_on_locked_door_bumped)
 	_map.shortcut_opened.connect(_on_shortcut_opened)
-	_event_director.setup(_hud, _fog, _camera)
+	_event_director.setup(_hud, _fog, _camera, _run_tracker)
 	_map.event_room_armed.connect(_event_director.handle_map_event_armed.bind(self))
 	_map.event_room_disarmed.connect(_event_director.on_event_disarmed)
 	_potion_manager.setup(_pickups, _projectiles, _hud, HEAL_EFFECT_SCENE)
@@ -365,6 +366,7 @@ func _spawn_hero(hero_data: HeroData, pos: Vector2, is_leader: bool) -> Hero:
 	Codex.discover(Codex.Category.HEROES, hero_data.id)
 	if is_first_secret_unlock:
 		_hud.show_event_banner(&"SECRET UNLOCKED", hero_data.name, &"Added to Hero Select & Recruit Pool!", hero_data.color)
+		_run_tracker.unlock_feat_live(&"secret_flame")
 	if not _class_levels.has(hero_data.id):
 		_class_levels[hero_data.id] = 1
 	var hero_level: int = _class_levels[hero_data.id]
@@ -390,6 +392,7 @@ func _spawn_hero(hero_data: HeroData, pos: Vector2, is_leader: bool) -> Hero:
 		hero.leader = _character
 		hero.squad_member = SquadMember.new()
 		hero.died.connect(_on_hero_died.bind(hero))
+		_run_tracker.record_class_recruited(hero_data.id)
 	_squad.append(hero)
 	return hero
 
@@ -790,7 +793,6 @@ func _check_recruitment() -> void:
 				_starter_recruits.remove_at(starter_idx)
 				if _starter_recruits.is_empty():
 					_map.cancel_secret_torches()
-			candidate.queue_free()
 			_open_recruit_panel(recruit_pos, forced_id)
 			return
 
@@ -819,6 +821,11 @@ func _on_hero_recruited(hero_data: HeroData, coin_cost: int = 0) -> void:
 	_rebalance_escort_slots()
 	_hud.update_squad(_squad)
 	_run_tracker.complete_rescue(_hud)
+
+
+func _on_recruit_part_ways() -> void:
+	get_tree().paused = false
+	_run_tracker.part_ways(_hud)
 
 
 func _on_hero_enemy_hit(enemy: Enemy, damage: float, is_heavy: bool, hero: Hero) -> void:
@@ -909,26 +916,18 @@ func _on_enemy_attacked(_target: Hero, _damage_amount: float) -> void:
 	_reset_combat_cooldown()
 
 
-func _is_any_enemy_engaged() -> bool:
+func _is_any_unit_engaged() -> bool:
 	for enemy: Enemy in _enemies:
-		if enemy.is_dead or not enemy.visible:
-			continue
-		if enemy.is_engaged():
+		if not enemy.is_dead and enemy.visible and enemy.is_engaged():
 			return true
-	return false
-
-
-func _is_any_hero_engaged() -> bool:
 	for member: Hero in _squad:
-		if member.is_dead:
-			continue
-		if member.is_engaged():
+		if not member.is_dead and member.is_engaged():
 			return true
 	return false
 
 
 func _update_squad_speed(delta: float) -> void:
-	var in_combat: bool = _is_any_enemy_engaged() or _is_any_hero_engaged()
+	var in_combat: bool = _is_any_unit_engaged()
 	if in_combat:
 		_reset_combat_cooldown()
 	elif _combat_cooldown_timer > 0.0:

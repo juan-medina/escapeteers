@@ -1,0 +1,163 @@
+{
+	"first_escape": {
+		"id": "first_escape",
+		"name": "First Freedom",
+		"category": "Mastery",
+		"color": "#ffdc5c",
+		"description": "Escape the dungeon in Quick / Daily or Standard mode.",
+		"bonus_points": 0,
+		"bonus_tag": "",
+		"secret": false
+	},
+	"standard_escape": {
+		"id": "standard_escape",
+		"name": "Full Expedition",
+		"category": "Mastery",
+		"color": "#ffbe3b",
+		"description": "Escape a full 4-wing Standard dungeon run.",
+		"bonus_points": 0,
+		"bonus_tag": "",
+		"secret": false
+	},
+	"gold_speed": {
+		"id": "gold_speed",
+		"name": "Fleet of Foot",
+		"category": "Mastery",
+		"color": "#ffe566",
+		"description": "Earn a Gold Speed Medal on an Escape run.",
+		"bonus_points": 0,
+		"bonus_tag": "",
+		"secret": false
+	},
+	"rank_s_plus": {
+		"id": "rank_s_plus",
+		"name": "Living Legend",
+		"category": "Mastery",
+		"color": "#fff07c",
+		"description": "Achieve Arcade Rank S+ on an Escape run.",
+		"bonus_points": 0,
+		"bonus_tag": "",
+		"secret": false
+	},
+	"iron_will": {
+		"id": "iron_will",
+		"name": "Iron Will",
+		"category": "Challenge",
+		"color": "#ff7b54",
+		"description": "Escape without ever leading or recruiting a Priest.",
+		"bonus_points": 1000,
+		"bonus_tag": "Iron Will",
+		"secret": false
+	},
+	"flawless": {
+		"id": "flawless",
+		"name": "No One Left Behind",
+		"category": "Challenge",
+		"color": "#7be39b",
+		"description": "Escape with zero fallen companions.",
+		"bonus_points": 750,
+		"bonus_tag": "Flawless",
+		"secret": false
+	},
+	"cartographer": {
+		"id": "cartographer",
+		"name": "Cartographer",
+		"category": "Challenge",
+		"color": "#66d9ff",
+		"description": "Escape with 100% of the dungeon explored.",
+		"bonus_points": 500,
+		"bonus_tag": "100% Explored",
+		"secret": false
+	},
+	"dungeon_conqueror": {
+		"id": "dungeon_conqueror",
+		"name": "Dungeon Conqueror",
+		"category": "Challenge",
+		"color": "#ff5c8a",
+		"description": "Defeat every Wing Boss in a single Escape run.",
+		"bonus_points": 500,
+		"bonus_tag": "All Bosses",
+		"secret": false
+	},
+	"steel_vanguard": {
+		"id": "steel_vanguard",
+		"name": "Steel Vanguard",
+		"category": "Challenge",
+		"color": "#f4a261",
+		"description": "Escape using only Melee heroes (Priests allowed).",
+		"bonus_points": 750,
+		"bonus_tag": "Melee Only",
+		"secret": false
+	},
+	"arrow_and_ice": {
+		"id": "arrow_and_ice",
+		"name": "Ranged Barrage",
+		"category": "Challenge",
+		"color": "#80ed99",
+		"description": "Escape using only Ranged heroes (Priests allowed).",
+		"bonus_points": 750,
+		"bonus_tag": "Ranged Only",
+		"secret": false
+	},
+	"small_band": {
+		"id": "small_band",
+		"name": "Small Band",
+		"category": "Challenge",
+		"color": "#b388ff",
+		"description": "Escape after rescuing 3 or fewer companions.",
+		"bonus_points": 1000,
+		"bonus_tag": "Small Band",
+		"secret": false
+	},
+	"full_rescue": {
+		"id": "full_rescue",
+		"name": "Leave None Stranded",
+		"category": "Challenge",
+		"color": "#59d9ff",
+		"description": "Rescue 100% of dungeon escapees on an Escape run.",
+		"bonus_points": 500,
+		"bonus_tag": "100% Rescue",
+		"secret": false
+	},
+	"all_bosses_slain": {
+		"id": "all_bosses_slain",
+		"name": "Bane of Eight",
+		"category": "Exploration",
+		"color": "#ff6b6b",
+		"description": "Defeat all 8 unique Wing Bosses across your runs.",
+		"bonus_points": 0,
+		"bonus_tag": "",
+		"secret": false
+	},
+	"event_master": {
+		"id": "event_master",
+		"name": "Curse Breaker",
+		"category": "Exploration",
+		"color": "#d17aff",
+		"description": "Clear all 4 Special Event chamber types across your runs.",
+		"bonus_points": 0,
+		"bonus_tag": "",
+		"secret": false
+	},
+	"all_leaders": {
+		"id": "all_leaders",
+		"name": "Grand Fellowship",
+		"category": "Mastery",
+		"color": "#ffd166",
+		"description": "Escape the dungeon with all 10 starting leaders.",
+		"bonus_points": 0,
+		"bonus_tag": "",
+		"secret": false
+	},
+	"secret_flame": {
+		"id": "secret_flame",
+		"name": "Keeper of the Flame",
+		"category": "Secret",
+		"color": "#ff8c00",
+		"description": "Discover the hidden hero Torchero by lighting the dormant flames.",
+		"bonus_points": 0,
+		"bonus_tag": "",
+		"secret": true,
+		"secret_hint": "A hidden ally sleeps in the dark. Awaken the dormant flames in the Starting Chamber."
+	}
+}

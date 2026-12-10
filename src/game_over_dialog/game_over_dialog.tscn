@@ -336,6 +336,32 @@ text = "Fallen (0): None"
 fit_content = true
 scroll_active = false
 
+[node name="FeatsSeparator" type="HSeparator" parent="VBox/Content/BreakdownColumn"]
+visible = false
+layout_mode = 2
+
+[node name="BonusesLabel" type="RichTextLabel" parent="VBox/Content/BreakdownColumn"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_fonts/normal_font = ExtResource("6_m3x6")
+theme_override_font_sizes/normal_font_size = 16
+bbcode_enabled = true
+text = "Bonuses: None"
+fit_content = true
+scroll_active = false
+
+[node name="NewFeatsLabel" type="RichTextLabel" parent="VBox/Content/BreakdownColumn"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_fonts/normal_font = ExtResource("6_m3x6")
+theme_override_font_sizes/normal_font_size = 16
+bbcode_enabled = true
+text = "New Feats: None"
+fit_content = true
+scroll_active = false
+
 [node name="BottomSeparator" type="HSeparator" parent="VBox"]
 layout_mode = 2
 

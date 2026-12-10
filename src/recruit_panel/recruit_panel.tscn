@@ -176,6 +176,11 @@ custom_minimum_size = Vector2(96, 26)
 layout_mode = 2
 text = "Choose (6)"
 
+[node name="PartWaysButton" type="Button" parent="Center/Panel/VBox/RerollRow" groups=["ui_return"]]
+custom_minimum_size = Vector2(86, 26)
+layout_mode = 2
+text = "Part Ways"
+
 [node name="CancelButton" type="Button" parent="Center/Panel/VBox/RerollRow"]
 visible = false
 custom_minimum_size = Vector2(72, 26)
@@ -204,4 +209,5 @@ text = "Back"
 [connection signal="inspected" from="Center/Panel/VBox/CardsContainer/TorcheroCard" to="." method="_on_card_inspected"]
 [connection signal="pressed" from="Center/Panel/VBox/RerollRow/RerollButton" to="." method="_on_reroll_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/RerollRow/ChooseButton" to="." method="_on_choose_pressed"]
+[connection signal="pressed" from="Center/Panel/VBox/RerollRow/PartWaysButton" to="." method="_on_part_ways_pressed"]
 [connection signal="pressed" from="Center/Panel/VBox/RerollRow/CancelButton" to="." method="_on_cancel_pressed"]

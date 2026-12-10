@@ -61,6 +61,7 @@ script = ExtResource("10_combat_text")
 [node name="Fog" parent="." unique_id=1272550817 instance=ExtResource("4_fog")]
 
 [connection signal="hero_selected" from="Overlays/RecruitPanel" to="." method="_on_hero_recruited"]
+[connection signal="part_ways_requested" from="Overlays/RecruitPanel" to="." method="_on_recruit_part_ways"]
 [connection signal="reroll_requested" from="Overlays/RecruitPanel" to="." method="_on_recruit_reroll_requested"]
 [connection signal="class_leveled_up" from="Overlays/LevelUpPanel" to="." method="_on_class_leveled_up"]
 [connection signal="reroll_requested" from="Overlays/LevelUpPanel" to="." method="_on_level_up_reroll_requested"]

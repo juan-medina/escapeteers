@@ -37,6 +37,7 @@ var _initialized: bool = false
 	$VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox/Stage/Canvas/Hero3,
 	$VBox/CardsMargin/CardsRow/StandardCard/Margin/VBox/Stage/Canvas/Hero4,
 ]
+@onready var _progress_label: Label = $VBox/ProgressLabel
 
 
 func _ready() -> void:
@@ -79,6 +80,10 @@ func refresh() -> void:
 	)
 	var last_mode: RunMode.Id = RunScore.load_last_run_mode()
 	first_focus = _quick_card if last_mode == RunMode.Id.QUICK else _standard_card
+	_progress_label.text = (
+		&"Leaders Escaped: %d / %d   |   Feats: %d / %d"
+		% [Codex.get_escaped_hero_count(), FeatData.TOTAL_LEADERS, Codex.get_unlocked_feat_count(), FeatData.get_total_count()]
+	)
 
 
 func _sync_sprite_playback() -> void:

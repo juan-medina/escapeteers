@@ -8,12 +8,14 @@ extends RefCounted
 const TOMBSTONE_SCENE: PackedScene = preload("res://tombstone/tombstone.tscn")
 const ESCAPE_EXIT_SCENE: PackedScene = preload("res://escape_exit/escape_exit.tscn")
 const TOMBSTONE_STACK_OFFSET: float = 4.5
+const PART_WAYS_TOAST_COLOR: Color = Color(0.76, 0.82, 0.90, 1.0)
 
 var stats: RunStats = RunStats.new()
 var has_escaped: bool = false
 
 var _room_remaining_escapees: Dictionary[Rect2i, int] = {}
 var _pending_recruit_room: Rect2i = Rect2i()
+var _pending_recruit_candidate: Unknown = null
 var _tombstone_cell_counts: Dictionary[Vector2i, int] = {}
 var _last_reported_run_second: int = -1
 var _escape_exit: EscapeExit = null
@@ -25,6 +27,7 @@ func start_run(map: Map, hud: Hud, leader_id: StringName) -> void:
 	_escape_exit = null
 	_room_remaining_escapees = _build_room_escapee_counts(map)
 	_pending_recruit_room = Rect2i()
+	_pending_recruit_candidate = null
 	_tombstone_cell_counts.clear()
 	_last_reported_run_second = -1
 	_total_bosses = map.plan.boss_encounters.size()
@@ -49,14 +52,30 @@ func advance_time(delta: float, hud: Hud) -> void:
 
 func begin_recruit(candidate: Unknown) -> void:
 	_pending_recruit_room = candidate.home_room
+	_pending_recruit_candidate = candidate
 
 
 func complete_rescue(hud: Hud) -> void:
+	if is_instance_valid(_pending_recruit_candidate):
+		_pending_recruit_candidate.queue_free()
+	_pending_recruit_candidate = null
 	stats.record_rescue()
+	_decrement_room_escapee(hud)
+	hud.update_run_progress(stats.escapees_rescued, stats.total_escapees, stats.fallen_companions, stats.bosses_defeated, _total_bosses, true)
+
+
+func part_ways(hud: Hud) -> void:
+	if is_instance_valid(_pending_recruit_candidate):
+		_pending_recruit_candidate.part_ways()
+	_pending_recruit_candidate = null
+	_decrement_room_escapee(hud)
+	hud.show_event_toast(&"Wanderer went their own way", PART_WAYS_TOAST_COLOR)
+
+
+func _decrement_room_escapee(hud: Hud) -> void:
 	var prev_remaining: int = _room_remaining_escapees.get(_pending_recruit_room, 0)
 	var remaining: int = maxi(0, prev_remaining - 1)
 	_room_remaining_escapees[_pending_recruit_room] = remaining
-	hud.update_run_progress(stats.escapees_rescued, stats.total_escapees, stats.fallen_companions, stats.bosses_defeated, _total_bosses, true)
 	hud.set_room_unrescued_escapees(_pending_recruit_room, remaining)
 
 
@@ -86,9 +105,38 @@ func record_trap_damage(amount: float) -> void:
 
 func record_boss_defeated(boss_id: StringName, hud: Hud) -> void:
 	stats.record_boss_defeated(boss_id)
+	var unlocked: Array[StringName] = Codex.record_boss_defeated(boss_id)
+	_notify_live_feats(unlocked)
 	hud.update_run_progress(
 		stats.escapees_rescued, stats.total_escapees, stats.fallen_companions, stats.bosses_defeated, _total_bosses, false, false, true
 	)
+
+
+func record_class_recruited(hero_id: StringName) -> void:
+	stats.record_class_recruited(hero_id)
+
+
+func record_event_cleared(event_id: StringName) -> void:
+	stats.record_event_cleared(event_id)
+	var unlocked: Array[StringName] = Codex.record_event_cleared(event_id)
+	_notify_live_feats(unlocked)
+
+
+func record_feat_unlocked(feat_id: StringName) -> void:
+	stats.record_feat_unlocked(feat_id)
+
+
+func unlock_feat_live(feat_id: StringName) -> void:
+	if Codex.unlock_feat(feat_id):
+		_notify_live_feats([feat_id])
+
+
+func _notify_live_feats(feat_ids: Array[StringName]) -> void:
+	for fid: StringName in feat_ids:
+		stats.record_feat_unlocked(fid)
+		var feat: FeatData = FeatData.get_feat(fid)
+		if feat != null:
+			Alerts.feat_unlocked(feat.name)
 
 
 func get_room_entry_title(map: Map, event_director: EventDirector, room: Rect2i) -> String:
@@ -198,6 +246,9 @@ func build_run_score(
 	hud.finalize_run_stats(stats, squad, class_levels)
 	var score: RunScore = RunScore.calculate(stats)
 	score.commit_records(stats)
+	var unlocked_feats: Array[StringName] = Codex.evaluate_run_feats(stats, score)
+	for fid: StringName in unlocked_feats:
+		stats.record_feat_unlocked(fid)
 	return score
 
 

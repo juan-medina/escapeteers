@@ -84,6 +84,8 @@ var is_new_best: bool = false
 var escaped: bool = false
 var speed_tier: SpeedTier = SpeedTier.NONE
 var speed_bonus: int = 0
+var challenge_bonuses: Array[FeatData] = []
+var challenge_bonus_points: int = 0
 var arcade_rank: String = "C"
 var best_escape_score: int = 0
 var fastest_escape_time: float = -1.0
@@ -135,6 +137,18 @@ static func calculate(stats: RunStats) -> RunScore:
 	var fallen_pts: int = stats.fallen_companions * PENALTY_PER_FALLEN
 	var fallen_detail: String = "%d x -%d" % [stats.fallen_companions, absi(PENALTY_PER_FALLEN)]
 	score.lines.append(ScoreLine.new(&"fallen_companions", "Fallen Companions", fallen_detail, fallen_pts, true))
+
+	if stats.escaped:
+		score.challenge_bonuses = FeatData.evaluate_challenge_bonuses(stats)
+		var bonus_total: int = 0
+		for bonus: FeatData in score.challenge_bonuses:
+			bonus_total += bonus.bonus_points
+		score.challenge_bonus_points = bonus_total
+		if not score.challenge_bonuses.is_empty():
+			var bonus_detail: String = (
+				score.challenge_bonuses[0].bonus_tag if score.challenge_bonuses.size() == 1 else "%d active" % score.challenge_bonuses.size()
+			)
+			score.lines.append(ScoreLine.new(&"challenge_bonuses", "Challenge Bonuses", bonus_detail, bonus_total, false, COLOR_GOLD))
 
 	var raw_total: int = 0
 	for line: ScoreLine in score.lines:
@@ -257,7 +271,7 @@ static func format_share_summary(stats: RunStats, score: RunScore) -> String:
 			time_part = "⏱️ %s (No Medal)" % duration
 
 	var lines_out: Array[String] = [
-		"%s Escapeteers (%s) — %s" % [header_icon, mode_name, outcome_label],
+		"%s Escapeteers (%s) - %s" % [header_icon, mode_name, outcome_label],
 		"🏆 Rank %s | %s pts" % [score.arcade_rank, _format_thousands(score.total_score)],
 		"%s | 👹 %d/%d Bosses" % [time_part, stats.bosses_defeated, stats.total_bosses],
 		(
@@ -280,6 +294,11 @@ static func format_share_summary(stats: RunStats, score: RunScore) -> String:
 		squad_parts.append("MVP: %s" % mvp_data.name)
 	if not squad_parts.is_empty():
 		lines_out.append("⚔️ %s" % " | ".join(squad_parts))
+	if not score.challenge_bonuses.is_empty():
+		var bonus_tags: Array[String] = []
+		for bonus: FeatData in score.challenge_bonuses:
+			bonus_tags.append(bonus.bonus_tag)
+		lines_out.append("🏅 Bonuses: %s (+%s pts)" % [", ".join(bonus_tags), _format_thousands(score.challenge_bonus_points)])
 
 	return "\n".join(lines_out)
 

@@ -38,11 +38,13 @@ var _codex_return_panel: UiPanel = null
 @onready var _codex_items_panel: CodexItemsPanel = $Center/CodexItemsPanel
 @onready var _codex_events_panel: CodexEventsPanel = $Center/CodexEventsPanel
 @onready var _codex_mechanics_panel: CodexMechanicsPanel = $Center/CodexMechanicsPanel
+@onready var _codex_feats_panel: CodexFeatsPanel = $Center/CodexFeatsPanel
 
 
 func _ready() -> void:
 	_build_backdrop_room()
 	await HeroData.initialize()
+	await FeatData.initialize()
 	await EnemyData.initialize()
 	await BossData.initialize()
 	await EncounterData.initialize()
@@ -57,6 +59,7 @@ func _ready() -> void:
 	_codex_items_panel.initialize()
 	_codex_events_panel.initialize()
 	_codex_mechanics_panel.initialize()
+	_codex_feats_panel.initialize()
 	get_tree().create_timer(NOTIFICATION_DELAY).timeout.connect(InputManager.enable_notifications)
 	if not _eula_screen.is_accepted():
 		_show_first(_eula_screen)
@@ -221,6 +224,10 @@ func _on_codex_events_requested() -> void:
 
 func _on_codex_mechanics_requested() -> void:
 	show_panel(_codex_mechanics_panel)
+
+
+func _on_codex_feats_requested() -> void:
+	show_panel(_codex_feats_panel)
 
 
 func _on_codex_subpanel_back_requested() -> void:

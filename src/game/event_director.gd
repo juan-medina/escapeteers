@@ -19,6 +19,7 @@ const BOSS_WAKE_ROOM_INSET: int = 3
 var _hud: Hud
 var _fog: Fog
 var _camera: Camera2D
+var _run_tracker: RunTracker = null
 var _active_event_room: Rect2i = Rect2i()
 var _cursed_chests: Array[CursedChest] = []
 var _chests_by_room: Dictionary[Rect2i, CursedChest] = {}
@@ -37,17 +38,14 @@ var _shake_duration: float = 0.0
 var _shake_strength: float = 0.0
 
 
-func setup(hud: Hud, fog: Fog, camera: Camera2D) -> void:
+func setup(hud: Hud, fog: Fog, camera: Camera2D, run_tracker: RunTracker = null) -> void:
 	_hud = hud
 	_fog = fog
 	_camera = camera
+	_run_tracker = run_tracker
 
 
-func on_event_armed(
-	room: Rect2i,
-	title: StringName = &"Blood Spike Arena",
-	subtitle: StringName = &"Clear all enemies to disarm spikes",
-) -> void:
+func on_event_armed(room: Rect2i, title: StringName = &"Blood Spike Arena", subtitle: StringName = &"Clear all enemies to disarm spikes") -> void:
 	_active_event_room = room
 	Audio.play_sfx(Audio.Sfx.EVENT_START)
 	Audio.set_music_track(Audio.MusicTrack.EVENT, EVENT_MUSIC_FADE_IN)
@@ -74,15 +72,15 @@ func on_event_disarmed(room: Rect2i) -> void:
 
 
 func on_event_cleared(
-	room: Rect2i,
-	title: StringName = &"Blood Spike Arena",
-	subtitle: StringName = &"Bonus reward dropped!",
+	room: Rect2i, title: StringName = &"Blood Spike Arena", subtitle: StringName = &"Bonus reward dropped!", event_codex_id: StringName = &""
 ) -> void:
 	Audio.play_sfx(Audio.Sfx.EVENT_CLEAR)
 	if room == _active_event_room:
 		_active_event_room = Rect2i()
 		Audio.set_music_track(Audio.MusicTrack.GAME, EVENT_MUSIC_FADE_OUT)
 		_fog.set_event_atmosphere(false)
+	if not event_codex_id.is_empty() and _run_tracker != null:
+		_run_tracker.record_event_cleared(event_codex_id)
 	_hud.show_event_banner(&"ARENA CLEARED", title, subtitle, EVENT_CLEAR_COLOR)
 
 
@@ -133,7 +131,7 @@ func handle_event_room_enemies_cleared(game: Game, room: Rect2i) -> bool:
 			var chest: CursedChest = _chests_by_room.get(room, null)
 			if chest != null:
 				chest.unlock_reward()
-			on_event_cleared(room, &"Blood Spike Arena", &"Open the chest to claim your reward!")
+			on_event_cleared(room, &"Blood Spike Arena", &"Open the chest to claim your reward!", &"closing_spikes")
 		return true
 	if event_type == WorldPlan.RoomEventType.CURSED_OBELISKS:
 		_try_clear_obelisk_room(game, room)
@@ -733,7 +731,7 @@ func _try_clear_obelisk_room(game: Game, room: Rect2i) -> void:
 	var chest: CursedChest = _chests_by_room.get(room, null)
 	if chest != null:
 		chest.unlock_reward()
-	on_event_cleared(room, &"Cursed Obelisk Chamber", &"Open the chest to claim your reward!")
+	on_event_cleared(room, &"Cursed Obelisk Chamber", &"Open the chest to claim your reward!", &"cursed_obelisks")
 	game._patrol_manager.schedule_respawn(room)
 
 
@@ -884,7 +882,7 @@ func _on_rune_plate_completed(plate: RunePlate, game: Game, room: Rect2i) -> voi
 	var chest: CursedChest = _chests_by_room.get(room, null)
 	if chest != null:
 		chest.unlock_reward()
-	on_event_cleared(room, &"Rune Plates Chamber", &"Ritual purged - Open the chest for loot!")
+	on_event_cleared(room, &"Rune Plates Chamber", &"Ritual purged - Open the chest for loot!", &"rune_plates")
 	game._patrol_manager.schedule_respawn(room)
 
 
@@ -944,7 +942,7 @@ func _check_ambush_wave_clear(game: Game) -> void:
 		var chest: CursedChest = _chests_by_room.get(room, null)
 		if chest != null:
 			chest.unlock_reward()
-		on_event_cleared(room, &"Cursed Ambush", &"Exits unlocked - Open the chest for loot!")
+		on_event_cleared(room, &"Cursed Ambush", &"Exits unlocked - Open the chest for loot!", &"wave_ambush")
 		game._patrol_manager.schedule_respawn(room)
 
 

@@ -10,6 +10,8 @@
 - [color=#ffffff][b]New Hero Lancer:[/b][/color] Fast mounted cavalry flanking backliners with piercing lances.
 - [color=#ffffff][b]Two New Wing Bosses:[/b][/color] Face Sunastall's solar pillars and Starnatz's phantom scythe.
 - [color=#ffffff][b]Locked Secret Preview:[/b][/color] Hidden hero silhouette teased on Hero Select.
+- [color=#ffffff][b]Feats & Leader Mastery:[/b][/color] Sixteen non-grindy milestones and leader badges.
+- [color=#ffffff][b]Challenge Escape Bonuses:[/b][/color] Bonus points for daring squad constraints.
 
 [color=#e0e0e0][b]Changed[/b][/color]
 - [color=#ffffff][b]Boss Lair Entry:[/b][/color] Extra breathing room before boss fights lock in.

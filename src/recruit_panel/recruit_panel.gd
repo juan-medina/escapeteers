@@ -6,6 +6,7 @@ extends UiPanel
 
 signal hero_selected(hero: HeroData, coin_cost: int)
 signal reroll_requested
+signal part_ways_requested
 
 const MAX_CHOICES: int = 3
 const REROLL_GUARANTEED_NEW: int = 2
@@ -34,6 +35,7 @@ var _rolled_choices: Array[HeroData] = []
 @onready var _coin_count_label: Label = $Center/Panel/VBox/RerollRow/CoinCountLabel
 @onready var _reroll_button: Button = $Center/Panel/VBox/RerollRow/RerollButton
 @onready var _choose_button: Button = $Center/Panel/VBox/RerollRow/ChooseButton
+@onready var _part_ways_button: Button = $Center/Panel/VBox/RerollRow/PartWaysButton
 @onready var _cancel_button: Button = $Center/Panel/VBox/RerollRow/CancelButton
 
 
@@ -123,12 +125,14 @@ func _update_reroll_ui(reroll_coins: int, can_reroll: bool) -> void:
 	_coin_count_label.text = &"Coins: %d" % reroll_coins
 	_reroll_button.visible = not _is_choose_mode
 	_choose_button.visible = not _is_choose_mode
+	_part_ways_button.visible = not _is_choose_mode and can_reroll
 	_cancel_button.visible = _is_choose_mode
 
 	_reroll_button.disabled = not (can_reroll and reroll_coins >= Coin.REROLL_COST)
 	_choose_button.disabled = not (can_reroll and reroll_coins >= Coin.CHOOSE_COST)
 	_reroll_button.focus_mode = Control.FOCUS_NONE if (_reroll_button.disabled or not _reroll_button.visible) else Control.FOCUS_ALL
 	_choose_button.focus_mode = Control.FOCUS_NONE if (_choose_button.disabled or not _choose_button.visible) else Control.FOCUS_ALL
+	_part_ways_button.focus_mode = Control.FOCUS_ALL if _part_ways_button.visible else Control.FOCUS_NONE
 	_cancel_button.focus_mode = Control.FOCUS_ALL if _cancel_button.visible else Control.FOCUS_NONE
 	_update_focus_neighbors()
 
@@ -172,6 +176,8 @@ func _get_enabled_action_buttons() -> Array[Button]:
 		buttons.append(_reroll_button)
 	if not _choose_button.disabled:
 		buttons.append(_choose_button)
+	if _part_ways_button.visible:
+		buttons.append(_part_ways_button)
 	return buttons
 
 
@@ -180,7 +186,7 @@ func _update_reroll_top_neighbor() -> void:
 	if not _visible_cards.is_empty():
 		var target: UnitCard = _last_inspected_card if (_last_inspected_card != null and _last_inspected_card.visible) else _visible_cards[0]
 		target_path = target.get_path()
-	for btn: Button in [_reroll_button, _choose_button, _cancel_button]:
+	for btn: Button in [_reroll_button, _choose_button, _part_ways_button, _cancel_button]:
 		btn.focus_neighbor_top = target_path if btn.focus_mode != Control.FOCUS_NONE else NodePath()
 
 
@@ -233,3 +239,10 @@ func _on_cancel_pressed() -> void:
 	_apply_choices(_rolled_choices, _last_class_levels, _last_unit_counts, false)
 	_update_reroll_ui(_last_coins, _can_spend_coins)
 	grab_first_focus()
+
+
+func _on_part_ways_pressed() -> void:
+	if not _can_spend_coins or _is_choose_mode:
+		return
+	visible = false
+	part_ways_requested.emit()

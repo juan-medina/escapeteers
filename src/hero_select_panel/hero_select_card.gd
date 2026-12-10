@@ -22,9 +22,13 @@ const LOCKED_SILHOUETTE_COLOR: Color = Color(0.06, 0.06, 0.09, 1.0)
 const LOCKED_TEXT_COLOR: Color = Color(0.50, 0.54, 0.62, 1.0)
 const HP_VALUE_COLOR: Color = Color(0.40, 0.95, 0.45, 1.0)
 const SUMMARY_TEXT_COLOR: Color = Color(0.78, 0.82, 0.88, 1.0)
+const MASTERY_QUICK_COLOR: Color = Color(0.55, 0.88, 1.0, 1.0)
+const MASTERY_GOLD_COLOR: Color = Color(1.0, 0.86, 0.36, 1.0)
 const LOCKED_SUMMARY: String = "Find the unlit flames..."
 
 @export var hero_id: StringName = &""
+@export var mastery_quick_style: StyleBox = null
+@export var mastery_standard_style: StyleBox = null
 
 var _hero_data: HeroData = null
 var _locked: bool = false
@@ -34,6 +38,8 @@ var _locked: bool = false
 @onready var _role_label: Label = $Margin/VBox/RoleLabel
 @onready var _hp_value_label: Label = $Margin/VBox/HPRow/HPValue
 @onready var _summary_label: Label = $Margin/VBox/SummaryLabel
+@onready var _mastery_badge: PanelContainer = $MasteryBadge
+@onready var _mastery_label: Label = $MasteryBadge/Label
 
 
 func initialize() -> void:
@@ -47,6 +53,7 @@ func set_locked(locked: bool) -> void:
 	disabled = locked
 	focus_mode = Control.FOCUS_NONE if locked else Control.FOCUS_ALL
 	if locked:
+		_mastery_badge.visible = false
 		_preview_sprite.modulate = LOCKED_SILHOUETTE_COLOR
 		_name_label.text = &"???"
 		_name_label.add_theme_color_override(&"font_color", LOCKED_TEXT_COLOR)
@@ -67,6 +74,26 @@ func set_locked(locked: bool) -> void:
 		_summary_label.text = _hero_data.summary
 		_summary_label.add_theme_color_override(&"font_color", SUMMARY_TEXT_COLOR)
 	_sync_sprite_playback()
+
+
+func set_mastery(mastery: Codex.HeroMastery) -> void:
+	if _locked or mastery == Codex.HeroMastery.NONE:
+		_mastery_badge.visible = false
+		return
+	_mastery_badge.visible = true
+	match mastery:
+		Codex.HeroMastery.QUICK:
+			_mastery_label.text = &"QK"
+			_mastery_label.add_theme_color_override(&"font_color", MASTERY_QUICK_COLOR)
+			_mastery_badge.add_theme_stylebox_override(&"panel", mastery_quick_style)
+		Codex.HeroMastery.STANDARD:
+			_mastery_label.text = &"STD"
+			_mastery_label.add_theme_color_override(&"font_color", MASTERY_GOLD_COLOR)
+			_mastery_badge.add_theme_stylebox_override(&"panel", mastery_standard_style)
+		Codex.HeroMastery.BOTH:
+			_mastery_label.text = &"Q+S"
+			_mastery_label.add_theme_color_override(&"font_color", MASTERY_GOLD_COLOR)
+			_mastery_badge.add_theme_stylebox_override(&"panel", mastery_standard_style)
 
 
 func is_locked() -> bool:

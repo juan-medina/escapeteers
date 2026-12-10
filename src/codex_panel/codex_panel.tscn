@@ -88,6 +88,15 @@ layout_mode = 2
 size_flags_horizontal = 4
 text = "Mechanics"
 
+[node name="Feats" type="Button" parent="VBox/ButtonsVBox"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Feats"
+
+[node name="UnreadBadge" parent="VBox/ButtonsVBox/Feats" instance=ExtResource("3_badge")]
+layout_mode = 1
+
 [node name="HSeparator" type="HSeparator" parent="VBox/ButtonsVBox" unique_id=1432651963]
 layout_mode = 2
 
@@ -104,4 +113,5 @@ text = "Back"
 [connection signal="pressed" from="VBox/ButtonsVBox/Items" to="." method="_on_items_pressed"]
 [connection signal="pressed" from="VBox/ButtonsVBox/Events" to="." method="_on_events_pressed"]
 [connection signal="pressed" from="VBox/ButtonsVBox/Mechanics" to="." method="_on_mechanics_pressed"]
+[connection signal="pressed" from="VBox/ButtonsVBox/Feats" to="." method="_on_feats_pressed"]
 [connection signal="pressed" from="VBox/ButtonsVBox/Back" to="." method="_on_back_pressed"]

@@ -36,6 +36,9 @@ var mvp_damage: float = 0.0
 var bosses_defeated: int = 0
 var total_bosses: int = BossEncounter.WING_COUNT
 var defeated_boss_ids: Array[StringName] = []
+var recruited_class_ids: Array[StringName] = []
+var events_cleared_ids: Array[StringName] = []
+var newly_unlocked_feat_ids: Array[StringName] = []
 var escaped: bool = false
 var run_mode: RunMode.Id = RunMode.Id.STANDARD
 
@@ -66,6 +69,10 @@ func reset(
 	bosses_defeated = 0
 	total_bosses = p_total_bosses
 	defeated_boss_ids.clear()
+	recruited_class_ids.clear()
+	events_cleared_ids.clear()
+	newly_unlocked_feat_ids.clear()
+	record_class_recruited(p_leader_id)
 	escaped = false
 	run_mode = p_run_mode
 
@@ -96,6 +103,21 @@ func record_boss_defeated(boss_id: StringName) -> void:
 	bosses_defeated += 1
 	if boss_id != &"" and not defeated_boss_ids.has(boss_id):
 		defeated_boss_ids.append(boss_id)
+
+
+func record_class_recruited(hero_id: StringName) -> void:
+	if hero_id != &"" and not recruited_class_ids.has(hero_id):
+		recruited_class_ids.append(hero_id)
+
+
+func record_event_cleared(event_id: StringName) -> void:
+	if event_id != &"" and not events_cleared_ids.has(event_id):
+		events_cleared_ids.append(event_id)
+
+
+func record_feat_unlocked(feat_id: StringName) -> void:
+	if feat_id != &"" and not newly_unlocked_feat_ids.has(feat_id):
+		newly_unlocked_feat_ids.append(feat_id)
 
 
 func get_rescue_percent() -> int:

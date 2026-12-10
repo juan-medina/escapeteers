@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://codex_panel/codex_items_panel.tscn" id="9_codex_items"]
 [ext_resource type="PackedScene" path="res://codex_panel/codex_events_panel.tscn" id="10_codex_events"]
 [ext_resource type="PackedScene" path="res://codex_panel/codex_bosses_panel.tscn" id="11_codex_bosses"]
+[ext_resource type="PackedScene" path="res://codex_panel/codex_feats_panel.tscn" id="12_codex_feats"]
 
 [node name="PauseOverlay" type="CanvasLayer" unique_id=1762389661]
 process_mode = 3
@@ -73,6 +74,10 @@ layout_mode = 2
 visible = false
 layout_mode = 2
 
+[node name="CodexFeatsPanel" parent="Center" instance=ExtResource("12_codex_feats")]
+visible = false
+layout_mode = 2
+
 [connection signal="codex_requested" from="Center/PausePanel" to="." method="_on_pause_panel_codex_requested"]
 [connection signal="resume_requested" from="Center/PausePanel" to="." method="_on_resume_requested"]
 [connection signal="settings_requested" from="Center/PausePanel" to="." method="_on_pause_panel_settings_requested"]
@@ -82,6 +87,7 @@ layout_mode = 2
 [connection signal="bosses_requested" from="Center/CodexPanel" to="." method="_on_codex_bosses_requested"]
 [connection signal="enemies_requested" from="Center/CodexPanel" to="." method="_on_codex_enemies_requested"]
 [connection signal="events_requested" from="Center/CodexPanel" to="." method="_on_codex_events_requested"]
+[connection signal="feats_requested" from="Center/CodexPanel" to="." method="_on_codex_feats_requested"]
 [connection signal="heroes_requested" from="Center/CodexPanel" to="." method="_on_codex_heroes_requested"]
 [connection signal="items_requested" from="Center/CodexPanel" to="." method="_on_codex_items_requested"]
 [connection signal="mechanics_requested" from="Center/CodexPanel" to="." method="_on_codex_mechanics_requested"]
@@ -91,3 +97,4 @@ layout_mode = 2
 [connection signal="back_requested" from="Center/CodexItemsPanel" to="." method="_on_codex_subpanel_back_requested"]
 [connection signal="back_requested" from="Center/CodexEventsPanel" to="." method="_on_codex_subpanel_back_requested"]
 [connection signal="back_requested" from="Center/CodexMechanicsPanel" to="." method="_on_codex_subpanel_back_requested"]
+[connection signal="back_requested" from="Center/CodexFeatsPanel" to="." method="_on_codex_subpanel_back_requested"]

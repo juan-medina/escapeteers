@@ -4,12 +4,46 @@
 [ext_resource type="FontFile" uid="uid://dlxxgod8ydjxc" path="res://data/assets/pixel_ui_theme/m3x6.ttf" id="2_m3x6"]
 [ext_resource type="FontFile" uid="uid://bst61g6fxq6sj" path="res://data/assets/pixel_ui_theme/m6x11.ttf" id="3_m6x11"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mastery_quick"]
+content_margin_left = 3.0
+content_margin_top = 0.0
+content_margin_right = 3.0
+content_margin_bottom = 1.0
+bg_color = Color(0.08, 0.16, 0.26, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.52, 0.84, 1, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mastery_standard"]
+content_margin_left = 3.0
+content_margin_top = 0.0
+content_margin_right = 3.0
+content_margin_bottom = 1.0
+bg_color = Color(0.2, 0.14, 0.04, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.86, 0.36, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
 [node name="HeroSelectCard" type="Button"]
 custom_minimum_size = Vector2(140, 114)
 offset_right = 140.0
 offset_bottom = 114.0
 focus_mode = 2
 script = ExtResource("1_card")
+mastery_quick_style = SubResource("StyleBoxFlat_mastery_quick")
+mastery_standard_style = SubResource("StyleBoxFlat_mastery_standard")
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -89,5 +123,29 @@ theme_override_font_sizes/font_size = 16
 text = "High-HP tank; taunts & stuns"
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="MasteryBadge" type="PanelContainer" parent="."]
+visible = false
+z_index = 2
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -24.0
+offset_top = 3.0
+offset_right = -3.0
+offset_bottom = 15.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_mastery_quick")
+
+[node name="Label" type="Label" parent="MasteryBadge"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("2_m3x6")
+theme_override_font_sizes/font_size = 16
+text = "QK"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [connection signal="pressed" from="." to="." method="_on_pressed"]
