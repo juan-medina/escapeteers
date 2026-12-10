@@ -4,7 +4,7 @@
 [![Made with Godot](https://img.shields.io/badge/GODOT-4.7-478CBF?style=for-the-badge&logo=godot%20engine&logoColor=white)](https://godotengine.org)
 
 <p align="center">
-  <a href="https://youtu.be/E95BCyRuTGU">
+  <a href="https://youtu.be/pxThqXCPor4">
     <img src="screens/cover.jpg" alt="Escapeteers">
   </a>
 </p>
