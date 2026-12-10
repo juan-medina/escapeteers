@@ -304,7 +304,7 @@
 			{
 				"name": "Cavalry Flank",
 				"type": "PASSIVE",
-				"description": "Moves faster on horseback (15% faster as leader, 35% faster flanking) and prioritizes ranged and summoner foes."
+				"description": "Faster on horseback (+15% leader, +35% flank), targets ranged foes."
 			}
 		]
 	},
@@ -338,7 +338,7 @@
 			{
 				"name": "Torchlight",
 				"type": "PASSIVE",
-				"description": "Illuminates nearby darkness (shared squad aura) and prioritizes igniting unburned foes."
+				"description": "Lights dark halls with a shared aura and targets unburned foes."
 			}
 		]
 	}
