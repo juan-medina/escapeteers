@@ -1,10 +1,14 @@
 [center][color=#ffffff][b]Escapeteers[/b][/color]
 {build}[/center]
 
-Escapeteers is a top-down squad bullet heaven & horde survival game. Lead a fellowship of survivors through an endless, dynamically generated dungeon.
+Escapeteers is a top-down squad bullet heaven & horde survival game. Lead a fellowship of survivors through a procedurally generated dungeon of color-gated wings, special events, and boss lairs to break free.
 {download}
 [color=#ffffff][b]GAME DESIGN & PROGRAMMING[/b][/color]
 [url=https://github.com/juan-medina/escapeteers]Juan Medina[/url]
+
+[color=#ffffff][b]PLAYTESTERS & SUPPORTERS[/b][/color]
+Special thanks to everyone who tested, broke, and helped shape Escapeteers for v1.0.0:
+Aditar, Borjalos, Eloner, Fliipp, Mardead, Moa, RightBigChimken, Sharn, SirKostya, Sunailura, Yun, Zelevieve
 
 [color=#ffffff][b]ENGINE[/b][/color]
 [url=https://godotengine.org/]Godot Engine 4[/url]

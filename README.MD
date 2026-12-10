@@ -9,7 +9,32 @@
   </a>
 </p>
 
-> **Escapeteers** is a top-down squad bullet heaven & horde survival game. Lead a frantic, auto-firing fellowship of survivors through an endless, dynamically generated dungeon.
+> **Escapeteers** is a top-down squad bullet heaven & horde survival game. Lead a frantic, auto-firing fellowship of survivors through a procedurally generated dungeon of color-gated wings, special event rooms, and optional boss lairs to break free.
+
+## Features
+
+- **Quick / Daily & Standard Runs:** Choose **Quick / Daily** (2 color-gated wings, 30 rooms, 2 bosses, ~15-20 min) for fast sessions or **Standard** (4 color-gated wings, 50 rooms, 4 bosses, ~30-40 min) for the full expedition under one calibrated arcade difficulty baseline.
+- **The Fellowship Formation & Stick-Only Spatial Control:** Zero combat or stance buttons. Your squad surrounds you in layered rings when standing still and flows around your flanks and rear in a trailing crescent as you move. Attacks and heals trigger automatically while out-of-combat sprint speed builds up, making positioning, line of sight, and wide turns around cycling floor spikes the core skill.
+- **Drafting, Economy & Class Progression:** Rescue mystery survivors to draft new allies, click **Part Ways** to dismiss unwanted offers permanently, or spend **Reroll Coins** (2 coins to reroll, 6 coins to pick any unlocked hero directly). Defeating enemies grants squad XP to upgrade active hero classes, scaling stats and healing living members of that class to full while fallen allies leave tombstones behind.
+- **Color-Gated Wings, Shortcuts & Dynamic Dungeons:** Collect **Blue**, **Green**, **Yellow**, and **Red** keys to unlock deeper sectors, flip hidden wall levers inside key chambers to open shortcut tunnels, fight across 8 themed encounter rooms against 8 distinct enemy types and **Wandering Patrols**, and scoop up magnetic **Reroll Coins**, **Health**, **Speed**, **Fury**, and **XP Elixir** pickups.
+- **4 Optional Special Event Chambers:** Touch Cursed Chests for high-stakes bonus loot in **Blood Spike Arenas**, **Cursed Ambush** lock-ins, **Cursed Obelisks**, and **Rune Plates**.
+- **8 Unique Wing Bosses & Unified Enrage:** Confront optional Wing Boss Lairs featuring **Elozeny**, **Esparraghorn**, **Mardelock**, **Sharnrisu**, **RightBigEye**, **Adirban**, **Sunastall**, and **Starnatz**, each entering a unified **Enrage** below 50% HP with enhanced patterns and escalating stacks.
+- **Replayability, Codex & Feats:** Chase **Arcade Ranks (`C` - `S+`)**, mode-specific **Gold / Silver / Bronze Speed Medals**, per-mode personal bests, and one-click **Share Run** summaries. Unlock entries in the **Dungeon Codex**, pursue **16 Curated Feats**, earn **Quick (`QK`) / Standard (`STD`) / Dual (`Q+S`)** Hero Mastery badges on Hero Select, and stack **8 Repeatable Escape Challenge Bonuses** (*Iron Will*, *No One Left Behind*, *Cartographer*, *Dungeon Conqueror*, *Steel Vanguard*, *Ranged Barrage*, *Small Band*, and *Leave None Stranded*).
+
+## The Fellowship (10 Heroes)
+
+- **Melee:** **Knight** (high-HP tank with taunt & stun), **Armored Axeman** (heavy AoE cleaver), **Knight Templar** (long-reach polearm knockback), **Swordsman** (rapid 3-hit duelist).
+- **Ranged:** **Archer** (long-range knockback sniper), **Wizard** (piercing frost bolts that slow).
+- **Hybrid:** **Soldier** (marks targets for bonus squad damage & slashes up close), **Lancer** (fast mounted flanker with piercing lightning lances).
+- **Healer:** **Priest** (urgent-triage *Divine Heal* & ranged *Holy Smite* stun).
+- **Secret Hero:** One hidden flame-bearing hero awaits discovery in the starting chamber.
+
+## Controls
+
+- **Move:** Keyboard (`WASD` / Arrow Keys) or Gamepad (Left Stick / D-Pad)
+- **Dungeon Map:** Keyboard (`M` / `Tab`) or Gamepad (Back / Select)
+- **Pause / Menu:** Keyboard (`Esc`) or Gamepad (Start)
+- **Toggle Fullscreen:** `Alt + Enter` or `F11`
 
 ## Assets
 
@@ -27,6 +52,12 @@ git submodule update --init
 The submodule is private: without access, the clone succeeds but `src/data` stays empty and the project will not run. The credits below list every asset used and where it came from, so the set can be reassembled from the original sources. Arrange them under `src/data/assets/` and `src/data/raw/`.
 
 ## Credits
+
+### Playtesters & Supporters
+
+Special thanks to everyone who tested, broke, and helped shape Escapeteers for v1.0.0:
+
+Aditar, Borjalos, Eloner, Fliipp, Mardead, Moa, RightBigChimken, Sharn, SirKostya, Sunailura, Yun, Zelevieve
 
 ### Graphics
 

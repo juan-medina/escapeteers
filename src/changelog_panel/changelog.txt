@@ -12,6 +12,7 @@
 - [color=#ffffff][b]Locked Secret Preview:[/b][/color] Hidden hero silhouette teased on Hero Select.
 - [color=#ffffff][b]Feats & Leader Mastery:[/b][/color] Sixteen non-grindy milestones and leader badges.
 - [color=#ffffff][b]Challenge Escape Bonuses:[/b][/color] Bonus points for daring squad constraints.
+- [color=#ffffff][b]Playtester Credits:[/b][/color] Added early playtesters and supporters to About.
 
 [color=#e0e0e0][b]Changed[/b][/color]
 - [color=#ffffff][b]Boss Lair Entry:[/b][/color] Extra breathing room before boss fights lock in.
