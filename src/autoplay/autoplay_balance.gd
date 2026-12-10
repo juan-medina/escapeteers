@@ -335,7 +335,7 @@ func _on_enemy_died() -> void:
 
 
 func _track_unit_uptime(game: Game, delta: float) -> void:
-	var in_combat: bool = game._is_any_enemy_engaged() or game._is_any_hero_engaged()
+	var in_combat: bool = game._is_any_unit_engaged()
 	for member: Hero in game._squad:
 		if not is_instance_valid(member) or member.is_dead or member.hero_data == null:
 			continue
