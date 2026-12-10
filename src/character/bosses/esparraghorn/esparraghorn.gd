@@ -29,8 +29,8 @@ const SWEEP_MAX_DURATION: float = 1.05
 
 const NORMAL_COLLISION_MASK: int = 1 | 2 | 4
 const CHARGE_COLLISION_MASK: int = 1
-const ANNOUNCE_COLOR: Color = Color(0.95, 0.30, 0.30, 1.0)
-const RAMPAGE_COLOR: Color = Color(1.0, 0.22, 0.28, 1.0)
+const ANNOUNCE_COLOR: Color = Color(0.83, 0.64, 0.45, 1.0)
+const RAMPAGE_COLOR: Color = Color(0.95, 0.72, 0.48, 1.0)
 
 var _attack_state: AttackState = AttackState.NONE
 var _action_triggered: bool = false
@@ -164,7 +164,7 @@ func _refresh_skill_stats() -> void:
 
 
 func _on_boss_awakened() -> void:
-	_boss_seal.custom_ring_color = Color(0.95, 0.22, 0.26, 0.42)
+	_boss_seal.custom_ring_color = Color(0.83, 0.64, 0.45, 0.42)
 	_charge_timer = _charge_initial_delay
 	_cleave_timer = _cleave_initial_delay
 	_sweep_timer = _sweep_initial_delay

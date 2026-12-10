@@ -51,7 +51,16 @@ class BossSharedConfig:
 
 
 const BOSSES_JSON_PATH: StringName = &"res://character/bosses/bosses.json"
-const IMPLEMENTED_BOSS_IDS: Array[StringName] = [&"elozeny", &"esparraghorn", &"mardelock", &"sharnrisu", &"rightbigeye", &"adirban"]
+const IMPLEMENTED_BOSS_IDS: Array[StringName] = [
+	&"elozeny",
+	&"esparraghorn",
+	&"mardelock",
+	&"sharnrisu",
+	&"rightbigeye",
+	&"adirban",
+	&"sunastall",
+	&"starnatz",
+]
 
 static var shared: BossSharedConfig = null
 static var _cached_bosses: Dictionary[StringName, BossData] = {}

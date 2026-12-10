@@ -116,9 +116,11 @@ static func _pick_active_boss_dodge(map: Map, room: Rect2i, game: Game, leader: 
 		dodge_target = _decide_sharnrisu_dodge(map, room, game, leader, active_boss as Sharnrisu)
 	elif active_boss is RightBigEye:
 		dodge_target = _decide_rightbigeye_dodge(map, room, game, leader, active_boss as RightBigEye)
+	elif active_boss is Starnatz:
+		dodge_target = _decide_starnatz_dodge(map, room, game, leader, active_boss as Starnatz)
 	if dodge_target != Vector2.ZERO:
 		return dodge_target
-	var dangers: Array[Dictionary] = _collect_boss_dangers(game, active_boss)
+	var dangers: Array[Dictionary] = _collect_boss_dangers(game, leader, active_boss)
 	if dangers.is_empty() or not _is_squad_threatened_by_dangers(game, leader, dangers):
 		return Vector2.ZERO
 	var scoring: Array[Dictionary] = dangers.duplicate()
@@ -211,9 +213,20 @@ static func _decide_esparraghorn_dodge(map: Map, room: Rect2i, game: Game, leade
 
 static func _decide_mardelock_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, mard: Mardelock) -> Vector2:
 	if mard._attack_state == Mardelock.AttackState.SWEEP and not mard._sweep_impacted:
-		return _pick_mardelock_arc_dodge(map, room, game, leader, mard)
+		return _pick_arc_dodge(map, room, game, leader, mard._sweep_telegraph, mard._sweep_dir)
 	if mard._attack_state == Mardelock.AttackState.SLAM and not mard._slam_impacted:
 		return _pick_circle_dodge(map, room, game, leader, mard._slam_telegraph.global_position, mard._slam_telegraph.radius)
+	return Vector2.ZERO
+
+
+static func _decide_starnatz_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, star: Starnatz) -> Vector2:
+	if star._attack_state == Starnatz.AttackState.CRESCENT_WINDUP and star._crescent_telegraph.is_locked:
+		return _pick_arc_dodge(map, room, game, leader, star._crescent_telegraph, star._crescent_dir)
+	if (
+		(star._attack_state == Starnatz.AttackState.AMBUSH_WINDUP or star._attack_state == Starnatz.AttackState.AMBUSH_STRIKE)
+		and not star._ambush_impacted
+	):
+		return _pick_circle_dodge(map, room, game, leader, star._ambush_telegraph.global_position, star._ambush_telegraph.radius)
 	return Vector2.ZERO
 
 
@@ -314,8 +327,7 @@ static func _pick_sharnrisu_ring_dodge(map: Map, room: Rect2i, game: Game, leade
 	return best_pos
 
 
-static func _pick_mardelock_arc_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, mard: Mardelock) -> Vector2:
-	var arc: TelegraphArc = mard._sweep_telegraph
+static func _pick_arc_dodge(map: Map, room: Rect2i, game: Game, leader: Hero, arc: TelegraphArc, dir: Vector2) -> Vector2:
 	var origin: Vector2 = arc.global_position
 	var threatened: bool = arc.is_point_in_arc(leader.global_position, 32.0)
 	if not threatened:
@@ -332,7 +344,7 @@ static func _pick_mardelock_arc_dodge(map: Map, room: Rect2i, game: Game, leader
 	var min_w: Vector2 = map.map_to_local(inner.position)
 	var max_w: Vector2 = map.map_to_local(inner.end - Vector2i.ONE)
 	var ring_dist: float = arc.radius + 54.0
-	var sweep_dir: Vector2 = mard._sweep_dir.normalized() if mard._sweep_dir.length_squared() > 0.01 else Vector2.RIGHT
+	var sweep_dir: Vector2 = dir.normalized() if dir.length_squared() > 0.01 else Vector2.RIGHT
 
 	var candidates: Array[Vector2] = []
 	for step: int in range(8):
@@ -450,17 +462,34 @@ static func _dist_to_segment(pt: Vector2, seg_start: Vector2, seg_end: Vector2) 
 	return pt.distance_to(Geometry2D.get_closest_point_to_segment(pt, seg_start, seg_end))
 
 
-static func _collect_boss_dangers(game: Game, boss: Boss) -> Array[Dictionary]:
+static func _collect_boss_dangers(game: Game, leader: Hero, boss: Boss) -> Array[Dictionary]:
 	var dangers: Array[Dictionary] = []
+	var leader_pos: Vector2 = leader.global_position
 	for child: Node in game._projectiles.get_children():
 		if child is CannonballStrike:
 			var strike: CannonballStrike = child as CannonballStrike
 			if not strike._has_impacted:
 				dangers.append({&"pos": strike.global_position, &"radius": strike._impact_radius})
+		elif child is SolarPillar:
+			var pillar: SolarPillar = child as SolarPillar
+			if not pillar._has_impacted:
+				dangers.append({&"pos": pillar.global_position, &"radius": pillar._impact_radius})
+		elif child is CrescentWave:
+			var wave: CrescentWave = child as CrescentWave
+			var to_leader: Vector2 = leader_pos - wave.global_position
+			if wave._direction.dot(to_leader) > 0.0 and to_leader.length_squared() <= 110.0 * 110.0:
+				dangers.append({&"pos": wave.global_position + wave._direction * 28.0, &"radius": 22.0})
 	if boss is Elozeny:
 		var elo: Elozeny = boss as Elozeny
 		if elo._attack_state == Elozeny.AttackState.STOMP and not elo._stomp_impacted:
 			dangers.append({&"pos": elo._stomp_telegraph.global_position, &"radius": elo._stomp_telegraph.radius})
+	elif boss is Starnatz:
+		var star: Starnatz = boss as Starnatz
+		if (
+			(star._attack_state == Starnatz.AttackState.AMBUSH_WINDUP or star._attack_state == Starnatz.AttackState.AMBUSH_STRIKE)
+			and not star._ambush_impacted
+		):
+			dangers.append({&"pos": star._ambush_telegraph.global_position, &"radius": star._ambush_telegraph.radius})
 	if boss is Adirban:
 		var boss_room: Rect2i = boss.home_room
 		for enemy: Enemy in game._enemies:

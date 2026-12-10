@@ -130,6 +130,11 @@ visible = false
 layout_mode = 2
 hero_id = &"wizard"
 
+[node name="LancerCard" parent="Center/Panel/VBox/CardsContainer" instance=ExtResource("2_card")]
+visible = false
+layout_mode = 2
+hero_id = &"lancer"
+
 [node name="TorcheroCard" parent="Center/Panel/VBox/CardsContainer" instance=ExtResource("2_card")]
 visible = false
 layout_mode = 2
@@ -193,6 +198,8 @@ text = "Back"
 [connection signal="inspected" from="Center/Panel/VBox/CardsContainer/SwordsmanCard" to="." method="_on_card_inspected"]
 [connection signal="chosen" from="Center/Panel/VBox/CardsContainer/WizardCard" to="." method="_on_card_chosen"]
 [connection signal="inspected" from="Center/Panel/VBox/CardsContainer/WizardCard" to="." method="_on_card_inspected"]
+[connection signal="chosen" from="Center/Panel/VBox/CardsContainer/LancerCard" to="." method="_on_card_chosen"]
+[connection signal="inspected" from="Center/Panel/VBox/CardsContainer/LancerCard" to="." method="_on_card_inspected"]
 [connection signal="chosen" from="Center/Panel/VBox/CardsContainer/TorcheroCard" to="." method="_on_card_chosen"]
 [connection signal="inspected" from="Center/Panel/VBox/CardsContainer/TorcheroCard" to="." method="_on_card_inspected"]
 [connection signal="pressed" from="Center/Panel/VBox/RerollRow/RerollButton" to="." method="_on_reroll_pressed"]

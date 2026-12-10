@@ -1,0 +1,109 @@
+[gd_scene format=3 uid="uid://dxkchrvijnkgs"]
+
+[ext_resource type="Script" uid="uid://b7smm5ip8c70i" path="res://projectile/solar_pillar/solar_pillar.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://df3f0yxdp3pyj" path="res://telegraph/telegraph_circle.gd" id="2_telegraph"]
+[ext_resource type="Texture2D" uid="uid://x1sh83yytaxe" path="res://data/assets/projectile/solar_pillar/solar_pillar.png" id="3_tex"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p0"]
+atlas = ExtResource("3_tex")
+region = Rect2(0, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p1"]
+atlas = ExtResource("3_tex")
+region = Rect2(100, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p2"]
+atlas = ExtResource("3_tex")
+region = Rect2(200, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p3"]
+atlas = ExtResource("3_tex")
+region = Rect2(300, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p4"]
+atlas = ExtResource("3_tex")
+region = Rect2(400, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p5"]
+atlas = ExtResource("3_tex")
+region = Rect2(500, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p6"]
+atlas = ExtResource("3_tex")
+region = Rect2(600, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p7"]
+atlas = ExtResource("3_tex")
+region = Rect2(700, 0, 100, 100)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p8"]
+atlas = ExtResource("3_tex")
+region = Rect2(800, 0, 100, 100)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_solar_pillar"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p8")
+}],
+"loop": 0,
+"name": &"erupt",
+"speed": 13.0
+}]
+
+[node name="SolarPillar" type="Node2D" unique_id=1808648298]
+z_index = 2
+script = ExtResource("1_script")
+
+[node name="Telegraph" type="Node2D" parent="." unique_id=128804167]
+z_index = -3
+script = ExtResource("2_telegraph")
+
+[node name="PillarSprite" type="AnimatedSprite2D" parent="." unique_id=747096060]
+visible = false
+z_index = 6
+position = Vector2(0, -18)
+scale = Vector2(1.4, 1.4)
+sprite_frames = SubResource("SpriteFrames_solar_pillar")
+animation = &"erupt"
+
+[node name="EmberParticles" type="CPUParticles2D" parent="." unique_id=456478643]
+z_index = 7
+emitting = false
+amount = 14
+lifetime = 0.42
+one_shot = true
+explosiveness = 0.9
+spread = 180.0
+gravity = Vector2(0, -18)
+initial_velocity_min = 32.0
+initial_velocity_max = 76.0
+damping_min = 90.0
+damping_max = 90.0
+scale_amount_min = 1.8
+scale_amount_max = 3.5
+color = Color(1, 0.72, 0.22, 0.95)

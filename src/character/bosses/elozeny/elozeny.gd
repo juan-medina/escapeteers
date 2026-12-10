@@ -21,7 +21,7 @@ const STOMP_MAX_DURATION: float = 1.85
 const BLAST_HIT_FRAME: int = 5
 const BLAST_FALLBACK_HIT_TIME: float = 0.55
 const BLAST_MAX_DURATION: float = 1.15
-const ANNOUNCE_COLOR: Color = Color(1.0, 0.55, 0.25, 1.0)
+const ANNOUNCE_COLOR: Color = Color(0.80, 0.84, 0.88, 1.0)
 
 var _attack_state: AttackState = AttackState.NONE
 var _action_triggered: bool = false
@@ -130,7 +130,7 @@ func _refresh_skill_stats() -> void:
 
 
 func _on_boss_awakened() -> void:
-	_boss_seal.custom_ring_color = Color(1.0, 0.35, 0.22, 0.42)
+	_boss_seal.custom_ring_color = Color(0.80, 0.84, 0.88, 0.42)
 	_barrage_timer = _barrage_initial_delay
 	_stomp_timer = _stomp_initial_delay
 	_blast_timer = _blast_initial_delay

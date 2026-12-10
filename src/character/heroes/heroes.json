@@ -30,7 +30,7 @@
 		"name": "Armored Axeman",
 		"role": "MELEE",
 		"abbr": "AXEM",
-		"color": "#e76f51",
+		"color": "#f15bb5",
 		"summary": "Heavy frontline AoE cleaver",
 		"description": "Heavy vanguard who carves through enemy packs with sweeping axe cleaves.",
 		"codex": "An ironclad vanguard who steps forward to meet oncoming hordes head-on. Cuts through tight enemy groups with heavy cleaves and punishing knockback bursts.",
@@ -182,7 +182,7 @@
 		"name": "Soldier",
 		"role": "HYBRID",
 		"abbr": "SOLD",
-		"color": "#c0392b",
+		"color": "#ef233c",
 		"summary": "Marks foes for bonus damage",
 		"description": "Versatile skirmisher who marks distant foes for bonus party damage and fights up close.",
 		"codex": "A seasoned tactician who fights close to the leader. Fires arrows at unmarked foes so the entire party deals bonus damage, drawing a swift blade whenever enemies close in.",
@@ -272,12 +272,48 @@
 			}
 		]
 	},
+	"lancer": {
+		"id": "lancer",
+		"name": "Lancer",
+		"role": "HYBRID",
+		"abbr": "LNCR",
+		"color": "#00b4d8",
+		"summary": "Fast flanking cavalry piercer",
+		"description": "Swift mounted vanguard who gallops out to flank archers and skewer enemy lines.",
+		"codex": "A mounted cavalry lancer who charges ahead of the formation at high speed. Fires piercing lightning bolts at range, then gallops across the flank to skewer up to three lined-up backliners with his lance.",
+		"scene_path": "res://character/heroes/lancer/lancer.tscn",
+		"health": { "base": 135.0, "growth": 0.11 },
+		"skills": [
+			{
+				"name": "Lance Skewer",
+				"type": "MELEE",
+				"description": "Extended-reach thrust that pierces up to 3 lined-up foes with no knockback.",
+				"amount": { "base": 10.5, "growth": 0.11 },
+				"cooldown": { "base": 0.60, "growth": -0.03 },
+				"range": { "base": 34.0, "growth": 0.0 },
+				"leash": 112.0
+			},
+			{
+				"name": "Shock Lance",
+				"type": "RANGED",
+				"description": "Fires a piercing lightning bolt through up to 3 foes.",
+				"amount": { "base": 16.0, "growth": 0.11 },
+				"cooldown": { "base": 2.8, "growth": -0.05 },
+				"range": { "base": 105.0, "growth": 0.0 }
+			},
+			{
+				"name": "Cavalry Flank",
+				"type": "PASSIVE",
+				"description": "Moves faster on horseback (15% faster as leader, 35% faster flanking) and prioritizes ranged and summoner foes."
+			}
+		]
+	},
 	"torchero": {
 		"id": "torchero",
 		"name": "Torchero",
 		"role": "MELEE",
 		"abbr": "TRCH",
-		"color": "#ff6b35",
+		"color": "#ff8c00",
 		"summary": "Flame-bearing burn brawler",
 		"description": "Mysterious flame-bearer who lights dark halls and ignites foes with burn.",
 		"codex": "An enigmatic wanderer carrying an undying ember into the abyss. Illuminates surrounding darkness and seeks out unburned foes to set packs ablaze.",

@@ -121,6 +121,7 @@ func spawn_projectile(user: Character, target: Character) -> Projectile:
 		projectile.knockback = knockback
 		projectile.mark_bonus = mark_bonus
 		projectile.mark_duration = mark_duration
+		projectile.stun_duration = stun_duration
 
 	if _telegraph_line != null:
 		_telegraph_line.finish()

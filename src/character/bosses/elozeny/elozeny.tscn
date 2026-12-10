@@ -416,7 +416,7 @@ script = ExtResource("1_script")
 position = Vector2(0, 14)
 scale = Vector2(2.5, 2.5)
 script = ExtResource("7_indicator")
-custom_ring_color = Color(1, 0.28, 0.2, 0.85)
+custom_ring_color = Color(0.8, 0.84, 0.88, 0.85)
 
 [node name="StompTelegraph" type="Node2D" parent="."]
 z_index = -1

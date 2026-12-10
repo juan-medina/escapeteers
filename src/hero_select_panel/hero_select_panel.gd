@@ -7,12 +7,9 @@ extends MenuPanel
 signal hero_selected(hero: HeroData)
 signal codex_requested
 
-const COLS_DEFAULT: int = 4
-const COLS_EXPANDED: int = 5
-const H_SEP_DEFAULT: int = 8
-const H_SEP_EXPANDED: int = 5
-const CARD_SIZE_DEFAULT: Vector2 = Vector2(140.0, 114.0)
-const CARD_SIZE_EXPANDED: Vector2 = Vector2(114.0, 120.0)
+const GRID_COLS: int = 5
+const GRID_H_SEP: int = 5
+const CARD_SIZE: Vector2 = Vector2(114.0, 120.0)
 
 var _initialized: bool = false
 
@@ -44,56 +41,89 @@ func initialize() -> void:
 
 
 func _refresh_cards() -> void:
-	var visible_cards: Array[HeroSelectCard] = []
+	var cards: Array[HeroSelectCard] = []
 	for child: Node in _grid.get_children():
 		var card: HeroSelectCard = child as HeroSelectCard
 		var hero: HeroData = HeroData.get_hero(card.hero_id)
 		var unlocked: bool = hero != null and HeroData.is_hero_unlocked(hero)
-		card.visible = unlocked
-		if unlocked:
-			visible_cards.append(card)
+		card.visible = true
+		card.custom_minimum_size = CARD_SIZE
+		card.set_locked(not unlocked)
+		cards.append(card)
 
-	var count: int = visible_cards.size()
-	var is_expanded: bool = count > 8
-	var cols: int = COLS_EXPANDED if is_expanded else COLS_DEFAULT
-	var h_sep: int = H_SEP_EXPANDED if is_expanded else H_SEP_DEFAULT
-	var card_size: Vector2 = CARD_SIZE_EXPANDED if is_expanded else CARD_SIZE_DEFAULT
-	_grid.columns = cols
-	_grid.add_theme_constant_override(&"h_separation", h_sep)
+	_grid.columns = GRID_COLS
+	_grid.add_theme_constant_override(&"h_separation", GRID_H_SEP)
 
-	for card: HeroSelectCard in visible_cards:
-		card.custom_minimum_size = card_size
-
-	if visible_cards.is_empty():
+	var count: int = cards.size()
+	if count == 0:
 		return
 
-	first_focus = visible_cards[0]
-	var split_col: int = floori(float(cols) * 0.5)
-	for i: int in range(count):
-		var card: HeroSelectCard = visible_cards[i]
-		var row: int = floori(float(i) / float(cols))
-		var col: int = i % cols
-		var row_start: int = row * cols
-		var row_end: int = mini(count - 1, row_start + cols - 1)
-		var left_idx: int = i - 1 if col > 0 else row_end
-		var right_idx: int = i + 1 if i < row_end else row_start
-		var up_idx: int = i - cols
-		var down_idx: int = i + cols
+	first_focus = null
+	for card: HeroSelectCard in cards:
+		if not card.is_locked():
+			first_focus = card
+			break
 
-		card.focus_neighbor_left = visible_cards[left_idx].get_path() if row_end > row_start else NodePath()
-		card.focus_neighbor_right = visible_cards[right_idx].get_path() if row_end > row_start else NodePath()
-		card.focus_neighbor_top = visible_cards[up_idx].get_path() if up_idx >= 0 else NodePath()
-		if down_idx < count:
-			card.focus_neighbor_bottom = visible_cards[down_idx].get_path()
+	var split_col: int = floori(float(GRID_COLS) * 0.5)
+	for i: int in range(count):
+		var card: HeroSelectCard = cards[i]
+		if card.is_locked():
+			card.focus_neighbor_left = NodePath()
+			card.focus_neighbor_right = NodePath()
+			card.focus_neighbor_top = NodePath()
+			card.focus_neighbor_bottom = NodePath()
+			continue
+
+		var row: int = floori(float(i) / float(GRID_COLS))
+		var col: int = i % GRID_COLS
+		card.focus_neighbor_left = _find_row_neighbor(cards, row, col, -1)
+		card.focus_neighbor_right = _find_row_neighbor(cards, row, col, 1)
+
+		var up_idx: int = i - GRID_COLS
+		card.focus_neighbor_top = _find_vertical_neighbor(cards, up_idx)
+
+		var down_idx: int = i + GRID_COLS
+		if down_idx < count and not cards[down_idx].is_locked():
+			card.focus_neighbor_bottom = cards[down_idx].get_path()
 		else:
 			var bottom_btn: Button = _back_button if col < split_col else _codex_button
 			card.focus_neighbor_bottom = bottom_btn.get_path()
 
-	var last_row_start: int = floori(float(count - 1) / float(cols)) * cols
-	var back_top_idx: int = mini(count - 1, last_row_start + 1)
-	var codex_top_idx: int = mini(count - 1, last_row_start + maxi(2, cols - 2))
-	_back_button.focus_neighbor_top = visible_cards[back_top_idx].get_path()
-	_codex_button.focus_neighbor_top = visible_cards[codex_top_idx].get_path()
+	var last_row: int = floori(float(count - 1) / float(GRID_COLS))
+	_back_button.focus_neighbor_top = _find_nearest_unlocked_in_row(cards, last_row, 1)
+	_codex_button.focus_neighbor_top = _find_nearest_unlocked_in_row(cards, last_row, maxi(2, GRID_COLS - 2))
+
+
+static func _find_row_neighbor(cards: Array[HeroSelectCard], row: int, start_col: int, step: int) -> NodePath:
+	var row_start: int = row * GRID_COLS
+	var row_len: int = mini(GRID_COLS, cards.size() - row_start)
+	for offset: int in range(1, row_len):
+		var c: int = posmod(start_col + step * offset, row_len)
+		var candidate: HeroSelectCard = cards[row_start + c]
+		if not candidate.is_locked():
+			return candidate.get_path()
+	return NodePath()
+
+
+static func _find_vertical_neighbor(cards: Array[HeroSelectCard], idx: int) -> NodePath:
+	if idx < 0 or idx >= cards.size():
+		return NodePath()
+	if not cards[idx].is_locked():
+		return cards[idx].get_path()
+	var row: int = floori(float(idx) / float(GRID_COLS))
+	var col: int = idx % GRID_COLS
+	return _find_nearest_unlocked_in_row(cards, row, col)
+
+
+static func _find_nearest_unlocked_in_row(cards: Array[HeroSelectCard], row: int, target_col: int) -> NodePath:
+	var row_start: int = row * GRID_COLS
+	var row_len: int = mini(GRID_COLS, cards.size() - row_start)
+	for dist: int in range(row_len):
+		for sign_dir: int in [-1, 1]:
+			var c: int = target_col + sign_dir * dist
+			if c >= 0 and c < row_len and not cards[row_start + c].is_locked():
+				return cards[row_start + c].get_path()
+	return NodePath()
 
 
 func set_run_mode(mode: RunMode.Id) -> void:

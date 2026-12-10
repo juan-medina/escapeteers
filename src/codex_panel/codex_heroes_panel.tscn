@@ -74,8 +74,8 @@ entry_id = &"swordsman"
 layout_mode = 2
 focus_neighbor_left = NodePath("../Card4")
 focus_neighbor_right = NodePath("../Card6")
-focus_neighbor_bottom = NodePath("../Card9")
-entry_id = &"archer"
+focus_neighbor_bottom = NodePath("../Card10")
+entry_id = &"lancer"
 
 [node name="Card6" parent="VBox/Grid" unique_id=772338675 instance=ExtResource("2_card")]
 layout_mode = 2
@@ -83,7 +83,7 @@ focus_neighbor_left = NodePath("../Card5")
 focus_neighbor_top = NodePath("../Card1")
 focus_neighbor_right = NodePath("../Card7")
 focus_neighbor_bottom = NodePath("../../Buttons/Back")
-entry_id = &"wizard"
+entry_id = &"archer"
 
 [node name="Card7" parent="VBox/Grid" unique_id=1633597847 instance=ExtResource("2_card")]
 layout_mode = 2
@@ -91,7 +91,7 @@ focus_neighbor_left = NodePath("../Card6")
 focus_neighbor_top = NodePath("../Card2")
 focus_neighbor_right = NodePath("../Card8")
 focus_neighbor_bottom = NodePath("../../Buttons/Back")
-entry_id = &"priest"
+entry_id = &"wizard"
 
 [node name="Card8" parent="VBox/Grid" unique_id=480174269 instance=ExtResource("2_card")]
 layout_mode = 2
@@ -99,12 +99,20 @@ focus_neighbor_left = NodePath("../Card7")
 focus_neighbor_top = NodePath("../Card3")
 focus_neighbor_right = NodePath("../Card9")
 focus_neighbor_bottom = NodePath("../../Buttons/Back")
-entry_id = &"soldier"
+entry_id = &"priest"
 
 [node name="Card9" parent="VBox/Grid" unique_id=367601236 instance=ExtResource("2_card")]
 layout_mode = 2
 focus_neighbor_left = NodePath("../Card8")
 focus_neighbor_top = NodePath("../Card4")
+focus_neighbor_right = NodePath("../Card10")
+focus_neighbor_bottom = NodePath("../../Buttons/Back")
+entry_id = &"soldier"
+
+[node name="Card10" parent="VBox/Grid" instance=ExtResource("2_card")]
+layout_mode = 2
+focus_neighbor_left = NodePath("../Card9")
+focus_neighbor_top = NodePath("../Card5")
 focus_neighbor_right = NodePath("../Card1")
 focus_neighbor_bottom = NodePath("../../Buttons/Back")
 entry_id = &"torchero"
@@ -132,4 +140,5 @@ text = "Back"
 [connection signal="inspected" from="VBox/Grid/Card7" to="." method="_on_card_inspected"]
 [connection signal="inspected" from="VBox/Grid/Card8" to="." method="_on_card_inspected"]
 [connection signal="inspected" from="VBox/Grid/Card9" to="." method="_on_card_inspected"]
+[connection signal="inspected" from="VBox/Grid/Card10" to="." method="_on_card_inspected"]
 [connection signal="pressed" from="VBox/Buttons/Back" to="." method="_on_back_pressed"]

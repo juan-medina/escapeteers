@@ -26,6 +26,7 @@ var direction: Vector2 = Vector2.RIGHT
 var source_hero: Hero = null
 var mark_bonus: float = 0.0
 var mark_duration: float = 0.0
+var stun_duration: float = 0.0
 
 var _elapsed: float = 0.0
 var _is_dying: bool = false
@@ -92,6 +93,7 @@ func reset_for_pool() -> void:
 	source_hero = null
 	mark_bonus = 0.0
 	mark_duration = 0.0
+	stun_duration = 0.0
 	direction = Vector2.RIGHT
 	knockback = 0.0
 	_elapsed = 0.0
@@ -150,6 +152,8 @@ func _apply_character_hit(target: Node2D) -> void:
 		enemy.apply_slow(slow_factor, slow_duration)
 	if enemy != null and mark_duration > 0.0 and mark_bonus > 0.0:
 		enemy.apply_mark(mark_bonus, mark_duration)
+	if enemy != null and stun_duration > 0.0:
+		enemy.apply_stun(stun_duration)
 
 	var character: Character = target as Character
 	if character != null:

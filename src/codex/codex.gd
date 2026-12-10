@@ -34,6 +34,7 @@ const DEFAULT_HERO_IDS: Array[StringName] = [
 	&"armored_axeman",
 	&"knight",
 	&"knight_templar",
+	&"lancer",
 	&"priest",
 	&"soldier",
 	&"swordsman",

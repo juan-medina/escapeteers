@@ -21,7 +21,7 @@
 			"id": "elozeny",
 			"name": "Elozeny",
 			"role": "Artillery Juggernaut",
-			"color": "#ff6b35",
+			"color": "#cbd5e1",
 			"description": "A towering siege-plate juggernaut armed with a cannon-fitted tower shield.",
 			"behavior": "Lobs scattered cannonball volleys and unleashes heavy knockback stomps. Enrages below half health with larger barrages and stacking damage over time.",
 			"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
@@ -96,7 +96,7 @@
 			"id": "esparraghorn",
 			"name": "Esparraghorn",
 			"role": "Lane Charger",
-			"color": "#e63946",
+			"color": "#d4a373",
 			"description": "A horned minotaur juggernaut armed with a massive two-handed battleaxe.",
 			"behavior": "Telegraphs red charge lanes that scatter heroes sideways, plus heavy cleaves. Enrages below half health with double charges and stacking damage over time.",
 			"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
@@ -507,6 +507,177 @@
 					"name": "Mitotic Split",
 					"type": "PASSIVE",
 					"description": "Splits into 2 medium bodies on defeat, then 4 agile minis to surround the squad. Resists 92% of knockback and floor spikes."
+				}
+			]
+		},
+		"sunastall": {
+			"id": "sunastall",
+			"name": "Sunastall",
+			"role": "Solar Pillar Caster",
+			"color": "#ffb703",
+			"description": "A solar warlock who weaves alternating flame crosses and pursuit flares across the arena.",
+			"behavior": "Casts solar crosses, pursuit flares, and arena blinks. Enrages below half health with chained crosses and stacking damage.",
+			"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
+			"scene_path": "res://character/bosses/sunastall/sunastall.tscn",
+			"scale": 2.2,
+			"health": { "base": 2300.0, "growth": 0.155 },
+			"speed": { "base": 38.0, "growth": 0.02 },
+			"detection_range": { "base": 360.0, "growth": 0.0 },
+			"xp": { "base": 180.0, "growth": 0.35 },
+			"tuning": {
+				"cross": {
+					"ring_distances": [68.0, 132.0],
+					"ring_stagger": 0.10,
+					"impact_radius": 24.0,
+					"windup_time": 1.30,
+					"enraged_windup_time": 1.12,
+					"followup_delay": 1.60,
+					"knockback": 100.0,
+					"initial_delay": 1.8,
+					"enraged_timer_cap": 1.1
+				},
+				"pursuit": {
+					"count": 3,
+					"enraged_count": 4,
+					"interval": 0.62,
+					"enraged_interval": 0.50,
+					"impact_radius": 24.0,
+					"windup_time": 1.20,
+					"enraged_windup_time": 1.05,
+					"knockback": 95.0,
+					"initial_delay": 3.4
+				},
+				"repel": {
+					"trigger_radius": 52.0,
+					"hit_radius": 58.0,
+					"knockback": 155.0,
+					"initial_delay": 1.6
+				},
+				"blink": {
+					"cooldown": 14.0,
+					"enraged_cooldown": 13.5,
+					"windup_time": 0.70,
+					"min_dist": 96.0,
+					"max_dist": 165.0,
+					"initial_delay": 11.0
+				}
+			},
+			"skills": [
+				{
+					"name": "Solar Cross",
+					"type": "RANGED",
+					"description": "Erupts four radial lines of solar pillars in alternating + and x patterns.",
+					"amount": { "base": 10.5, "growth": 0.06 },
+					"cooldown": { "base": 6.4, "growth": -0.02 },
+					"range": { "base": 320.0, "growth": 0.0 },
+					"min_range": 0.0
+				},
+				{
+					"name": "Pursuit Flares",
+					"type": "RANGED",
+					"description": "Drops sequential sky-pillars along the leader's path, demanding smooth turns.",
+					"amount": { "base": 10.0, "growth": 0.06 },
+					"cooldown": { "base": 7.0, "growth": -0.02 },
+					"range": { "base": 320.0, "growth": 0.0 },
+					"min_range": 0.0
+				},
+				{
+					"name": "Sunburst Repel",
+					"type": "MELEE",
+					"description": "Sweeps a solar blast around itself to push crowding heroes outward.",
+					"amount": { "base": 8.5, "growth": 0.07 },
+					"cooldown": { "base": 2.8, "growth": -0.02 },
+					"range": { "base": 52.0, "growth": 0.0 },
+					"chance": 1.0
+				},
+				{
+					"name": "Solar Sovereign",
+					"type": "PASSIVE",
+					"description": "Periodically blinks to a distant quadrant, resists 92% of knockback, and ignores floor spikes."
+				}
+			]
+		},
+		"starnatz": {
+			"id": "starnatz",
+			"name": "Starnatz",
+			"role": "Phantom Scythe Reaper",
+			"color": "#38bdf8",
+			"description": "A horned reaper who vanishes into the shadows to ambush flanks and launch crescent waves.",
+			"behavior": "Blinks behind the squad for 360-degree scythe cyclones and hurls spreading crescent fans. Enrages below half health with double blinks and wider 5-wave fans.",
+			"unlock_hint": "Undiscovered boss. Venture into an optional wing Boss Lair to encounter this threat.",
+			"scene_path": "res://character/bosses/starnatz/starnatz.tscn",
+			"scale": 2.2,
+			"health": { "base": 2250.0, "growth": 0.18 },
+			"speed": { "base": 46.0, "growth": 0.02 },
+			"detection_range": { "base": 360.0, "growth": 0.0 },
+			"xp": { "base": 180.0, "growth": 0.35 },
+			"tuning": {
+				"ambush": {
+					"count": 1,
+					"enraged_count": 2,
+					"trigger_radius": 320.0,
+					"impact_radius": 58.0,
+					"offset_dist": 42.0,
+					"windup_time": 1.75,
+					"enraged_windup_time": 1.45,
+					"chain_windup_time": 1.35,
+					"recover_time": 0.55,
+					"knockback": 175.0,
+					"initial_delay": 1.8,
+					"enraged_timer_cap": 0.8
+				},
+				"crescent": {
+					"trigger_radius": 240.0,
+					"telegraph_range": 105.0,
+					"count": 3,
+					"enraged_count": 5,
+					"spread_deg": 54.0,
+					"enraged_spread_deg": 76.0,
+					"speed": 145.0,
+					"enraged_speed": 165.0,
+					"lifetime": 2.4,
+					"windup_time": 0.95,
+					"enraged_windup_time": 0.82,
+					"knockback": 120.0,
+					"initial_delay": 2.8
+				},
+				"swipe": {
+					"trigger_radius": 56.0,
+					"hit_radius": 62.0,
+					"knockback": 135.0,
+					"initial_delay": 1.4
+				}
+			},
+			"skills": [
+				{
+					"name": "Phantom Ambush",
+					"type": "MELEE",
+					"description": "Telegraphs a shadow zone, vanishes, and erupts in a 360-degree scythe cyclone.",
+					"amount": { "base": 13.0, "growth": 0.07 },
+					"cooldown": { "base": 7.4, "growth": -0.02 },
+					"range": { "base": 320.0, "growth": 0.0 }
+				},
+				{
+					"name": "Crescent Fan",
+					"type": "RANGED",
+					"description": "Sweeps her scythe to launch a spreading fan of crimson crescent waves.",
+					"amount": { "base": 11.5, "growth": 0.07 },
+					"cooldown": { "base": 5.2, "growth": -0.02 },
+					"range": { "base": 240.0, "growth": 0.0 }
+				},
+				{
+					"name": "Reaper Swipe",
+					"type": "MELEE",
+					"description": "Carves a quick close-range scythe arc at heroes crowding her front.",
+					"amount": { "base": 8.5, "growth": 0.07 },
+					"cooldown": { "base": 2.4, "growth": -0.02 },
+					"range": { "base": 56.0, "growth": 0.0 },
+					"chance": 1.0
+				},
+				{
+					"name": "Shadow Reaper",
+					"type": "PASSIVE",
+					"description": "Resists 92% of knockback, shrugs off floor spikes, and limits stun and chill durations."
 				}
 			]
 		}

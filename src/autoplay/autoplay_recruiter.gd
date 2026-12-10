@@ -12,7 +12,7 @@ enum RecruitNeed {
 }
 
 const MELEE_IDS: Array[StringName] = [&"knight", &"armored_axeman", &"swordsman", &"knight_templar", &"torchero"]
-const RANGED_IDS: Array[StringName] = [&"archer", &"wizard", &"soldier", &"priest"]
+const RANGED_IDS: Array[StringName] = [&"archer", &"wizard", &"soldier", &"lancer", &"priest"]
 const HEALER_ID: StringName = &"priest"
 const MAX_REROLLS_PER_PANEL: int = 2
 const LEVEL_UP_REROLL_SCORE_GAP: float = 28.0

@@ -370,7 +370,7 @@ script = ExtResource("1_script")
 position = Vector2(0, 14)
 scale = Vector2(2.5, 2.5)
 script = ExtResource("8_indicator")
-custom_ring_color = Color(0.95, 0.22, 0.26, 0.85)
+custom_ring_color = Color(0.83, 0.64, 0.45, 0.85)
 
 [node name="ChargeTelegraph" type="Node2D" parent="."]
 z_index = -1

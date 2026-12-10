@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://crrohxr5fakna"]
+
+[ext_resource type="Script" uid="uid://bjnxg1cmxupp2" path="res://projectile/crescent_wave/crescent_wave.gd" id="1_script"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_wave"]
+
+[node name="CrescentWave" type="Area2D" unique_id=1534947405]
+z_index = 4
+collision_layer = 32
+collision_mask = 65
+script = ExtResource("1_script")
+
+[node name="OuterCrescent" type="Polygon2D" parent="." unique_id=245308672]
+color = Color(0.88, 0.14, 0.24, 0.95)
+polygon = PackedVector2Array(-6, -15, 2, -12, 9, -5, 11, 0, 9, 5, 2, 12, -6, 15, 0, 8, 3, 0, 0, -8)
+
+[node name="InnerCrescent" type="Polygon2D" parent="." unique_id=265262127]
+color = Color(1, 0.72, 0.78, 0.95)
+polygon = PackedVector2Array(-2, -10, 4, -5, 7, 0, 4, 5, -2, 10, 2, 4, 4, 0, 2, -4)
+
+[node name="TrailParticles" type="CPUParticles2D" parent="." unique_id=1530219704]
+z_index = -1
+amount = 10
+lifetime = 0.28
+spread = 40.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 12.0
+initial_velocity_max = 28.0
+scale_amount_min = 1.6
+scale_amount_max = 2.8
+color = Color(0.95, 0.24, 0.36, 0.8)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=228702417]
+shape = SubResource("CircleShape2D_wave")
+disabled = true

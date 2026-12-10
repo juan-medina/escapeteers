@@ -109,7 +109,7 @@ func update(hero: Hero, delta: float, squad: Array[Hero], map: Map) -> void:
 		teleport_to_leader(hero, map)
 		return
 
-	hero.speed = leader.speed
+	hero.speed = leader.speed * hero.companion_speed_multiplier
 
 	var safe_rect: Rect2 = Hero.active_hazard_safe_rect
 	var stay_in_safe: bool = safe_rect.has_area() and safe_rect.has_point(leader.global_position)
@@ -184,7 +184,7 @@ func update(hero: Hero, delta: float, squad: Array[Hero], map: Map) -> void:
 		elif hero.position.y >= safe_rect.end.y and sep.y > 0.0:
 			sep.y = 0.0
 	desired_velocity += sep
-	_move_velocity = _move_velocity.move_toward(desired_velocity, FOLLOW_ACCELERATION * delta)
+	_move_velocity = _move_velocity.move_toward(desired_velocity, FOLLOW_ACCELERATION * hero.companion_speed_multiplier * delta)
 
 	var kb: Vector2 = hero.consume_knockback(delta)
 	if dist_to_dest <= FOLLOW_STOP_DISTANCE and desired_velocity.length_squared() < MIN_MOVEMENT_THRESHOLD_SQUARED:

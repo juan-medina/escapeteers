@@ -7,6 +7,9 @@
 - [color=#ffffff][b]Boss Kill Counter:[/b][/color] Track defeated wing bosses on HUD and map.
 - [color=#ffffff][b]Direct Hero Pick:[/b][/color] Spend 6 coins to choose any hero.
 - [color=#ffffff][b]Share Run Summary:[/b][/color] Copy your end-screen results with one click.
+- [color=#ffffff][b]New Hero Lancer:[/b][/color] Fast mounted cavalry flanking backliners with piercing lances.
+- [color=#ffffff][b]Two New Wing Bosses:[/b][/color] Face Sunastall's solar pillars and Starnatz's phantom scythe.
+- [color=#ffffff][b]Locked Secret Preview:[/b][/color] Hidden hero silhouette teased on Hero Select.
 
 [color=#e0e0e0][b]Changed[/b][/color]
 - [color=#ffffff][b]Boss Lair Entry:[/b][/color] Extra breathing room before boss fights lock in.

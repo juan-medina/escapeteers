@@ -40,9 +40,9 @@ theme_override_constants/margin_right = 6
 
 [node name="Grid" type="GridContainer" parent="VBox/GridMargin"]
 layout_mode = 2
-theme_override_constants/h_separation = 8
+theme_override_constants/h_separation = 5
 theme_override_constants/v_separation = 8
-columns = 4
+columns = 5
 
 [node name="Card1" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
 layout_mode = 2
@@ -62,22 +62,25 @@ hero_id = &"swordsman"
 
 [node name="Card5" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
 layout_mode = 2
-hero_id = &"archer"
+hero_id = &"lancer"
 
 [node name="Card6" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
 layout_mode = 2
-hero_id = &"wizard"
+hero_id = &"archer"
 
 [node name="Card7" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
 layout_mode = 2
-hero_id = &"priest"
+hero_id = &"wizard"
 
 [node name="Card8" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
 layout_mode = 2
-hero_id = &"soldier"
+hero_id = &"priest"
 
 [node name="Card9" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
-visible = false
+layout_mode = 2
+hero_id = &"soldier"
+
+[node name="Card10" parent="VBox/GridMargin/Grid" instance=ExtResource("2_card")]
 layout_mode = 2
 hero_id = &"torchero"
 
@@ -111,5 +114,6 @@ layout_mode = 1
 [connection signal="chosen" from="VBox/GridMargin/Grid/Card7" to="." method="_on_card_chosen"]
 [connection signal="chosen" from="VBox/GridMargin/Grid/Card8" to="." method="_on_card_chosen"]
 [connection signal="chosen" from="VBox/GridMargin/Grid/Card9" to="." method="_on_card_chosen"]
+[connection signal="chosen" from="VBox/GridMargin/Grid/Card10" to="." method="_on_card_chosen"]
 [connection signal="pressed" from="VBox/Buttons/Back" to="." method="_on_back_pressed"]
 [connection signal="pressed" from="VBox/Buttons/Codex" to="." method="_on_codex_pressed"]

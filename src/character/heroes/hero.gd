@@ -51,6 +51,9 @@ static var god_mode: bool = false
 @export var ranged_projectile_scene: PackedScene = preload("res://projectile/arrow/arrow.tscn")
 @export var ranged_animation: StringName = Character.ANIM_ATTACK_RANGED1
 @export var ranged_spawn_at_target: bool = false
+@export var melee_max_targets: int = 0
+@export var leader_speed_multiplier: float = 1.0
+@export var companion_speed_multiplier: float = 1.0
 @export var heal_frame: int = 3
 @export var heal_effect_scene: PackedScene = preload("res://projectile/heal/heal_effect.tscn")
 
@@ -193,6 +196,7 @@ func _setup_actions() -> void:
 		melee.heavy_burn_dps = melee2_burn_dps
 		melee.heavy_burn_duration = melee2_burn_duration
 		melee.leash_distance = melee_leash_distance
+		melee.max_pierce_targets = melee_max_targets
 		combat_actions.append(melee)
 
 	if can_ranged:
@@ -571,6 +575,13 @@ func _on_frame_changed() -> void:
 					strike_dir = Vector2.LEFT if flip_h else Vector2.RIGHT
 				_hero_vfx.trigger_knockback_strike(strike_dir, is_heavy)
 			var hit_candidates: Array[Enemy] = Enemy.active_enemies.duplicate()
+			if melee.max_pierce_targets > 0:
+				var self_pos: Vector2 = global_position
+				hit_candidates.sort_custom(
+					func(a: Enemy, b: Enemy) -> bool:
+						return self_pos.distance_squared_to(a.global_position) < self_pos.distance_squared_to(b.global_position)
+				)
+			var hits_dealt: int = 0
 			for enemy: Enemy in hit_candidates:
 				if not _is_valid_enemy_target(enemy):
 					continue
@@ -581,6 +592,9 @@ func _on_frame_changed() -> void:
 						var effect: Projectile = Projectile.acquire(melee.hit_effect_scene)
 						effect.global_position = enemy.global_position
 						spawn_projectile(effect)
+					hits_dealt += 1
+					if melee.max_pierce_targets > 0 and hits_dealt >= melee.max_pierce_targets:
+						break
 	elif current_action is RangedAction and active_target != null and not _hit_applied_this_attack:
 		var ranged: RangedAction = current_action as RangedAction
 		if frame >= ranged.projectile_frame:

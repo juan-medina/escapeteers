@@ -18,6 +18,7 @@ const MATRIX_HEROES: Array[String] = [
 	"armored_axeman",
 	"knight",
 	"knight_templar",
+	"lancer",
 	"priest",
 	"soldier",
 	"swordsman",

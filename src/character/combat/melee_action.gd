@@ -20,6 +20,7 @@ var burn_duration: float = 0.0
 var heavy_burn_duration: float = 0.0
 var hit_effect_scene: PackedScene = null
 var has_three_melee_anims: bool = false
+var max_pierce_targets: int = 0
 
 var fast_attacks_done: int = 0
 var current_is_heavy: bool = false

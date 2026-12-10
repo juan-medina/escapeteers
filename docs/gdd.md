@@ -18,7 +18,7 @@ Lead an auto-battling fellowship of survivors through a procedurally generated d
 - **Squad Drafting & Class Progression:** Rescue mystery survivors waiting in dungeon rooms to draft a new hero from a set of candidates (favoring underrepresented classes, with early healer availability). Defeating enemies awards squad experience; leveling up lets you upgrade an active hero class (weighted toward lower-level classes when four or more classes are active), boosting stats of all current and future squad members of that class while healing existing members of that class to full. Reroll Coins let you spend **2 coins** to reroll Recruit or Level-Up offers (guaranteeing 2 new choices) or **6 coins** to choose any eligible hero or active class directly.
 - **Color-Coded Key, Door & Shortcut Progression:** Four colored sectors (**Green**, **Yellow**, **Blue**, **Red**) gate deeper dungeon wings. Matching keys sit in lateral branches; key chambers conceal wall levers that open Zelda-style shortcut loops back toward the locked sector door.
 - **Mindful Hazard Navigation & Special Event Rooms:** Cycling floor spike traps punish careless steering—especially while sprinting out of combat—requiring wide turns so trailing allies stay safe. Optional **Special Event Chambers** triggered via Cursed Chests raise spatial pressure through **Blood Spike Arenas**, **Cursed Ambush** lock-ins, **Cursed Obelisks**, and **Rune Plates**.
-- **Wing Boss Lairs & Unified Enrage:** Each of the four wings hides an optional Wing Boss Lair against one of four non-repeating named bosses drawn from the six-boss pool (**Elozeny**, **Esparraghorn**, **Mardelock**, **Sharnrisu**, **RightBigEye**, **Adirban**). Instead of separate disconnected phases, all bosses trigger a unified **Enrage** below **50% HP** with enhanced attack patterns and time-stacking escalation, rewarding decisive ~25/75 balanced squads and punishing pure stall compositions.
+- **Wing Boss Lairs & Unified Enrage:** Each of the four wings hides an optional Wing Boss Lair against one of four non-repeating named bosses drawn from the eight-boss pool (**Elozeny**, **Esparraghorn**, **Mardelock**, **Sharnrisu**, **RightBigEye**, **Adirban**, **Sunastall**, **Starnatz**). Instead of separate disconnected phases, all bosses trigger a unified **Enrage** below **50% HP** with enhanced attack patterns and time-stacking escalation, rewarding decisive ~25/75 balanced squads and punishing pure stall compositions.
 
 ---
 
@@ -100,8 +100,13 @@ Before entering the dungeon, the player selects a starting hero class to act as 
 - **Abilities:** *Frost Bolt* — launches piercing ice bolts through up to **3 enemies** with no knockback, prioritizing unchilled targets and inflicting *Slow* (`Chill`).
 - **Positioning:** Formation anchor.
 
-#### 9. Torchero (Secret — Flame-Bearing Melee Brawler)
-- **Role:** Secret illumination & burn damage-over-time brawler. Discovering Torchero once via the starting chamber's dormant torches permanently unlocks him as the 9th Starting Leader on Hero Select and in the normal Recruit draft pool (retiring the starting-room torch puzzle on future runs).
+#### 9. Lancer (Hybrid Cavalry Flanker)
+- **Role:** Fast mounted flanker and piercing lancer.
+- **Abilities:** *Lance Skewer* (extended-reach thrust piercing up to 3 lined-up foes with no knockback), *Shock Lance* (piercing mid-range lightning bolt through up to 3 targets), and *Cavalry Flank* (moves faster on horseback—15% faster as leader, 35% faster flanking—and prioritizes ranged and summoner foes).
+- **Positioning:** Wide cavalry flank leash (`112px`) darting out to run down backliners.
+
+#### 10. Torchero (Secret — Flame-Bearing Melee Brawler)
+- **Role:** Secret illumination & burn damage-over-time brawler. Discovering Torchero once via the starting chamber's dormant torches permanently unlocks him as the 10th Starting Leader on Hero Select (previously shown as a locked silhouette) and in the normal Recruit draft pool (retiring the starting-room torch puzzle on future runs).
 - **Abilities:**
   - *Torch Strike:* Fiery melee strikes inflicting *Burn* damage over time.
   - *Torchlight (Passive):* Smartly prioritizes unburned foes while living Torcheros share a single pooled squad `PointLight2D` aura (gently widening with count, leader-prioritized) to illuminate darkness without additive washout or WebGL2 light-cap issues.
@@ -160,13 +165,15 @@ Bosses do **not** split into separate health-bar phases. Instead, every boss act
 - **Stacking Escalation Over Time:** While enraged, bosses gain periodic Enrage stacks every **8.0s**, escalating damage (`+38%` per stack), reducing ability cooldowns (`-12%` per stack down to a `0.45x` floor, excluding summon cadence where noted), and increasing move speed (`+8%` per stack up to `1.50x`), visualized by a deepening crimson tint and `[ENRAGED]` / `[ENRAGED xN]` BossBar tags.
 - **Design Purpose:** Even if a heavily defensive or over-healed stall squad survives early enrage cycles, stacking escalation guarantees that slow low-DPS compositions will eventually be overwhelmed, whereas well-built balanced squads finish the fight cleanly before stacks spiral out of control.
 
-#### The Six Wing Bosses
+#### The Eight Wing Bosses
 1. **Elozeny (Artillery Juggernaut):** Lobs *Cannon Barrage* (5 shells, 7 when enraged; lead shell targets the player leader to force active dodging), *Seismic Stomp* (wide knockback slam), and *Shield Blast* (close-range repel).
 2. **Esparraghorn (Lane Charger):** Telegraphs wide red *Bull Charge* lanes that blast heroes sideways (chains **double charges** when enraged), paired with *Heavy Cleave* and *Axe Sweep*.
 3. **Mardelock (Undead Warlord):** Carves wide *Sweeping Cleave* arcs (wider sweep when enraged), *Grave Slam*, and *Raise Legion* (summons `Skeleton` and `Skeleton Archer` waves from arena edges—larger waves when enraged, with summon cooldown kept unscaled by enrage CDR and moderated per-wing minion HP scaling so adds apply tactical pressure without turning into infinite meat-shields).
 4. **Sharnrisu (Ring Crusher):** Alternates inner *Core Slam* and outer *Pyre Ring* zone attacks to force rapid in-and-out movement (chains follow-up pulses when enraged), backed by close-range *Magma Fist* punches.
 5. **RightBigEye (Sweeping Laser):** Floating eye that glides above floor spikes while charging a rotating *Sweeping Laser* that forces the whole squad to orbit together (fires **twin opposite beams** when enraged), backed by *Tentacle Slam* and *Tentacle Lash*.
 6. **Adirban (Splitter):** Starts at 3x scale and splits on defeat (`1 -> 2 -> 4`) to surround the squad with *Crimson Leap* ambushes, *Blood Slam*, and *Rending Claw* swipes under shared room-wide *Enrage* escalation.
+7. **Sunastall (Solar Pillar Caster):** Casts alternating `+` and `×` *Solar Cross* sky-pillar lines (chains opposite follow-up cross when enraged), drops trailing *Pursuit Flares* on the leader, *Sunburst Repel* close knockback, and periodically blinks between arena quadrants.
+8. **Starnatz (Phantom Scythe Reaper):** Telegraphs behind-squad *Phantom Ambush* blinks into a 360° scythe cyclone (chains **double ambushes** when enraged), hurls spreading 3-wave (5-wave enraged) *Crescent Fan* projectiles, and carves close *Reaper Swipe* arcs.
 
 ---
 

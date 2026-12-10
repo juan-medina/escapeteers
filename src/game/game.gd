@@ -378,7 +378,7 @@ func _spawn_hero(hero_data: HeroData, pos: Vector2, is_leader: bool) -> Hero:
 	hero.map = _map
 	hero.position = pos
 	hero.y_sort_enabled = true
-	hero.speed = _squad_speed
+	hero.speed = _squad_speed * (hero.leader_speed_multiplier if is_leader else hero.companion_speed_multiplier)
 	hero.projectile_spawn_requested.connect(_on_projectile_spawn_requested)
 	hero.enemy_hit.connect(_on_hero_enemy_hit.bind(hero))
 	if is_leader:
@@ -944,11 +944,11 @@ func _update_squad_speed(delta: float) -> void:
 	else:
 		_continuous_move_timer = 0.0
 		_squad_speed = BASE_SQUAD_SPEED
-
-	var effective_speed: float = _squad_speed * _potion_manager.get_speed_multiplier()
+	var leader_mult: float = _character.leader_speed_multiplier if is_instance_valid(_character) else 1.0
+	var effective_speed: float = _squad_speed * _potion_manager.get_speed_multiplier() * leader_mult
 	for member: Hero in _squad:
 		if not member.is_dead:
-			member.speed = effective_speed
+			member.speed = effective_speed * (1.0 if member.is_player else member.companion_speed_multiplier)
 
 
 func _update_spike_hazards(delta: float) -> void:
