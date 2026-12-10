@@ -28,3 +28,6 @@ __pycache__/
 .idea/
 .vs/
 *.user
+
+# Trailer media & exports
+/trailer/

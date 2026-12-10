@@ -1,0 +1,241 @@
+{
+  "video": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "crf": 15,
+    "preset": "slow",
+    "audio_bitrate": "192k",
+    "output": "trailer/out/escapeteers_v1.0.0_trailer.mp4",
+    "mockup_output": "trailer/out/escapeteers_v1.0.0_mockup.mp4"
+  },
+  "assets": {
+    "clips_dir": "trailer/clips",
+    "build_dir": "trailer/build",
+    "title_font": "src/data/assets/pixel_ui_theme/m6x11plus.ttf",
+    "subtitle_font": "src/data/assets/pixel_ui_theme/m5x7.ttf",
+    "logo": "src/data/assets/logo/logo.png"
+  },
+  "audio": {
+    "sfx_volume": 0.85,
+    "music_volume": 0.52,
+    "music_fade_in": 0.4,
+    "music_fade_out": 2.2,
+    "music_crossfade": 0.6,
+    "tracks": {
+      "main": {
+        "path": "src/data/assets/music/Three Red Hearts - Box Jump.ogg",
+        "offset": 0.0
+      },
+      "boss": {
+        "path": "src/data/assets/music/Three Red Hearts - Pixel War 2.ogg",
+        "offset": 0.0
+      },
+      "victory": {
+        "path": "src/data/assets/music/Ludum Dare 38 09.ogg",
+        "offset": 0.0
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "01_hook_squad",
+      "clip": "01_hook_squad.mp4",
+      "duration": 5.0,
+      "start": 0.0,
+      "speed": 1.0,
+      "music_cue": "main",
+      "crt": false,
+      "transition": "cut",
+      "accent": "gold",
+      "title": "LEAD THE FELLOWSHIP",
+      "subtitle": "SQUAD AUTO-BATTLER",
+      "capture_note": "Large 8-12 hero squad fighting in a dense room, crisp auto-combat"
+    },
+    {
+      "id": "02_formation_flow",
+      "clip": "02_formation_flow.mp4",
+      "duration": 3.5,
+      "start": 0.0,
+      "speed": 1.0,
+      "crt": false,
+      "transition": "cut",
+      "accent": "gold",
+      "title": "AUTO FORMATION",
+      "subtitle": "YOU STEER, YOUR SQUAD FIGHTS",
+      "capture_note": "Squad parts around leader when moving and forms a ring when stopping"
+    },
+    {
+      "id": "03_recruit_heroes",
+      "clip": "03_recruit_heroes.mp4",
+      "duration": 4.5,
+      "start": 0.0,
+      "speed": 1.0,
+      "crt": false,
+      "transition": "cut",
+      "accent": "gold",
+      "title": "RECRUIT HEROES",
+      "subtitle": "YOUR UNITS ARE YOUR BUILD",
+      "capture_note": "Rescue a stranded survivor and draft a new hero (plus optional reroll)"
+    },
+    {
+      "id": "04_power_up",
+      "clip": "04_power_up.mp4",
+      "duration": 4.5,
+      "start": 0.0,
+      "speed": 1.0,
+      "crt": false,
+      "transition": "cut",
+      "accent": "gold",
+      "title": "POWER UP",
+      "subtitle": "LEVEL UNITS AND USE POTIONS",
+      "capture_note": "Class level-up upgrade heal burst and picking up Fury/Speed potions"
+    },
+    {
+      "id": "05_uncover_secrets",
+      "clip": "05_uncover_secrets.mp4",
+      "duration": 3.5,
+      "start": 0.0,
+      "speed": 1.0,
+      "crt": false,
+      "transition": "cut",
+      "accent": "amber",
+      "title": "UNCOVER SECRETS",
+      "subtitle": "HIDDEN ALLY AND CHALLENGES",
+      "capture_note": "Brief Torchero flame aura lighting dark dungeon (do NOT spoil starting torch puzzle)"
+    },
+    {
+      "id": "06_explore_dungeon",
+      "clip": "06_explore_dungeon.mp4",
+      "duration": 4.5,
+      "start": 0.0,
+      "speed": 1.0,
+      "crt": false,
+      "transition": "cut",
+      "accent": "emerald",
+      "title": "EXPLORE THE DUNGEON",
+      "subtitle": "UNLOCK DOORS AND SHORTCUTS",
+      "capture_note": "Pick up a colored key, flip a wall lever shortcut, unlock the colored door"
+    },
+    {
+      "id": "07_event_rooms",
+      "clip": "07_event_rooms.mp4",
+      "duration": 4.5,
+      "start": 0.0,
+      "speed": 1.0,
+      "crt": false,
+      "transition": "cut",
+      "accent": "emerald",
+      "title": "EVENT ROOMS",
+      "subtitle": "TRAPS, AMBUSHES AND CURSED CHESTS",
+      "capture_note": "Blood Spike Arena, Cursed Ambush, Obelisks, or Rune Plates event combat"
+    },
+    {
+      "id": "08_every_run_different",
+      "clip": "08_every_run_different.mp4",
+      "duration": 4.0,
+      "start": 0.0,
+      "speed": 1.0,
+      "crt": false,
+      "transition": "cut",
+      "accent": "emerald",
+      "title": "EVERY RUN IS DIFFERENT",
+      "subtitle": "RANDOMLY GENERATED DUNGEONS",
+      "capture_note": "Quick dungeon map flash + different room themes and encounters"
+    },
+    {
+      "id": "09_build_your_team",
+      "clip": "09_build_your_team.mp4",
+      "duration": 4.0,
+      "start": 0.0,
+      "speed": 1.0,
+      "crt": false,
+      "transition": "cut",
+      "accent": "gold",
+      "title": "BUILD YOUR TEAM",
+      "subtitle": "MELEE, RANGED AND HEALERS",
+      "capture_note": "Balanced squad showing frontline tanks, archers/wizards, and priests healing"
+    },
+    {
+      "id": "10_pixel_art",
+      "clip": "10_pixel_art.mp4",
+      "duration": 2.5,
+      "start": 0.0,
+      "speed": 1.0,
+      "crt": false,
+      "transition": "cut",
+      "accent": "sky",
+      "title": "2D PIXEL ART",
+      "subtitle": "DRAWN BY HUMANS",
+      "capture_note": "Crisp clean 1080p combat right before the CRT wipe"
+    },
+    {
+      "id": "11_crt_mode",
+      "clip": "11_crt_mode.mp4",
+      "duration": 5.5,
+      "start": 0.0,
+      "speed": 1.0,
+      "crt": true,
+      "transition": "wiperight",
+      "transition_duration": 0.45,
+      "accent": "amber",
+      "title": "OPTIONAL RETRO MODE",
+      "subtitle": "CLASSIC CRT LOOK ANYTIME",
+      "capture_note": "Combat captured with CRT Curvature, Scanlines & Border ON"
+    },
+    {
+      "id": "12_boss_fight_1",
+      "clip": "12_boss_fight_1.mp4",
+      "duration": 5.5,
+      "start": 0.0,
+      "speed": 1.0,
+      "music_cue": "boss",
+      "crt": false,
+      "transition": "fadeblack",
+      "transition_duration": 0.35,
+      "accent": "crimson",
+      "title": "8 WING BOSSES",
+      "subtitle": "UNIQUE MECHANICS EVERY FIGHT",
+      "capture_note": "Boss Lair doors seal shut + RightBigEye laser or Esparraghorn charge"
+    },
+    {
+      "id": "13_boss_fight_2",
+      "clip": "13_boss_fight_2.mp4",
+      "duration": 5.5,
+      "start": 0.0,
+      "speed": 1.0,
+      "crt": false,
+      "transition": "cut",
+      "accent": "crimson",
+      "title": "",
+      "subtitle": "",
+      "capture_note": "Second contrasting boss fight (Sunastall cross / Sharnrisu rings / Adirban split) + boss defeat"
+    },
+    {
+      "id": "14_break_free",
+      "clip": "14_break_free.mp4",
+      "duration": 6.0,
+      "start": 0.0,
+      "speed": 1.0,
+      "music_cue": "victory",
+      "crt": false,
+      "transition": "fade",
+      "transition_duration": 0.4,
+      "accent": "gold",
+      "title": "BREAK FREE",
+      "subtitle": "ESCAPE THE DUNGEON ALIVE",
+      "capture_note": "Squad walks into sunlit Exit Door -> Victory Score Card"
+    },
+    {
+      "id": "15_end_card",
+      "type": "end_card",
+      "duration": 6.5,
+      "transition": "fadeblack",
+      "transition_duration": 0.5,
+      "accent": "gold",
+      "headline": "v1.0.0 OUT NOW",
+      "cta": "PLAY FREE ON ITCH.IO",
+      "footer": "WINDOWS, MAC, LINUX & WEB  ·  FREE & OPEN SOURCE"
+    }
+  ]
+}
